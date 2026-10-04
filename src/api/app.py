@@ -1,0 +1,53 @@
+import os
+
+import google.auth
+import google.auth.transport.requests
+import psycopg
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+
+app = FastAPI()
+
+
+@app.get('/')
+def read_root():
+    return {"message": "triage API placeholder"}
+
+
+def check_database():
+    """Connect to Postgres (through the cloud-postgres proxy) and run SELECT 1."""
+    with psycopg.connect(
+        host=os.environ.get("DB_HOST", "cloud-postgres"),
+        port=os.environ.get("DB_PORT", "5432"),
+        user=os.environ.get("DB_USER", "postgres"),
+        password=os.environ.get("DB_PASSWORD", ""),
+        dbname=os.environ.get("DB_NAME", "trials"),
+        connect_timeout=5,
+    ) as conn:
+        conn.execute("SELECT 1")
+    return {"status": "ok"}
+
+
+def check_gcp():
+    """Load the service account key and fetch a token to prove it works."""
+    credentials, project = google.auth.default(
+        scopes=["https://www.googleapis.com/auth/cloud-platform"]
+    )
+    credentials.refresh(google.auth.transport.requests.Request())
+    expected = os.environ.get("GCP_PROJECT")
+    if expected and project != expected:
+        raise RuntimeError(f"key is for project '{project}' but GCP_PROJECT is '{expected}'")
+    return {"status": "ok", "project": project}
+
+
+@app.get('/health')
+def health():
+    results = {}
+    for name, check in [("database", check_database), ("gcp", check_gcp)]:
+        try:
+            results[name] = check()
+        except Exception as e:
+            results[name] = {"status": "error", "error": f"{type(e).__name__}: {e}"}
+
+    all_ok = all(r["status"] == "ok" for r in results.values())
+    return JSONResponse(results, status_code=200 if all_ok else 503)

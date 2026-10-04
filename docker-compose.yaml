@@ -1,0 +1,88 @@
+# Usage:
+#   docker compose up              -> starts the app (api + cloud-postgres)
+#   docker compose run synthea     -> generate synthetic data
+#   docker compose run ingester    -> load data into the database 
+
+networks:
+    default:
+        name: triage-network
+
+services:
+# connects to cloud sql database (Cloud SQL Auth Proxy); other containers reach it at cloud-postgres:5432
+    cloud-postgres:
+        # -alpine variant includes wget, which the healthcheck needs
+        image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2-alpine
+        container_name: triage-cloud-postgres
+        command:
+            - "--address=0.0.0.0"
+            - "--credentials-file=/secrets/ac215-triage-f44ba2d128d5.json"
+            - "--health-check"
+            - "$CLOUD_SQL_CONNECTION_NAME"
+        volumes:
+            - ./secrets:/secrets:ro
+        healthcheck:
+            # proxy's built-in readiness endpoint (only reachable inside the container)
+            test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/readiness"]
+            interval: 30s
+            timeout: 10s
+            retries: 3
+            start_period: 10s
+            start_interval: 2s
+# one-off jobs: only run with `docker compose run <name>`, not on `docker compose up`
+    ingester:
+        image: triage-ingester
+        build: ./src/ingester
+        container_name: triage-ingester
+        profiles: ["jobs"]
+        volumes:
+            - ./secrets:/secrets
+            - ./src/ingester:/app
+            - ./docker-volumes/data:/data
+        environment:
+            GOOGLE_APPLICATION_CREDENTIALS: $GOOGLE_APPLICATION_CREDENTIALS
+            GCP_PROJECT: $GCP_PROJECT
+            DB_HOST: cloud-postgres
+            DB_PORT: ${DB_PORT:-5432}
+            DB_USER: ${DB_USER:-postgres}
+            DB_PASSWORD: $DB_PASSWORD
+            DB_NAME: ${DB_NAME:-trials}
+        depends_on:
+            cloud-postgres:
+                condition: service_healthy
+    synthea:
+        image: triage-synthea
+        build: ./src/synthea
+        container_name: triage-synthea
+        profiles: ["jobs"]
+        volumes:
+            - ./docker-volumes/data:/data
+    api:
+        image: triage-api
+        build: ./src/api
+        container_name: triage-api
+        ports:
+            - 8000:8000
+        volumes:
+            - ./secrets:/secrets
+            - ./src/api:/app
+        environment:
+            GOOGLE_APPLICATION_CREDENTIALS: $GOOGLE_APPLICATION_CREDENTIALS
+            GCP_PROJECT: $GCP_PROJECT
+            DB_HOST: cloud-postgres
+            DB_PORT: ${DB_PORT:-5432}
+            DB_USER: ${DB_USER:-postgres}
+            DB_PASSWORD: $DB_PASSWORD
+            DB_NAME: ${DB_NAME:-trials}
+        healthcheck:
+            # hits /health, which fails (503) if the database or GCP check fails
+            test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=10)"]
+            interval: 30s
+            timeout: 15s
+            retries: 3
+            start_period: 15s
+            start_interval: 2s
+        depends_on:
+            cloud-postgres:
+                condition: service_healthy
+# NOTES: did not add trainer service yet- can do that late when we get there
+# trainer service will run on the VM which I have already set up on our GCP proj
