@@ -1,0 +1,116 @@
+import os
+import sys
+from datetime import datetime, timezone
+
+import psycopg
+from psycopg.rows import dict_row
+
+from classify_criteria import classify
+from fetch_trials import fetch_trial_by_id
+from split_criteria import split_criteria
+
+
+def get_connection():
+    # reads connection settings from env vars
+    # for local testing, override w real env vars (DB_HOST=localhost etc)
+    # row_factory=dict_row: rows come back as {"nct_id": ..., ...} instead of
+    # plain tuples - doesn't affect load_trial below (it only inserts, never
+    # reads rows back), but means api.py can use row["nct_id"] not row[0]
+    return psycopg.connect(
+        host=os.environ.get("DB_HOST", "cloud-postgres"),
+        port=os.environ.get("DB_PORT", "5432"),
+        user=os.environ.get("DB_USER", "postgres"),
+        password=os.environ.get("DB_PASSWORD", ""),
+        dbname=os.environ.get("DB_NAME", "trials"),
+        row_factory=dict_row,
+    )
+
+
+def apply_schema(conn):
+    # schema.sql uses "create table IF NOT EXISTS": on a fresh database it creates tables
+    # on a database that already has them it's silent
+    # what lets us call this unconditionally in __main__ instead of
+    # needing a separate manual "set up the database first" step.
+    with open(os.path.join(os.path.dirname(__file__), "schema.sql")) as f:
+        conn.execute(f.read())
+
+
+def load_trial(conn, nct_id):
+    # step 1: pull the trial from CT.gov API (same function from fetch_trials.py
+    trial = fetch_trial_by_id(nct_id)
+
+    # the json comes back nested under "protocolSection", split into named
+    # modules - pull out just the 3 pieces we actually store
+    # (see fetch_trials.py FIELDS for full list of modules)
+    ident = trial["protocolSection"]["identificationModule"]
+    status = trial["protocolSection"]["statusModule"]
+    eligibility_text = trial["protocolSection"]["eligibilityModule"]["eligibilityCriteria"]
+
+    # step 2: run raw criteria text through own pipeline -
+    # split_criteria.py breaks it into individual {section, text} criteria,
+    # classify_criteria.py tags each one (negation/temporal/numeric/demographic)
+    criteria = split_criteria(eligibility_text)
+    for i, c in enumerate(criteria):
+        # build deterministic id e.g. "NCT06234137-inclusion-3"
+        # deterministic (not auto-increment number) means re-running on same trial
+        # regenerates the SAME ids every time (makes update insert/delete safe)
+        c["criterion_id"] = f"{nct_id}-{c['section']}-{i}"
+        c["tags"] = classify(c["text"])
+
+    # step 3: write the trial row.
+    # the %s placeholders are NOT python string formatting
+    # "on conflict (nct_id) do update set ..." is postgres's upsert syntax:
+    # if a row with this nct_id already exists, update it instead of erroring.
+
+    # "excluded" is a special name postgres gives to "the row we just tried to
+    # insert" - so excluded.brief_title means "the brief_title value from THIS
+    # call", as opposed to whatever was already stored from a previous run.
+
+    # eligibility_tier is in neither the column list nor the update list -
+    # leaving it out means postgres never touches it: fresh insert leaves it NULL,
+    # update on existing row leaves whatever value was already there
+    conn.execute(
+        """
+        insert into trials (nct_id, brief_title, overall_status, eligibility_text, fetched_at)
+        values (%s, %s, %s, %s, %s)
+        on conflict (nct_id) do update set
+            brief_title = excluded.brief_title,
+            overall_status = excluded.overall_status,
+            eligibility_text = excluded.eligibility_text,
+            fetched_at = excluded.fetched_at
+        """,
+        (nct_id, ident["briefTitle"], status["overallStatus"], eligibility_text,
+         datetime.now(timezone.utc)),
+    )
+
+    # step 4: write criteria rows
+    # don't try to upsert criteria one by one - delete every existing criterion 
+    # for this trial and insert fresh set from scratch since set of criteria can change
+    # no stable "this criterion already existed, just update it" - delete-then-insert
+    # cost: being slightly more wasteful than a true incremental update
+    conn.execute("delete from criteria where nct_id = %s", (nct_id,))
+    for i, c in enumerate(criteria):
+        conn.execute(
+            "insert into criteria (criterion_id, nct_id, section, position, text, tags) "
+            "values (%s, %s, %s, %s, %s, %s)",
+            (c["criterion_id"], nct_id, c["section"], i, c["text"], c["tags"]),
+        )
+
+    return len(criteria)
+
+
+if __name__ == "__main__":
+    # python load_db.py NCT06234137 -> load that one trial
+    # python load_db.py -> default to a known trial, for quick testing
+    nct_id = sys.argv[1] if len(sys.argv) > 1 else "NCT06234137"
+
+    # "with get_connection() as conn:" transaction context manager:
+    #   every conn.execute() call inside this block is part of ONE transaction.
+    #   if anything inside raises (bad api response, sql error, process getting killed),
+    #   python propagates exception out of "with" block, and psycopg rolls back instead of
+    #   committing so never end up with trial row updated but old criteria already deleted.
+    with get_connection() as conn:
+        apply_schema(conn)
+        n = load_trial(conn, nct_id)
+
+    print(f"loaded {nct_id}: {n} criteria")
