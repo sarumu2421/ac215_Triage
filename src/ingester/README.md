@@ -1,9 +1,4 @@
 ingester service
 
-- Purpose: data ingestion job(s) for the project
-- Placeholders: `main.py`, `requirements.txt`
-- Mounts: expects `/secrets` and `/data` mounts when run via docker-compose
-
-Next steps:
-- Add ingestion logic to `main.py`
-- Add required libraries to `requirements.txt`
+Data ingestion job: fetches trials from ClinicalTrials.gov, splits/classifies eligibility criteria, loads them into the DB.
+Setup and run instructions: see the main [README](../../README.md). Run with `docker compose run --rm ingester`.

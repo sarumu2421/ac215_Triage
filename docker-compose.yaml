@@ -1,4 +1,5 @@
 # Usage:
+#   docker compose --profile jobs up -> full pipeline: synthea + ingester, then the app
 #   docker compose up              -> starts the app (api + cloud-postgres)
 #   docker compose run synthea     -> generate synthetic data
 #   docker compose run ingester    -> load data into the database 
@@ -15,7 +16,8 @@ services:
         container_name: triage-cloud-postgres
         command:
             - "--address=0.0.0.0"
-            - "--credentials-file=/secrets/ac215-triage-f44ba2d128d5.json"
+            # same key the other services use (path inside the container, from .env)
+            - "--credentials-file=$GOOGLE_APPLICATION_CREDENTIALS"
             - "--health-check"
             - "$CLOUD_SQL_CONNECTION_NAME"
         volumes:
@@ -28,7 +30,8 @@ services:
             retries: 3
             start_period: 10s
             start_interval: 2s
-# one-off jobs: only run with `docker compose run <name>`, not on `docker compose up`
+# one-off jobs (profile "jobs"): skipped by plain `docker compose up`;
+# run with `docker compose --profile jobs up` or `docker compose run <name>`
     ingester:
         image: triage-ingester
         build: ./src/ingester
@@ -84,5 +87,10 @@ services:
         depends_on:
             cloud-postgres:
                 condition: service_healthy
+            # with --profile jobs: wait for the ingester to finish loading data first
+            # required: false -> plain `docker compose up` (no jobs profile) still works
+            ingester:
+                condition: service_completed_successfully
+                required: false
 # NOTES: did not add trainer service yet- can do that late when we get there
 # trainer service will run on the VM which I have already set up on our GCP proj

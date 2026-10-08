@@ -1,8 +1,4 @@
 synthea service
 
-- Purpose: generate synthetic patient data
-- Placeholder: `synthea.jar` or source to build jar
-- Mounts: expects `./docker-volumes/data` for output when run via docker-compose
-
-Next steps:
-- Add Synthea binary or build instructions
+Generates synthetic patient data into `docker-volumes/data/` (placeholder: needs `synthea.jar`).
+Setup and run instructions: see the main [README](../../README.md). Run with `docker compose run --rm synthea`.

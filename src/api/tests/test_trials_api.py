@@ -21,7 +21,8 @@ def client(tmp_path):
     os.environ["DB_NAME"] = "postgres"
     os.environ["DB_PORT"] = "5432"
 
-    import trials_api  # imported here, after env vars are set
+    import app  # imported here, after env vars are set
+    import trials_api
 
     # schema.sql lives in the ingester folder, not here - that's fine for a
     # local test (same repo), and matches reality: in the real deployment the
@@ -42,7 +43,7 @@ def client(tmp_path):
 
     from fastapi.testclient import TestClient
 
-    return TestClient(trials_api.app)
+    return TestClient(app.app)
 
 
 def test_list_trials(client):

@@ -1,8 +1,4 @@
 api service
 
-- Purpose: HTTP API for the trial-matcher application
-- Placeholders: `app.py` or `app` package, `requirements.txt`
-- Mounts: expects `/secrets` for credentials and local `./api` for code
-
-Next steps:
-- Add FastAPI/Flask app files and dependencies
+HTTP API for the trial-matcher app (FastAPI, port 8000).
+Setup and run instructions: see the main [README](../../README.md). Started by `docker compose up`.

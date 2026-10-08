@@ -1,10 +1,10 @@
 import os
 
 import psycopg
-from fastapi import FastAPI, HTTPException
+from fastapi import APIRouter, HTTPException
 from psycopg.rows import dict_row
 
-app = FastAPI()
+router = APIRouter()
 
 
 def get_connection():
@@ -22,7 +22,7 @@ def get_connection():
     )
 
 
-@app.get("/trials")
+@router.get("/trials")
 def list_trials():
     # connects to interface 2 (Candidate Trials) screen
     # list of trials retrieved for patient, tagged with eligibility tier
@@ -33,7 +33,7 @@ def list_trials():
         ).fetchall()
 
 
-@app.get("/trials/{nct_id}")
+@router.get("/trials/{nct_id}")
 def get_trial(nct_id: str):
     # when users click into each trial, they'll see breakdown of each
     # criterion for a trial (tpye, extracted fact, pass/fail/review reasoning)

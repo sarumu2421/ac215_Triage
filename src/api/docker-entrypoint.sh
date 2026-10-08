@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-echo "Container is running!!!"
+echo "API container is running!!!"
 
 # Run a custom command if one is given (e.g. `docker compose run api bash`)
 if [ $# -gt 0 ]; then
