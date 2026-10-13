@@ -6,6 +6,12 @@ from psycopg.rows import dict_row
 
 router = APIRouter()
 
+# which llm results the api serves - api can't import ingester/llm_parse.py
+# (separate container), so set here. env vars let us switch to 7b / a fine-tuned
+# model later w/o code changes
+LLM_MODEL = os.environ.get("LLM_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
+LLM_PROMPT_VERSION = os.environ.get("LLM_PROMPT_VERSION", "v2")
+
 
 def get_connection():
     # own copy of ingester/load_db.py's get_connection() - can't import across
@@ -26,10 +32,14 @@ def get_connection():
 def list_trials():
     # connects to interface 2 (Candidate Trials) screen
     # list of trials retrieved for patient, tagged with eligibility tier
+    # n_criteria -> "12 eligibility criteria checked" on the card. left join so a
+    # trial w no criteria still shows up (w 0)
     with get_connection() as conn:
         return conn.execute(
-            "select nct_id, brief_title, overall_status, eligibility_tier "
-            "from trials order by nct_id"
+            "select t.nct_id, t.brief_title, t.overall_status, t.phase, t.eligibility_tier, "
+            "count(c.criterion_id) as n_criteria "
+            "from trials t left join criteria c using (nct_id) "
+            "group by t.nct_id order by t.nct_id"
         ).fetchall()
 
 
@@ -45,10 +55,16 @@ def get_trial(nct_id: str):
         if trial is None:
             raise HTTPException(status_code=404, detail=f"{nct_id} not found")
 
+        # tags = keyword classifier, llm_types/llm_items = qwen (llm_parse.py).
+        # left join so criteria w/o an llm result yet still come back, w empty
+        # llm_types/llm_items. l.text = c.text hides stale results if text changed
         trial["criteria"] = conn.execute(
-            "select section, position, text, tags from criteria "
-            "where nct_id = %s order by position",
-            (nct_id,),
+            "select c.section, c.position, c.text, c.tags, "
+            "coalesce(l.types, '{}') as llm_types, coalesce(l.items, '[]') as llm_items "
+            "from criteria c left join llm_criteria l on l.criterion_id = c.criterion_id "
+            "and l.model = %s and l.prompt_version = %s and l.text = c.text "
+            "where c.nct_id = %s order by c.position",
+            (LLM_MODEL, LLM_PROMPT_VERSION, nct_id),
         ).fetchall()
 
     return trial

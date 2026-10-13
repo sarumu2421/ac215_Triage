@@ -15,6 +15,14 @@ def test_fetch_trials_returns_requested_count():
         assert t["protocolSection"]["identificationModule"]["nctId"].startswith("NCT")
 
 
+def test_fetch_trials_paginates_past_1000():
+    # api caps each page at 1000, so getting 1500 back means we followed nextPageToken
+    trials = fetch_trials("breast cancer", ["RECRUITING", "NOT_YET_RECRUITING"], max_results=1500)
+    assert len(trials) == 1500
+    ids = [t["protocolSection"]["identificationModule"]["nctId"] for t in trials]
+    assert len(set(ids)) == 1500  # no trial repeated across pages
+
+
 def test_fetch_trial_by_id_returns_that_exact_trial():
     trial = fetch_trial_by_id("NCT06234137")
     assert trial["protocolSection"]["identificationModule"]["nctId"] == "NCT06234137"

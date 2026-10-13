@@ -9,11 +9,12 @@ import pytest  # noqa: E402
 pgserver = pytest.importorskip("pgserver")  # throwaway local postgres, no docker needed
 
 import load_db  # noqa: E402
+from fetch_trials import fetch_trial_by_id  # noqa: E402
 
 NCT_ID = "NCT06234137"
 
-# these tests make a REAL call to clinicaltrials.gov (via load_trial -> fetch_trial_by_id)
-# - need internet access
+# these tests make one REAL call to clinicaltrials.gov (fetch_trial_by_id in the
+# trial fixture below) - need internet access
 
 
 @pytest.fixture
@@ -30,9 +31,16 @@ def conn(tmp_path):
         yield c
 
 
-def test_load_and_reload_is_idempotent(conn):
-    n1 = load_db.load_trial(conn, NCT_ID)
-    n2 = load_db.load_trial(conn, NCT_ID)
+@pytest.fixture(scope="module")
+def trial():
+    # load_trial takes already-fetched trial json, so fetch once and share it
+    # across both tests (scope="module")
+    return fetch_trial_by_id(NCT_ID)
+
+
+def test_load_and_reload_is_idempotent(conn, trial):
+    n1 = load_db.load_trial(conn, trial)
+    n2 = load_db.load_trial(conn, trial)
     assert n1 == n2 > 0  # same count both times, and not an empty/broken load
 
     n_trials = conn.execute("select count(*) from trials").fetchone()["count"]
@@ -43,17 +51,48 @@ def test_load_and_reload_is_idempotent(conn):
     assert n_criteria == n1  # not duplicated
 
 
-def test_tier_survives_reload(conn):
-    load_db.load_trial(conn, NCT_ID)
+def test_tier_survives_reload(conn, trial):
+    load_db.load_trial(conn, trial)
     # simulate a teammate's patient-matching code setting a real tier
     conn.execute(
         "update trials set eligibility_tier = %s where nct_id = %s",
         ("likely_eligible", NCT_ID),
     )
 
-    load_db.load_trial(conn, NCT_ID)  # simulate a routine re-fetch
+    load_db.load_trial(conn, trial)  # simulate a routine re-fetch
 
     tier = conn.execute(
         "select eligibility_tier from trials where nct_id = %s", (NCT_ID,)
     ).fetchone()["eligibility_tier"]
     assert tier == "likely_eligible"  # NOT wiped back to null
+
+
+def test_phase_is_saved(conn, trial):
+    load_db.load_trial(conn, trial)
+    expected = trial["protocolSection"].get("designModule", {}).get("phases")
+    phase = conn.execute(
+        "select phase from trials where nct_id = %s", (NCT_ID,)
+    ).fetchone()["phase"]
+    assert phase == expected  # list like ["PHASE2"], or None for observational
+
+
+def test_observational_trial_without_phase_loads(conn, trial):
+    # observational studies have no "phases" in designModule - should save null, not crash
+    no_phase = {"protocolSection": {**trial["protocolSection"], "designModule": {}}}
+    load_db.load_trial(conn, no_phase)
+    phase = conn.execute(
+        "select phase from trials where nct_id = %s", (NCT_ID,)
+    ).fetchone()["phase"]
+    assert phase is None
+
+
+def test_schema_adds_phase_to_old_trials_table(conn):
+    # a database set up before phase existed (e.g. cloud sql) already has a trials
+    # table, so "create table if not exists" skips it - the alter table line in
+    # schema.sql has to add the column
+    conn.execute("alter table trials drop column phase")
+    load_db.apply_schema(conn)
+    cols = [r["column_name"] for r in conn.execute(
+        "select column_name from information_schema.columns where table_name = 'trials'"
+    ).fetchall()]
+    assert "phase" in cols
