@@ -35,18 +35,21 @@ def apply_schema(conn):
         conn.execute(f.read())
 
 
-def load_trial(conn, nct_id):
-    # step 1: pull the trial from CT.gov API (same function from fetch_trials.py
-    trial = fetch_trial_by_id(nct_id)
+def load_trial(conn, trial):
+    # takes trial json already fetched (by fetch_trials or fetch_trial_by_id)
+    # instead of fetching it here - avoids a 2nd api call per trial
 
-    # the json comes back nested under "protocolSection", split into named
-    # modules - pull out just the 3 pieces we actually store
+    # json comes back nested under "protocolSection", split into named
+    # modules - pull out just the pieces we actually store
     # (see fetch_trials.py FIELDS for full list of modules)
     ident = trial["protocolSection"]["identificationModule"]
+    nct_id = ident["nctId"]
     status = trial["protocolSection"]["statusModule"]
     eligibility_text = trial["protocolSection"]["eligibilityModule"]["eligibilityCriteria"]
+    # list like ["PHASE2"], missing for observational studies -> stored as null
+    phase = trial["protocolSection"].get("designModule", {}).get("phases")
 
-    # step 2: run raw criteria text through own pipeline -
+    # run raw criteria text through own pipeline -
     # split_criteria.py breaks it into individual {section, text} criteria,
     # classify_criteria.py tags each one (negation/temporal/numeric/demographic)
     criteria = split_criteria(eligibility_text)
@@ -57,7 +60,7 @@ def load_trial(conn, nct_id):
         c["criterion_id"] = f"{nct_id}-{c['section']}-{i}"
         c["tags"] = classify(c["text"])
 
-    # step 3: write the trial row.
+    # write the trial row.
     # the %s placeholders are NOT python string formatting
     # "on conflict (nct_id) do update set ..." is postgres's upsert syntax:
     # if a row with this nct_id already exists, update it instead of erroring.
@@ -71,19 +74,20 @@ def load_trial(conn, nct_id):
     # update on existing row leaves whatever value was already there
     conn.execute(
         """
-        insert into trials (nct_id, brief_title, overall_status, eligibility_text, fetched_at)
-        values (%s, %s, %s, %s, %s)
+        insert into trials (nct_id, brief_title, overall_status, phase, eligibility_text, fetched_at)
+        values (%s, %s, %s, %s, %s, %s)
         on conflict (nct_id) do update set
             brief_title = excluded.brief_title,
             overall_status = excluded.overall_status,
+            phase = excluded.phase,
             eligibility_text = excluded.eligibility_text,
             fetched_at = excluded.fetched_at
         """,
-        (nct_id, ident["briefTitle"], status["overallStatus"], eligibility_text,
+        (nct_id, ident["briefTitle"], status["overallStatus"], phase, eligibility_text,
          datetime.now(timezone.utc)),
     )
 
-    # step 4: write criteria rows
+    # write criteria rows
     # don't try to upsert criteria one by one - delete every existing criterion 
     # for this trial and insert fresh set from scratch since set of criteria can change
     # no stable "this criterion already existed, just update it" - delete-then-insert
@@ -109,8 +113,10 @@ if __name__ == "__main__":
     #   if anything inside raises (bad api response, sql error, process getting killed),
     #   python propagates exception out of "with" block, and psycopg rolls back instead of
     #   committing so never end up with trial row updated but old criteria already deleted.
+    trial = fetch_trial_by_id(nct_id) # fetch first, then load
     with get_connection() as conn:
         apply_schema(conn)
-        n = load_trial(conn, nct_id)
+        n = load_trial(conn, trial)
+
 
     print(f"loaded {nct_id}: {n} criteria")

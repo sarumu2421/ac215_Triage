@@ -9,6 +9,10 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8", "pgserver>=0.1"]
+llm = [
+    "torch>=2.14,<2.15",
+    "transformers>=5.17,<6",
+]
 
 [tool.uv]
 package = false

@@ -12,6 +12,11 @@ create table if not exists trials (
     eligibility_tier  text
 );
 
+-- added after trials table already existed - "create table if not exists" skips
+-- tables that exist, so a new column needs its own statement to reach old databases
+-- (e.g. cloud sql). "if not exists" keeps it safe to run every time
+alter table trials add column if not exists phase text[]; -- e.g. {PHASE1,PHASE2}, null for observational
+
 create table if not exists criteria (
     -- deterministic id (nct_id-section-position), not auto-increment - re-running
     -- the pipeline on the same trial regenerates the exact same ids, so an upsert
@@ -22,4 +27,23 @@ create table if not exists criteria (
     position      integer, -- order within the trial, for display
     text          text,
     tags          text[] -- straight from classify()
+);
+
+create table if not exists llm_criteria (
+    -- one row per (criterion, model, prompt version) - lets qwen 1.5b, 7b, and the
+    -- fine-tuned model sit side by side for the same criterion. separate table (not
+    -- columns on criteria) since load_db.py deletes + reinserts criteria on every
+    -- reload, which would wipe llm results that are slow to recompute.
+    -- no foreign key on purpose: it would block that delete. instead we store the
+    -- text the llm saw, so a changed criterion can be detected and re-run
+    criterion_id    text,
+    model           text,     -- e.g. "Qwen/Qwen2.5-1.5B-Instruct"
+    prompt_version  text,     -- bump when the prompt changes
+    text            text,     -- criterion text the llm actually saw
+    types           text[],   -- negation/temporal/numeric/demographic/administrative
+    items           jsonb,    -- list of {concept, negated, threshold, time_window}
+    raw_output      text,     -- exactly what the model said, for debugging
+    valid_json      boolean,  -- did it follow the format? (a metric itself)
+    created_at      timestamp,
+    primary key (criterion_id, model, prompt_version)
 );
