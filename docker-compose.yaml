@@ -1,7 +1,7 @@
 # Usage:
-#   docker compose --profile jobs up -> full pipeline: synthea + ingester, then the app
+#   docker compose --profile jobs up -> full pipeline: patients + ingester + llm-parser, then the app
 #   docker compose up              -> starts the app (api + cloud-postgres)
-#   docker compose run synthea     -> generate synthetic data
+#   docker compose run patients    -> load synthetic patients into the database (patients table)
 #   docker compose run ingester    -> load data into the database
 #   docker compose run llm-parser  -> run Qwen over loaded criteria (llm_criteria table)
 
@@ -86,13 +86,26 @@ services:
             ingester:
                 condition: service_completed_successfully
                 required: false
-    synthea:
-        image: triage-synthea
-        build: ./src/synthea
-        container_name: triage-synthea
+    # loads the generated synthetic patients (src/patients/chatgpt_patients.json) into the patients table
+    patients:
+        image: triage-patients
+        build: ./src/patients
+        container_name: triage-patients
         profiles: ["jobs"]
         volumes:
-            - ./docker-volumes/data:/data
+            - ./secrets:/secrets
+            - ./src/patients:/app
+        environment:
+            GOOGLE_APPLICATION_CREDENTIALS: $GOOGLE_APPLICATION_CREDENTIALS
+            GCP_PROJECT: $GCP_PROJECT
+            DB_HOST: cloud-postgres
+            DB_PORT: ${DB_PORT:-5432}
+            DB_USER: ${DB_USER:-postgres}
+            DB_PASSWORD: $DB_PASSWORD
+            DB_NAME: ${DB_NAME:-trials}
+        depends_on:
+            cloud-postgres:
+                condition: service_healthy
     api:
         image: triage-api
         build: ./src/api

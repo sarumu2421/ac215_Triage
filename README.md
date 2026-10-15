@@ -1,6 +1,6 @@
 # ac215_Triage
 
-Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Synthetic patient data comes from Synthea.
+Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Synthetic patients (generated with an LLM, `src/patients/chatgpt_patients.json`) are loaded into the same database.
 
 All services run in Docker and are orchestrated with `docker compose`. This README is the single source of setup documentation for every service.
 
@@ -18,7 +18,7 @@ ac215_Triage/
 └── src/
     ├── api/                # FastAPI service (port 8000)
     ├── ingester/           # one-off job: fetch trials -> parse -> load into DB
-    ├── synthea/            # one-off job: generate synthetic patients (placeholder)
+    ├── patients/           # one-off job: load the synthetic patients into the DB
     ├── database/           # schema.sql + migrations/ (currently empty)
     └── frontend/           # placeholder (Dockerfile, entrypoint, shell script are empty)
 ```
@@ -79,7 +79,7 @@ All commands run from the `ac215_Triage/` directory.
 docker compose --profile jobs up --build
 ```
 
-This starts `cloud-postgres`, then runs `synthea`, `ingester` and `llm-parser`. `llm-parser` starts after `ingester` exits successfully. `api` waits until `ingester` exits successfully, so it never serves an empty database. `api` does not wait for `llm-parser`, because criteria without a Qwen result are served with empty `llm_types`/`llm_items`. If `ingester` fails, `api` does not start. `synthea` runs alongside the other services; nothing waits on it, because the ingester doesn't use its output.
+This starts `cloud-postgres`, then runs `patients`, `ingester` and `llm-parser`. `llm-parser` starts after `ingester` exits successfully. `api` waits until `ingester` exits successfully, so it never serves an empty database. `api` does not wait for `llm-parser`, because criteria without a Qwen result are served with empty `llm_types`/`llm_items`. If `ingester` fails, `api` does not start. `patients` loads the synthetic patients alongside the other jobs; nothing waits on it, because nothing reads patients yet.
 
 ### Individual commands
 
@@ -90,7 +90,7 @@ This starts `cloud-postgres`, then runs `synthea`, `ingester` and `llm-parser`. 
 | `docker compose run --rm ingester` | Runs the ingester job (loads data into the DB) |
 | `docker compose run --rm llm-parser` | Runs Qwen over loaded criteria that have no result yet (fills `llm_criteria`) |
 | `docker compose run --rm llm-parser python llm_parse.py NCT06234137` | Runs Qwen on one trial only |
-| `docker compose run --rm synthea` | Runs Synthea (writes to `docker-volumes/data/`) |
+| `docker compose run --rm patients` | Loads the synthetic patients from `src/patients/chatgpt_patients.json` into the `patients` table |
 | `docker compose run --rm ingester bash` | Opens a shell in the ingester container |
 | `docker compose run --rm ingester python load_db.py NCT06234137` | Runs a specific ingester script |
 | `docker compose run --rm api bash` | Opens a shell in the api container |
@@ -99,7 +99,7 @@ This starts `cloud-postgres`, then runs `synthea`, `ingester` and `llm-parser`. 
 | `docker compose logs -f api` | Follows API logs |
 | `docker compose down` | Stops and removes containers |
 
-`ingester`, `llm-parser` and `synthea` are in the `jobs` profile, so plain `docker compose up` skips them, and `--profile jobs` includes them. `docker compose run <name>` always works, and it starts `cloud-postgres` first if a job depends on it.
+`ingester`, `llm-parser` and `patients` are in the `jobs` profile, so plain `docker compose up` skips them, and `--profile jobs` includes them. `docker compose run <name>` always works, and it starts `cloud-postgres` first if a job depends on it.
 
 ### Running the jobs against a local Postgres (no Cloud SQL)
 
@@ -125,7 +125,7 @@ curl http://localhost:8000/health    # 200 if DB + GCP checks pass, 503 otherwis
 
 ### Loading trial data into Cloud SQL (shared database)
 
-Cloud SQL is the team's shared database. Loading data is a one-off job: one person runs it from their own machine, and the results then stay in Cloud SQL for everyone. Nothing needs to be deployed, and nobody else has to re-run it.
+Cloud SQL is the team's shared database (trials, criteria, Qwen results and synthetic patients). Loading data is a one-off job: one person runs it from their own machine, and the results then stay in Cloud SQL for everyone. Nothing needs to be deployed, and nobody else has to re-run it.
 
 - **Data persists while the instance is stopped.** Stopping the instance turns off the server but keeps its disk, so trials and Qwen results are still there when it's turned back on. Only *deleting* the instance destroys data.
 - **Everyone sees the data whenever the instance is on.** Any teammate's `docker compose up` (and later the frontend) reads the same tables. When the instance is off, nobody can reach it, but nothing is lost.
@@ -145,6 +145,9 @@ gcloud sql instances describe trial-matcher-postgres --project ac215-triage --fo
 # 2. load trials + criteria (also applies schema.sql, adding any new columns/tables)
 docker compose run --rm ingester
 
+# 2b. load the synthetic patients (independent of the trials; run whenever the patient file changes)
+docker compose run --rm patients
+
 # 3. run Qwen on every criterion without a result yet (slow: CPU only in Docker)
 docker compose run --rm llm-parser
 
@@ -161,7 +164,7 @@ gcloud sql instances describe trial-matcher-postgres --project ac215-triage --fo
 Notes:
 
 - `docker compose` connects with the service-account key in `secrets/`, not your `gcloud` login. `gcloud` is only needed to turn the instance on and off.
-- Steps 2 and 3 are safe to re-run or interrupt. The ingester saves each trial separately. `llm-parser` saves after every criterion and skips criteria that are already parsed, so it continues where it stopped.
+- Steps 2, 2b and 3 are safe to re-run or interrupt. The patient loader loads the whole file in one transaction, so either every patient loads or none do. The ingester saves each trial separately. `llm-parser` saves after every criterion and skips criteria that are already parsed, so it continues where it stopped.
 - Run step 2 after any change to `schema.sql`. The API errors on a database that is missing new columns or tables.
 - `docker compose down` only stops local containers. The instance keeps running (and billing) until step 5's `NEVER` command.
 - To try the jobs without Cloud SQL, use a local Postgres instead (see above).
@@ -205,11 +208,13 @@ Notes:
 - Mounts: same as `ingester`, plus `./docker-volumes/hf-cache → /home/app/.cache/huggingface`. The ~3 GB Qwen download happens only on the first run.
 - Docker on a Mac has no GPU access, so the model runs on CPU in float32. That is much slower than running it natively with `mps` (see `docs/ms2-baseline.md`).
 
-### `synthea`: synthetic patient generator (placeholder)
+### `patients`: synthetic patient loader
 
-- `openjdk:17-slim` image that runs `java -jar synthea.jar`.
-- **Not functional yet:** add `synthea.jar` (or build steps) to `src/synthea/`.
-- Mounts: `./docker-volumes/data → /data` for output.
+- The patients were generated with an LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) and saved as `src/patients/chatgpt_patients.json`: 100 patients, P001–P100. This replaces the earlier Synthea placeholder; we don't use Synthea.
+- `load_patients.py` (the default command) applies `src/patients/schema.sql` and upserts every patient into the `patients` table. Re-running updates existing rows instead of duplicating them. To load a different file in the same format: `docker compose run --rm patients python load_patients.py <file>.json`.
+- `patients` table: the fields matching filters on most (age, stage, ER/PR/HER2, ECOG, LVEF, ...) are their own columns. Nested data (treatment history, labs, metastases, surgeries, radiation) is `jsonb`. The full original record is also kept in `record`.
+- Same Dockerfile template as `ingester` (Python + uv). Dependencies: `psycopg[binary]`. Dev: `pytest`, `pgserver`.
+- Mounts: `./secrets → /secrets`, `./src/patients → /app`.
 
 ### Not yet added
 
@@ -220,7 +225,7 @@ Notes:
 
 ## How the Docker setup is structured
 
-### Python Dockerfiles (`api`, `ingester`)
+### Python Dockerfiles (`api`, `ingester`, `patients`)
 
 Both use the same template, so they stay consistent:
 
@@ -250,7 +255,7 @@ exec <default command>                 # api: uvicorn (reload if DEV=1); ingeste
 ### Compose conventions
 
 - **Names:** images are `triage-<service>`, containers are `triage-<service>`, and the network is `triage-network`.
-- **Profiles:** one-off jobs (`ingester`, `synthea`) use `profiles: ["jobs"]`, so `up` starts only long-running services.
+- **Profiles:** one-off jobs (`ingester`, `llm-parser`, `patients`) use `profiles: ["jobs"]`, so `up` starts only long-running services.
 - **Startup order:** `depends_on` with `condition: service_healthy`, so nothing connects to the DB before the proxy is ready. `api` also depends on `ingester` with `condition: service_completed_successfully` and `required: false`. That dependency applies only when the jobs profile is active and is ignored otherwise.
 - **Healthchecks:** each long-running service has one, with `start_interval: 2s` for fast readiness during startup and `interval: 30s` after that.
 - **Config:** values come from `.env`. Optional ones use `${VAR:-default}`.
@@ -263,7 +268,7 @@ exec <default command>                 # api: uvicorn (reload if DEV=1); ingeste
 Dependencies are managed with **uv** (`pyproject.toml` + `uv.lock`), not `requirements.txt`. The `requirements.txt` files in `api/` and `ingester/` are leftovers that the Dockerfiles do not read.
 
 ```bash
-cd src/api        # or src/ingester
+cd src/api        # or src/ingester, src/patients
 uv add <package>  # updates pyproject.toml and uv.lock
 docker compose build api
 ```
@@ -277,6 +282,7 @@ Tests run locally with uv. The `pgserver` dev dependency provides a throwaway lo
 ```bash
 cd src/api && uv run pytest
 cd src/ingester && uv run pytest
+cd src/patients && uv run pytest
 ```
 
 ---
