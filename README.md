@@ -79,7 +79,7 @@ All commands run from the `ac215_Triage/` directory.
 docker compose --profile jobs up --build
 ```
 
-This starts `cloud-postgres`, then runs `synthea` and `ingester`. `api` waits until `ingester` exits successfully, so it never serves an empty database. If `ingester` fails, `api` does not start. `synthea` runs alongside the other services; nothing waits on it, because the ingester doesn't use its output.
+This starts `cloud-postgres`, then runs `synthea`, `ingester` and `llm-parser`. `llm-parser` starts after `ingester` exits successfully. `api` waits until `ingester` exits successfully, so it never serves an empty database. `api` does not wait for `llm-parser`, because criteria without a Qwen result are served with empty `llm_types`/`llm_items`. If `ingester` fails, `api` does not start. `synthea` runs alongside the other services; nothing waits on it, because the ingester doesn't use its output.
 
 ### Individual commands
 
@@ -88,6 +88,8 @@ This starts `cloud-postgres`, then runs `synthea` and `ingester`. `api` waits un
 | `docker compose up` | Starts only the app (`cloud-postgres` + `api`) and skips the data jobs |
 | `docker compose up -d` | Same, detached |
 | `docker compose run --rm ingester` | Runs the ingester job (loads data into the DB) |
+| `docker compose run --rm llm-parser` | Runs Qwen over loaded criteria that have no result yet (fills `llm_criteria`) |
+| `docker compose run --rm llm-parser python llm_parse.py NCT06234137` | Runs Qwen on one trial only |
 | `docker compose run --rm synthea` | Runs Synthea (writes to `docker-volumes/data/`) |
 | `docker compose run --rm ingester bash` | Opens a shell in the ingester container |
 | `docker compose run --rm ingester python load_db.py NCT06234137` | Runs a specific ingester script |
@@ -97,7 +99,22 @@ This starts `cloud-postgres`, then runs `synthea` and `ingester`. `api` waits un
 | `docker compose logs -f api` | Follows API logs |
 | `docker compose down` | Stops and removes containers |
 
-`ingester` and `synthea` are in the `jobs` profile, so plain `docker compose up` skips them, and `--profile jobs` includes them. `docker compose run <name>` always works, and it starts `cloud-postgres` first if a job depends on it.
+`ingester`, `llm-parser` and `synthea` are in the `jobs` profile, so plain `docker compose up` skips them, and `--profile jobs` includes them. `docker compose run <name>` always works, and it starts `cloud-postgres` first if a job depends on it.
+
+### Running the jobs against a local Postgres (no Cloud SQL)
+
+Start a throwaway Postgres on the host:
+
+```bash
+docker run --name ms2-demo --rm -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=trials -p 5432:5432 -d postgres:16
+```
+
+Then point a job at it. `--no-deps` skips `cloud-postgres`, and `-e` overrides the compose DB settings:
+
+```bash
+docker compose run --rm --no-deps -e DB_HOST=host.docker.internal -e DB_PASSWORD=postgres ingester
+docker compose run --rm --no-deps -e DB_HOST=host.docker.internal -e DB_PASSWORD=postgres llm-parser
+```
 
 ### Checking the API
 
@@ -105,6 +122,49 @@ This starts `cloud-postgres`, then runs `synthea` and `ingester`. `api` waits un
 curl http://localhost:8000/          # {"message": "triage API placeholder"}
 curl http://localhost:8000/health    # 200 if DB + GCP checks pass, 503 otherwise
 ```
+
+### Loading trial data into Cloud SQL (shared database)
+
+Cloud SQL is the team's shared database. Loading data is a one-off job: one person runs it from their own machine, and the results then stay in Cloud SQL for everyone. Nothing needs to be deployed, and nobody else has to re-run it.
+
+- **Data persists while the instance is stopped.** Stopping the instance turns off the server but keeps its disk, so trials and Qwen results are still there when it's turned back on. Only *deleting* the instance destroys data.
+- **Everyone sees the data whenever the instance is on.** Any teammate's `docker compose up` (and later the frontend) reads the same tables. When the instance is off, nobody can reach it, but nothing is lost.
+- **Nothing in the code turns the instance on or off.** The `cloud-postgres` proxy only connects to it. Start and stop it by hand (below or in the GCP console). Keep it stopped when not in use to save cost.
+
+Steps, from `ac215_Triage/`:
+
+```bash
+# 0. make sure gcloud uses the account that has access to the ac215-triage project
+gcloud auth list                     # the * should be on your course account
+gcloud auth login                    # if not: log in and pick that account
+
+# 1. turn the instance on and wait until it says RUNNABLE
+gcloud sql instances patch trial-matcher-postgres --project ac215-triage --activation-policy=ALWAYS
+gcloud sql instances describe trial-matcher-postgres --project ac215-triage --format='value(state)'
+
+# 2. load trials + criteria (also applies schema.sql, adding any new columns/tables)
+docker compose run --rm ingester
+
+# 3. run Qwen on every criterion without a result yet (slow: CPU only in Docker)
+docker compose run --rm llm-parser
+
+# 4. optional: check through the API (criteria should have non-empty llm_types / llm_items)
+docker compose up -d
+curl http://localhost:8000/trials
+
+# 5. stop the containers, then turn the instance off and confirm it says STOPPED
+docker compose down
+gcloud sql instances patch trial-matcher-postgres --project ac215-triage --activation-policy=NEVER
+gcloud sql instances describe trial-matcher-postgres --project ac215-triage --format='value(state)'
+```
+
+Notes:
+
+- `docker compose` connects with the service-account key in `secrets/`, not your `gcloud` login. `gcloud` is only needed to turn the instance on and off.
+- Steps 2 and 3 are safe to re-run or interrupt. The ingester saves each trial separately. `llm-parser` saves after every criterion and skips criteria that are already parsed, so it continues where it stopped.
+- Run step 2 after any change to `schema.sql`. The API errors on a database that is missing new columns or tables.
+- `docker compose down` only stops local containers. The instance keeps running (and billing) until step 5's `NEVER` command.
+- To try the jobs without Cloud SQL, use a local Postgres instead (see above).
 
 ---
 
@@ -134,9 +194,16 @@ curl http://localhost:8000/health    # 200 if DB + GCP checks pass, 503 otherwis
   - `classify_criteria.py`: multi-label keyword/regex tagging of criteria (negation, temporal, …)
   - `load_db.py`: applies `schema.sql` and loads a trial into Postgres (`python load_db.py <NCT_ID>`)
   - `stress_test.py`: runs the splitter over ~200 trials and flags suspicious splits
-- `main.py` (the default command) is still a placeholder. Run the individual scripts as shown in the table above.
+- `main.py` (the default command) fetches `MAX_RESULTS` breast-cancer trials and loads them. Each run also applies `schema.sql`, which adds new columns and tables (e.g. `trials.phase`, `llm_criteria`) to an existing database.
 - Mounts: `./secrets → /secrets`, `./src/ingester → /app`, `./docker-volumes/data → /data`.
 - Dependencies: `requests`, `psycopg[binary]`. Dev: `pytest`, `pgserver`.
+
+### `llm-parser`: Qwen criterion parsing
+
+- Same code and Dockerfile as `ingester`. It is built as its own image (`triage-llm-parser`) with the build arg `UV_SYNC_ARGS="--group llm"`, which adds `torch` and `transformers`. The plain ingester image stays small.
+- Default command: `python llm_parse.py`. It parses every criterion in the DB that has no result for the current model and prompt version, and skips the rest.
+- Mounts: same as `ingester`, plus `./docker-volumes/hf-cache → /home/app/.cache/huggingface`. The ~3 GB Qwen download happens only on the first run.
+- Docker on a Mac has no GPU access, so the model runs on CPU in float32. That is much slower than running it natively with `mps` (see `docs/ms2-baseline.md`).
 
 ### `synthea`: synthetic patient generator (placeholder)
 
@@ -216,7 +283,9 @@ cd src/ingester && uv run pytest
 
 ## Troubleshooting
 
-- **`cloud-postgres` stays unhealthy:** check `CLOUD_SQL_CONNECTION_NAME`, and check that `GOOGLE_APPLICATION_CREDENTIALS` matches the key's filename in `secrets/` (`/secrets/<filename>`). Run `docker compose logs cloud-postgres`.
+- **`cloud-postgres` stays unhealthy:** check that the instance is on (`RUNNABLE`), check `CLOUD_SQL_CONNECTION_NAME`, and check that `GOOGLE_APPLICATION_CREDENTIALS` matches the key's filename in `secrets/` (`/secrets/<filename>`). Run `docker compose logs cloud-postgres`. If the logs say "ready for new connections" but the container is still unhealthy, make sure the healthcheck uses `127.0.0.1`, not `localhost`. In the alpine image `localhost` resolves to IPv6 `::1`, which the proxy's health server doesn't listen on.
+- **`gcloud`: "no instance found … or you are not authorized":** `gcloud` is logged in as an account without access to the project. Run `gcloud auth list` to check, then `gcloud auth login` with your course account. Switch back later with `gcloud config set account <email>`.
+- **`gcloud`: "must be set to a valid project ID":** the project ID has quote marks around it, e.g. when copied from `.env` (`GCP_PROJECT="ac215-triage"`). Pass it without quotes: `--project ac215-triage`.
 - **`/health` returns 503:** the response body says whether the DB or the GCP check failed. Check `DB_PASSWORD`, `DB_NAME`, and `GCP_PROJECT`.
 - **Build fails at `uv sync --locked`:** `uv.lock` is out of date. Run `uv lock` in that service directory.
 - **Code changes not picked up by the API:** run with `-e DEV=1`, or restart with `docker compose restart api`.

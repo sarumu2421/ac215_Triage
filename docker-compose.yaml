@@ -2,7 +2,8 @@
 #   docker compose --profile jobs up -> full pipeline: synthea + ingester, then the app
 #   docker compose up              -> starts the app (api + cloud-postgres)
 #   docker compose run synthea     -> generate synthetic data
-#   docker compose run ingester    -> load data into the database 
+#   docker compose run ingester    -> load data into the database
+#   docker compose run llm-parser  -> run Qwen over loaded criteria (llm_criteria table)
 
 networks:
     default:
@@ -23,8 +24,10 @@ services:
         volumes:
             - ./secrets:/secrets:ro
         healthcheck:
-            # proxy's built-in readiness endpoint (only reachable inside the container)
-            test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/readiness"]
+            # proxy's built-in readiness endpoint (only reachable inside the container).
+            # 127.0.0.1, not localhost: in alpine localhost resolves to ::1 (IPv6), but the
+            # health server only listens on IPv4, so "localhost" always fails
+            test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/readiness"]
             interval: 30s
             timeout: 10s
             retries: 3
@@ -52,6 +55,37 @@ services:
         depends_on:
             cloud-postgres:
                 condition: service_healthy
+    # Qwen criterion parsing (llm_parse.py): reads criteria the ingester loaded, writes llm_criteria.
+    # same code as ingester, but its own image with the "llm" uv group (torch + transformers)
+    llm-parser:
+        image: triage-llm-parser
+        build:
+            context: ./src/ingester
+            args:
+                UV_SYNC_ARGS: "--group llm"
+        container_name: triage-llm-parser
+        profiles: ["jobs"]
+        command: ["python", "llm_parse.py"]
+        volumes:
+            - ./secrets:/secrets
+            - ./src/ingester:/app
+            # hugging face model cache, so the ~3 GB Qwen download happens once
+            - ./docker-volumes/hf-cache:/home/app/.cache/huggingface
+        environment:
+            GOOGLE_APPLICATION_CREDENTIALS: $GOOGLE_APPLICATION_CREDENTIALS
+            GCP_PROJECT: $GCP_PROJECT
+            DB_HOST: cloud-postgres
+            DB_PORT: ${DB_PORT:-5432}
+            DB_USER: ${DB_USER:-postgres}
+            DB_PASSWORD: $DB_PASSWORD
+            DB_NAME: ${DB_NAME:-trials}
+        depends_on:
+            cloud-postgres:
+                condition: service_healthy
+            # with --profile jobs: parse only after the ingester has loaded the criteria
+            ingester:
+                condition: service_completed_successfully
+                required: false
     synthea:
         image: triage-synthea
         build: ./src/synthea

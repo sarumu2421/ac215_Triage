@@ -37,9 +37,13 @@ WORKDIR /app
 # Copy dependency files first for better layer caching
 COPY --chown=app:app pyproject.toml uv.lock ./
 
+# Extra uv dependency groups, e.g. "--group llm" for the llm-parser image (torch + transformers).
+# Empty by default, so the plain ingester image stays small
+ARG UV_SYNC_ARGS=""
+
 # Install dependencies in a separate layer (fails if uv.lock is out of date)
 RUN --mount=type=cache,target=/home/app/.cache/uv,uid=1000,gid=1000 \
-    uv sync --locked --no-dev
+    uv sync --locked --no-dev $UV_SYNC_ARGS
 
 # Copy the rest of the source code
 COPY --chown=app:app . ./
