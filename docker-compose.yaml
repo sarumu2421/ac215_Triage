@@ -139,5 +139,23 @@ services:
             ingester:
                 condition: service_completed_successfully
                 required: false
+    frontend:
+        image: triage-frontend
+        build: ./src/frontend
+        container_name: triage-frontend
+        ports:
+            - 3000:3000
+        volumes:
+            - ./src/frontend:/app
+            # keep the image's node_modules - the code mount above would otherwise hide it
+            - /app/node_modules
+            # synthetic patients for the "Load synthetic patient" dropdown (../patients from /app)
+            - ./src/patients:/patients:ro
+        environment:
+            # file-change events don't cross the docker desktop mount on mac - poll for hot reload
+            CHOKIDAR_USEPOLLING: "true"
+        depends_on:
+            api:
+                condition: service_healthy
 # NOTES: did not add trainer service yet- can do that late when we get there
 # trainer service will run on the VM which I have already set up on our GCP proj

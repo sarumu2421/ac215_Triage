@@ -1,9 +1,6 @@
 ChatGPT 5.6 Terra
 
-I'm building a clinical trial matching tool for breast cancer and need fully synthetic
-(fictional) patients to test it. Generate patients as a JSON array, 10 per reply. When I
-say "next", continue with the next 10, numbering patient_id from where you stopped
-(P001–P100). Do not repeat patients.
+I'm building a clinical trial matching tool for breast cancer and need fully synthetic (fictional) patients to test it. Generate patients as a JSON array, 10 per reply. When I say "next", continue with the next 10, numbering patient_id from where you stopped (P001–P100). Do not repeat patients.
 
 Each patient must have these fields:
 - patient_id

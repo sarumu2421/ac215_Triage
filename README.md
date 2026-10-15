@@ -20,7 +20,7 @@ ac215_Triage/
     ├── ingester/           # one-off job: fetch trials -> parse -> load into DB
     ├── patients/           # one-off job: load the synthetic patients into the DB
     ├── database/           # schema.sql + migrations/ (currently empty)
-    └── frontend/           # placeholder (Dockerfile, entrypoint, shell script are empty)
+    └── frontend/           # React + Vite app (port 3000)
 ```
 
 ---
@@ -216,9 +216,17 @@ Notes:
 - Same Dockerfile template as `ingester` (Python + uv). Dependencies: `psycopg[binary]`. Dev: `pytest`, `pgserver`.
 - Mounts: `./secrets → /secrets`, `./src/patients → /app`.
 
+### `frontend`: web app
+
+- React 18 + Vite dev server on port **3000** (http://localhost:3000). Pages follow the mockups from MS1: Patient Profile, Candidate Trials, Review Queue.
+- **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. "Load synthetic patient" fills the form from `src/patients/chatgpt_patients.json`.
+- `src/patient.js` converts between the form and patient JSON in the same shape as the synthetic patients, plus `tumor_genomics` and `flags`. **Candidate Trials** shows that JSON for now; matching and Review Queue aren't connected yet.
+- No profile; waits for `api` to be healthy, so `docker compose up` starts it.
+- Mounts: `./src/frontend → /app` (hot reload), `./src/patients → /patients` (read-only, for the patient dropdown).
+- Without Docker: `cd src/frontend && npm install && npm run dev`.
+
 ### Not yet added
 
-- **frontend**: files exist but are empty, and the service is not in compose. When you add it, leave it **without** a profile and give it `depends_on: api: condition: service_healthy`. Then both `docker compose up` and `docker compose --profile jobs up` start it.
 - **trainer**: will run on the GCP VM that is already set up, and will be added to compose later.
 
 ---
