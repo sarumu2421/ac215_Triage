@@ -149,8 +149,8 @@ services:
             - ./src/frontend:/app
             # keep the image's node_modules - the code mount above would otherwise hide it
             - /app/node_modules
-            # synthetic patients for the "Load synthetic patient" dropdown (../synthea from /app)
-            - ./src/synthea:/synthea:ro
+            # synthetic patients for the "Load synthetic patient" dropdown (../patients from /app)
+            - ./src/patients:/patients:ro
         environment:
             # file-change events don't cross the docker desktop mount on mac - poll for hot reload
             CHOKIDAR_USEPOLLING: "true"

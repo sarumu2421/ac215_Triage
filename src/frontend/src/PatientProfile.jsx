@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import synthetic from "@synthea/chatgpt_patients.json";
+import synthetic from "@patients/chatgpt_patients.json";
 import {
   BLANK_RADIATION, BLANK_SURGERY, BLANK_TREATMENT, BRCA, ECOG, FLAGS, HER2, HISTOLOGY, LABS,
   MENOPAUSAL, METASTATIC_SITES, MUTATIONS, MUTATION_STATUS, PREGNANCY, REASONS, RECEPTOR, SETTINGS,

@@ -1,5 +1,5 @@
 // form state <-> patient json. output uses the same shape as
-// src/synthea/chatgpt_patients.json, so a hand-entered patient and a synthetic one
+// src/patients/chatgpt_patients.json, so a hand-entered patient and a synthetic one
 // look identical to the matcher. blank field = unknown -> null in the json, which
 // matching should treat as "needs review", not as a pass or fail
 
