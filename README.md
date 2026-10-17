@@ -54,6 +54,7 @@ ac215_Triage/
    | `GCP_PROJECT` | GCP project ID; the API's `/health` check verifies credentials match it | — (required) |
    | `GOOGLE_APPLICATION_CREDENTIALS` | Path to the key **inside the container**, i.e. `/secrets/<your-key>.json`. Used by every service, including the Cloud SQL proxy | — (required) |
    | `CLOUD_SQL_CONNECTION_NAME` | Cloud SQL instance, `project:region:instance` | — (required) |
+   | `VERTEX_LOCATION` | Vertex AI region for `embedder`'s Gemini calls | `global` |
    | `DB_PASSWORD` | Postgres password | — (required) |
    | `DB_USER` | Postgres user | `postgres` |
    | `DB_NAME` | Database name | `trials` |
@@ -79,7 +80,7 @@ All commands run from the `ac215_Triage/` directory.
 docker compose --profile jobs up --build
 ```
 
-This starts `cloud-postgres`, then runs `patients`, `ingester` and `llm-parser`. `llm-parser` starts after `ingester` exits successfully. `api` waits until `ingester` exits successfully, so it never serves an empty database. `api` does not wait for `llm-parser`, because criteria without a Qwen result are served with empty `llm_types`/`llm_items`. If `ingester` fails, `api` does not start. `patients` loads the synthetic patients alongside the other jobs. Nothing waits on it; until it has run, the frontend's "Load synthetic patient" dropdown is empty.
+This starts `cloud-postgres`, then runs `patients`, `ingester`, `llm-parser` and `embedder`. `llm-parser` and `embedder` start after `ingester` exits successfully. `api` waits until `ingester` exits successfully, so it never serves an empty database. `api` does not wait for `llm-parser`, because criteria without a Qwen result are served with empty `llm_types`/`llm_items`. If `ingester` fails, `api` does not start. `patients` loads the synthetic patients alongside the other jobs. Nothing waits on it; until it has run, the frontend's "Load synthetic patient" dropdown is empty.
 
 ### Individual commands
 
@@ -90,6 +91,7 @@ This starts `cloud-postgres`, then runs `patients`, `ingester` and `llm-parser`.
 | `docker compose run --rm ingester` | Runs the ingester job (loads data into the DB) |
 | `docker compose run --rm llm-parser` | Runs Qwen over loaded criteria that have no result yet (fills `llm_criteria`) |
 | `docker compose run --rm llm-parser python llm_parse.py NCT06234137` | Runs Qwen on one trial only |
+| `docker compose run --rm --no-deps embedder` | Embeds loaded inclusion criteria that have no embedding yet with Gemini (fills `criterion_embeddings`). Needs `cloud-postgres` already running (`docker compose up -d cloud-postgres`); without `--no-deps` it re-runs the ingester first |
 | `docker compose run --rm patients` | Loads the synthetic patients from `src/patients/chatgpt_patients.json` into the `patients` table |
 | `docker compose run --rm ingester bash` | Opens a shell in the ingester container |
 | `docker compose run --rm ingester python load_db.py NCT06234137` | Runs a specific ingester script |
@@ -99,21 +101,24 @@ This starts `cloud-postgres`, then runs `patients`, `ingester` and `llm-parser`.
 | `docker compose logs -f api` | Follows API logs |
 | `docker compose down` | Stops and removes containers |
 
-`ingester`, `llm-parser` and `patients` are in the `jobs` profile, so plain `docker compose up` skips them, and `--profile jobs` includes them. `docker compose run <name>` always works, and it starts `cloud-postgres` first if a job depends on it.
+`ingester`, `llm-parser`, `embedder` and `patients` are in the `jobs` profile, so plain `docker compose up` skips them, and `--profile jobs` includes them. `docker compose run <name>` always works, and it starts `cloud-postgres` first if a job depends on it.
 
 ### Running the jobs against a local Postgres (no Cloud SQL)
 
 Start a throwaway Postgres on the host:
 
 ```bash
-docker run --name ms2-demo --rm -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=trials -p 5432:5432 -d postgres:16
+docker run --name ms2-demo --rm -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=trials -p 5432:5432 -d pgvector/pgvector:pg16
 ```
+
+`pgvector/pgvector:pg16` is Postgres 16 with the pgvector extension, which `embedder` needs. A plain `postgres:16` works for every job except `embedder`.
 
 Then point a job at it. `--no-deps` skips `cloud-postgres`, and `-e` overrides the compose DB settings:
 
 ```bash
 docker compose run --rm --no-deps -e DB_HOST=host.docker.internal -e DB_PASSWORD=postgres ingester
 docker compose run --rm --no-deps -e DB_HOST=host.docker.internal -e DB_PASSWORD=postgres llm-parser
+docker compose run --rm --no-deps -e DB_HOST=host.docker.internal -e DB_PASSWORD=postgres embedder
 ```
 
 ### Checking the API
@@ -151,6 +156,9 @@ docker compose run --rm patients
 # 3. run Qwen on every criterion without a result yet (slow: CPU only in Docker)
 docker compose run --rm llm-parser
 
+# 3b. embed every inclusion criterion without an embedding yet with Gemini on Vertex AI (~30 s)
+docker compose run --rm --no-deps embedder
+
 # 4. optional: check through the API (criteria should have non-empty llm_types / llm_items)
 docker compose up -d
 curl http://localhost:8000/trials
@@ -164,7 +172,7 @@ gcloud sql instances describe trial-matcher-postgres --project ac215-triage --fo
 Notes:
 
 - `docker compose` connects with the service-account key in `secrets/`, not your `gcloud` login. `gcloud` is only needed to turn the instance on and off.
-- Steps 2, 2b and 3 are safe to re-run or interrupt. The patient loader loads the whole file in one transaction, so either every patient loads or none do. The ingester saves each trial separately. `llm-parser` saves after every criterion and skips criteria that are already parsed, so it continues where it stopped.
+- Steps 2, 2b, 3 and 3b are safe to re-run or interrupt. The patient loader loads the whole file in one transaction, so either every patient loads or none do. The ingester saves each trial separately. `llm-parser` saves after every criterion and `embedder` after every batch, and both skip criteria that are already done, so they continue where they stopped.
 - Run step 2 after any change to `schema.sql`. The API errors on a database that is missing new columns or tables.
 - `docker compose down` only stops local containers. The instance keeps running (and billing) until step 5's `NEVER` command.
 - To try the jobs without Cloud SQL, use a local Postgres instead (see above).
@@ -184,12 +192,36 @@ Notes:
 
 - FastAPI, served by `uvicorn app:app` on port **8000**.
 - Endpoints in `app.py`: `GET /` (placeholder) and `GET /health` (checks the database connection and that GCP credentials match `GCP_PROJECT`).
-- `trials_api.py` defines `GET /trials` and `GET /trials/{nct_id}`.
-- `patients_api.py` defines `GET /patients`: every row of the `patients` table, as the full original record (same shape as `chatgpt_patients.json`). The frontend's patient dropdown uses it.
-- Both are `APIRouter`s included into `app.py`.
+- `trials_api.py`: `GET /trials` and `GET /trials/{nct_id}` (trial list, and one trial with its criteria, keyword tags and Qwen results).
+- `patients_api.py`: `GET /patients` (every row of the `patients` table, as the full original record, same shape as `chatgpt_patients.json`). The frontend's patient dropdown uses it.
+- `retrieval_api.py` (RAG retrieval): the top-k inclusion criteria most similar to a patient, by cosine similarity over `criterion_embeddings` (filled by `embedder`).
+  - `POST /patients/criteria?k=30`: body is the patient JSON (same shape as `chatgpt_patients.json` and the frontend's `toPatient()`). This is what the frontend calls when a patient is submitted. The patient doesn't need to be in the DB.
+  - `GET /patients/{patient_id}/criteria?k=30`: the same search for a patient already in the `patients` table, e.g. `curl localhost:8000/patients/P001/criteria`.
+  - How it works: the patient fields are turned into one text (`query_text` in the response), embedded with `gemini-embedding-2` on Vertex AI as a `task: search result | query: …`, then matched with pgvector's `<=>` operator. Each result has `rank`, `similarity`, the criterion (`criterion_id`, `section`, `position`, `text`) and its trial (`nct_id`, `brief_title`, `overall_status`, `phase`).
+  - The model, dimensions and sections must match `embed_criteria.py`; they are copied as constants because containers can't import each other's code. Needs the same Vertex setup as `embedder` (Agent Platform User role).
+  - Retrieval finds criteria *about* the same things as the patient, not criteria the patient *meets*. E.g. a HER2-positive patient can retrieve a "HER2-low" criterion. Judging pass/fail is the next step.
+- `matching_api.py` (trial matching): `POST /patients/match` (patient JSON body) and `GET /patients/{patient_id}/match`. Five steps:
+  1. **Retrieve** the top-k inclusion criteria (`retrieval_api.py`).
+  2. **Semantic score** per trial: the sum of its retrieved similarities divided by its total inclusion criteria. The best `MAX_CANDIDATES` (10) trials move on.
+  3. **Inclusion check:** Gemini judges every inclusion criterion of each candidate (`met` / `not_met` / `unknown`, with a reason). Trials run in parallel (`MAX_PARALLEL` = 5). Each trial gets a tier: `likely_eligible` (all met), `needs_review` (some unknown) or `likely_excluded` (any not met).
+  4. **Best pick:** Gemini ranks the candidates from steps 2 and 3 and picks the best, with reasoning (`inclusion_pick`).
+  5. **Confirmation:** Gemini gets the patient and all of the top `MAX_CONFIRM_TRIES` (3) trials' criteria, including exclusion. It judges each exclusion criterion (`applies` / `does_not_apply` / `unknown`), decides `confirmed` / `needs_review` / `not_confirmed`, and writes `clinical_reasoning` (for the coordinator) and `patient_explanation` (plain language, for the patient). The three trials run in parallel; `match` is the best-ranked one that isn't rejected. If all are rejected, it's `no_match` with a fixed message, and `rejected[]` explains each.
+  - The decision rules are enforced in code, not only by the model: an exclusion that applies, an inclusion not met, or no inclusion met at all always gives `not_confirmed` (`decision_overridden` shows when the model was too lenient).
+  - Model: `gemini-3.8-flash` on Vertex (env `MATCH_MODEL`), with structured JSON output, temperature 0 and `thinking_level` `low` (env `MATCH_THINKING_LEVEL`). `low` gave the same verdicts as `high` in about 4 s instead of 30–50 s per call. Vertex 429s (busy shared capacity) are retried with backoff.
+  - Takes about 25–90 s per patient, mostly the inclusion check and 429 retries. `timings_s` in the response shows the time per step. Verdicts can differ between runs even at temperature 0.
+  - Not medical advice: `patient_explanation` defers the final decision to the patient's care team.
+- **Try it in the terminal:** `try_match.py` runs the same matching for one patient and prints each step: the embedded patient text, the top-k criteria, the candidate table, the inclusion verdicts, the exclusion verdicts, the final result and the timings. Progress logs print while it runs. With Cloud SQL on, from `ac215_Triage/`:
+  ```bash
+  docker compose up -d cloud-postgres
+  docker compose run --rm --no-deps api python try_match.py P001                  # full matching (~25-90 s)
+  docker compose run --rm --no-deps api python try_match.py P001 --retrieval-only # vector search only (~1 s)
+  docker compose run --rm --no-deps api python try_match.py my_patient.json --save out.json
+  ```
+  When the API is serving requests, the same progress logs show in `docker compose logs -f api`.
+- All routes are listed at http://localhost:8000/docs.
 - Mounts: `./secrets → /secrets`, `./src/api → /app`. Code edits show up in the container without rebuilding. Add `DEV=1` for auto-reload.
 - Healthcheck: calls `/health` from inside the container.
-- Dependencies: `fastapi`, `uvicorn[standard]`, `psycopg[binary]`, `google-auth[requests]`. Dev: `pytest`, `pgserver`, `httpx`.
+- Dependencies: `fastapi`, `uvicorn[standard]`, `psycopg[binary]`, `google-auth[requests]`, `google-genai`. Dev: `pytest`, `pgserver`, `httpx`.
 
 ### `ingester`: data ingestion job
 
@@ -201,7 +233,7 @@ Notes:
   - `stress_test.py`: runs the splitter over ~200 trials and flags suspicious splits
 - `main.py` (the default command) fetches `MAX_RESULTS` breast-cancer trials and loads them. Each run also applies `schema.sql`, which adds new columns and tables (e.g. `trials.phase`, `llm_criteria`) to an existing database.
 - Mounts: `./secrets → /secrets`, `./src/ingester → /app`, `./docker-volumes/data → /data`.
-- Dependencies: `requests`, `psycopg[binary]`. Dev: `pytest`, `pgserver`.
+- Dependencies: `requests`, `psycopg[binary]`, `google-genai` (Gemini on Vertex AI, for `embedder`). Dev: `pytest`, `pgserver`.
 
 ### `llm-parser`: Qwen criterion parsing
 
@@ -209,6 +241,17 @@ Notes:
 - Default command: `python llm_parse.py`. It parses every criterion in the DB that has no result for the current model and prompt version, and skips the rest.
 - Mounts: same as `ingester`, plus `./docker-volumes/hf-cache → /home/app/.cache/huggingface`. The ~3 GB Qwen download happens only on the first run.
 - Docker on a Mac has no GPU access, so the model runs on CPU in float32. That is much slower than running it natively with `mps` (see `docs/ms2-baseline.md`).
+
+### `embedder`: criterion embeddings (RAG step 1)
+
+- Same image as `ingester` (`triage-ingester`). Default command: `python embed_criteria.py`. `python embed_criteria.py <NCT_ID>` embeds one trial only.
+- Embeds each **inclusion** criterion's text with `gemini-embedding-2` (768 dimensions; which sections get embedded is `SECTIONS` in `embed_criteria.py`) and saves it to `criterion_embeddings` (`criterion_id`, `model`, `text`, `embedding vector(768)`). An HNSW index on the table supports fast top-k search by cosine distance.
+- Skips criteria already embedded with the same text and model, and re-embeds a criterion when its text changes. Like `llm_criteria`, the table has no foreign key, so reloading trials doesn't delete embeddings.
+- Criteria are stored in Gemini's retrieval-document format, `title: none | text: <criterion>`. Queries searching them (e.g. a patient summary, next step) should use `task: search result | query: <text>`. `gemini-embedding-2` has no `task_type` setting, so the task goes in the text itself.
+- Its table lives in `embeddings_schema.sql`, not `schema.sql`, because it needs the pgvector extension (`create extension vector`). Cloud SQL and the test Postgres (`pgserver`) have it. A plain `postgres:16` container doesn't; use `pgvector/pgvector:pg16`.
+- Calls Gemini through **Vertex AI** (now named "Agent Platform" in the GCP console), so usage is billed to the GCP project and covered by GCP credits. It logs in with the same service-account key as the other services, so no API key is needed. Requirements: the **Agent Platform API** (`aiplatform.googleapis.com`) enabled, and the **Agent Platform User** role (`roles/aiplatform.user`) on the service account.
+- On Vertex, `gemini-embedding-2` takes one text per request, so it makes one call per criterion and saves every 50. On a rate limit (429), it waits as long as Gemini asks and retries.
+- We don't use a Gemini API key (AI Studio): those calls are billed to a separate Gemini prepay balance that GCP credits can't pay for.
 
 ### `patients`: synthetic patient loader
 
@@ -224,7 +267,7 @@ Notes:
 - **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. "Load synthetic patient" fills the form from the `patients` table in Cloud SQL, via the API's `GET /patients`. The table must have been loaded first (`docker compose run --rm patients`).
 - `src/patient.js` converts between the form and patient JSON in the same shape as the synthetic patients, plus `tumor_genomics` and `flags`. **Candidate Trials** shows that JSON for now; matching and Review Queue aren't connected yet.
 - No profile; waits for `api` to be healthy, so `docker compose up` starts it.
-- The browser calls `/api/...` on port 3000, and the Vite dev server forwards it to the API (`API_URL`; compose sets `http://api:8000`, and `npm run dev` outside Docker defaults to `http://localhost:8000`). Same origin, so the API needs no CORS setup.
+- **Calling the API:** the browser calls `/api/...` on port 3000, and Vite's dev server forwards it to the API with `/api` stripped (`server.proxy` in `vite.config.js`; target `API_URL`, set to `http://api:8000` by compose, or `http://localhost:8000` outside Docker). Same origin for the browser, so the API needs no CORS setup. `src/api.js` has `fetchMatch(patient)` for `POST /patients/match` (full matching) and `fetchTopCriteria(patient, k)` for `POST /patients/criteria` (retrieval only). Neither is called from the UI yet; see the TODO in `findTrials()` in `App.jsx`.
 - Mounts: `./src/frontend → /app` (hot reload).
 - Without Docker: `cd src/frontend && npm install && npm run dev`.
 
@@ -266,7 +309,7 @@ exec <default command>                 # api: uvicorn (reload if DEV=1); ingeste
 ### Compose conventions
 
 - **Names:** images are `triage-<service>`, containers are `triage-<service>`, and the network is `triage-network`.
-- **Profiles:** one-off jobs (`ingester`, `llm-parser`, `patients`) use `profiles: ["jobs"]`, so `up` starts only long-running services.
+- **Profiles:** one-off jobs (`ingester`, `llm-parser`, `embedder`, `patients`) use `profiles: ["jobs"]`, so `up` starts only long-running services.
 - **Startup order:** `depends_on` with `condition: service_healthy`, so nothing connects to the DB before the proxy is ready. `api` also depends on `ingester` with `condition: service_completed_successfully` and `required: false`. That dependency applies only when the jobs profile is active and is ignored otherwise.
 - **Healthchecks:** each long-running service has one, with `start_interval: 2s` for fast readiness during startup and `interval: 30s` after that.
 - **Config:** values come from `.env`. Optional ones use `${VAR:-default}`.
@@ -303,6 +346,8 @@ cd src/patients && uv run pytest
 - **`cloud-postgres` stays unhealthy:** check that the instance is on (`RUNNABLE`), check `CLOUD_SQL_CONNECTION_NAME`, and check that `GOOGLE_APPLICATION_CREDENTIALS` matches the key's filename in `secrets/` (`/secrets/<filename>`). Run `docker compose logs cloud-postgres`. If the logs say "ready for new connections" but the container is still unhealthy, make sure the healthcheck uses `127.0.0.1`, not `localhost`. In the alpine image `localhost` resolves to IPv6 `::1`, which the proxy's health server doesn't listen on.
 - **`gcloud`: "no instance found … or you are not authorized":** `gcloud` is logged in as an account without access to the project. Run `gcloud auth list` to check, then `gcloud auth login` with your course account. Switch back later with `gcloud config set account <email>`.
 - **`gcloud`: "must be set to a valid project ID":** the project ID has quote marks around it, e.g. when copied from `.env` (`GCP_PROJECT="ac215-triage"`). Pass it without quotes: `--project ac215-triage`.
+- **`embedder`: `403 PERMISSION_DENIED … aiplatform.endpoints.predict`:** the service account is missing the **Agent Platform User** role, or it was just added; new roles can take a minute or two to take effect.
+- **`embedder`: `extension "vector" is not available`:** the database has no pgvector. Locally, run Postgres from `pgvector/pgvector:pg16` instead of `postgres:16`. Cloud SQL has pgvector built in.
 - **`/health` returns 503:** the response body says whether the DB or the GCP check failed. Check `DB_PASSWORD`, `DB_NAME`, and `GCP_PROJECT`.
 - **Build fails at `uv sync --locked`:** `uv.lock` is out of date. Run `uv lock` in that service directory.
 - **Code changes not picked up by the API:** run with `-e DEV=1`, or restart with `docker compose restart api`.

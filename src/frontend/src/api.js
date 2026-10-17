@@ -1,0 +1,40 @@
+// calls to the triage api. relative "/api/..." urls go through vite's dev-server proxy
+// (vite.config.js), which forwards them to the api container
+
+// RAG retrieval: the top-k inclusion criteria most similar to this patient.
+// patient = toPatient(form) json (same shape as src/patients/chatgpt_patients.json).
+// returns { patient_id, k, model, query_text, criteria: [{ rank, criterion_id, nct_id,
+//   brief_title, overall_status, phase, section, position, text, similarity }] }
+// placeholder: not called from the UI yet - meant for "Find Candidate Trials" in App.jsx
+export async function fetchTopCriteria(patient, k = 30) {
+  const res = await fetch(`/api/patients/criteria?k=${k}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patient),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || `retrieval failed (${res.status})`);
+  }
+  return res.json();
+}
+
+// full matching: retrieval -> semantic score per trial -> gemini inclusion check ->
+// gemini best-trial pick -> gemini confirmation w exclusion criteria. slow (~25-90s).
+// returns { patient_id, model, retrieval, match: { nct_id, brief_title, decision
+//   ("confirmed" | "needs_review" | "not_confirmed" | "no_match"), clinical_reasoning,
+//   patient_explanation, exclusion_criteria, tried }, inclusion_pick, trials: [...], timings_s }
+// match.patient_explanation is the plain-language text meant to be shown to the patient.
+// placeholder: not called from the UI yet
+export async function fetchMatch(patient, k = 30) {
+  const res = await fetch(`/api/patients/match?k=${k}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patient),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || `matching failed (${res.status})`);
+  }
+  return res.json();
+}

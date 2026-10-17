@@ -26,12 +26,13 @@ def get_connection():
     )
 
 
-def apply_schema(conn):
+def apply_schema(conn, filename="schema.sql"):
     # schema.sql uses "create table IF NOT EXISTS": on a fresh database it creates tables
     # on a database that already has them it's silent
     # what lets us call this unconditionally in __main__ instead of
     # needing a separate manual "set up the database first" step.
-    with open(os.path.join(os.path.dirname(__file__), "schema.sql")) as f:
+    # filename: embed_criteria.py passes "embeddings_schema.sql" (needs pgvector)
+    with open(os.path.join(os.path.dirname(__file__), filename)) as f:
         conn.execute(f.read())
 
 

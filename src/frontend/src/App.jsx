@@ -12,6 +12,9 @@ export default function App() {
   const [submitted, setSubmitted] = useState(null);
 
   function findTrials() {
+    // TODO (frontend): call fetchMatch(toPatient(form)) from ./api.js here (POST /patients/match)
+    // and show match.patient_explanation + the ranked trials on the Candidate Trials tab.
+    // fetchTopCriteria() is the retrieval step alone (POST /patients/criteria)
     setSubmitted(toPatient(form));
     setTab("Candidate Trials");
     window.scrollTo(0, 0);
