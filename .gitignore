@@ -7,6 +7,12 @@ secrets/
 # docker data
 docker-volumes/
 
+# datasets are versioned w DVC (pushed to GCS), not git - only the small .dvc pointer files
+# get committed. dvc add also writes its own .gitignore entries; these lines make sure a
+# `git add .` can't commit the data before then
+/data/ctgov/
+/data/eval/*.csv
+
 # python
 __pycache__/
 *.pyc

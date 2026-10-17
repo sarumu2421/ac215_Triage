@@ -1,0 +1,105 @@
+# Data versioning evidence: dataset_v1 (ClinicalTrials.gov snapshot ctgov-2026-10-16)
+#
+# What this shows: the trial snapshot in data/ctgov/ (made by src/ingester/snapshot_trials.py)
+# is versioned with DVC in the GCS bucket gs://ac215-triage-data/dvc_store, run from the
+# data-versioning container (src/data-versioning/, docker-compose service "data-versioning").
+# Git holds only the small pointer file data/ctgov.dvc; git tag dataset_v1 names this version.
+#
+# Recorded 2026-10-17 (UTC times below). Output copied from the terminal, unedited apart from
+# trimmed progress bars. The "fork_posix.cc ... gRPC" lines are harmless debug messages from
+# Google's storage library, not errors. No secret values are shown (only the key's filename).
+#
+# Sections:
+#   1. one-time DVC setup + first version (dvc init / remote add / add / push / status -c)
+#   2. the uploaded objects in the bucket
+#   3. later re-checks (dvc status -c, dvc status)
+#   4. what the version contains (pointer file + snapshot manifest)
+
+########## 1. DVC setup + first version ##########
+
+$ docker compose run --rm data-versioning
+Container is running!!!
+DVC version: 3.67.1
+gcp login: service-account key /secrets/ac215-triage-aed5df28a6a9.json
+
+app@dc4b7485c7de:/app$ dvc init
+Initialized DVC repository.
+
+You can now commit the changes to git.
+
+app@dc4b7485c7de:/app$ dvc remote add -d triage gs://ac215-triage-data/dvc_store
+Setting 'triage' as a default remote.
+
+app@dc4b7485c7de:/app$ dvc add data/ctgov
+100% Adding...|████████████████████████████████████████|1/1 [00:00, 14.76file/s]
+
+To track the changes with git, run:
+
+        git add data/ctgov.dvc
+
+app@dc4b7485c7de:/app$ dvc push
+Collecting    |3.00 [00:00,  275entry/s]
+Pushing
+3 files pushed
+I1017 22:56:55.723607      25 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+I1017 22:56:55.739580      25 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+
+app@dc4b7485c7de:/app$ dvc status -c
+Cache and remote 'triage' are in sync.
+I1017 22:57:00.057836      89 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+I1017 22:57:00.061328      89 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+
+########## 2. Uploaded objects in the bucket ##########
+# DVC names files by content fingerprint (md5), not by filename:
+#   6b/2e7ef8...  6,754,630 bytes  = data/ctgov/trials.jsonl.gz (the 3,264 trials)
+#   f3/ed276a...        791 bytes  = data/ctgov/manifest.json
+#   d6/09ac4e...dir     148 bytes  = DVC's listing of the data/ctgov folder; its name is the
+#                                    md5 in data/ctgov.dvc, which links git to this upload
+
+$ gcloud storage ls -r -l "gs://ac215-triage-data/dvc_store/files/md5/**"
+   6754630  2026-10-17T22:56:54Z  gs://ac215-triage-data/dvc_store/files/md5/6b/2e7ef849c41f78bc88f6cfb7202744
+       148  2026-10-17T22:56:54Z  gs://ac215-triage-data/dvc_store/files/md5/d6/09ac4ec9a84263a55f5dd531fa7065.dir
+       791  2026-10-17T22:56:54Z  gs://ac215-triage-data/dvc_store/files/md5/f3/ed276a8318bce9da6a2522fe41fb3a
+TOTAL: 3 objects, 6755569 bytes (6.44MiB)
+
+########## 3. Re-checks (each a fresh container) ##########
+
+$ docker compose run --rm data-versioning dvc status -c
+Container is running!!!
+DVC version: 3.67.1
+gcp login: service-account key /secrets/ac215-triage-aed5df28a6a9.json
+Cache and remote 'triage' are in sync.
+I1017 23:00:40.019526       1 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+I1017 23:00:40.023826       1 fork_posix.cc:71] Other threads are currently calling into gRPC, skipping fork() handlers
+
+$ docker compose run --rm data-versioning dvc status
+Container is running!!!
+DVC version: 3.67.1
+gcp login: service-account key /secrets/ac215-triage-aed5df28a6a9.json
+Data and pipelines are up to date.
+
+########## 4. What the version contains ##########
+
+$ cat data/ctgov.dvc          # pointer file committed to git
+outs:
+- md5: d609ac4ec9a84263a55f5dd531fa7065.dir
+  size: 6755421
+  nfiles: 2
+  hash: md5
+  path: ctgov
+
+$ cat data/ctgov/manifest.json   # inside the versioned folder ("fields" list shortened here)
+{
+  "snapshot_id": "ctgov-2026-10-16",
+  "source": "https://clinicaltrials.gov/api/v2/studies",
+  "api_version": "2.0.5",
+  "data_timestamp": "2026-10-16T09:00:05",
+  "query": {
+    "condition": "breast cancer",
+    "statuses": ["RECRUITING", "NOT_YET_RECRUITING"],
+    "fields": "8 protocol modules"
+  },
+  "n_trials": 3264,
+  "file": "trials.jsonl.gz",
+  "sha256": "606286d70118a01469c6520f80f2bfd8e0740f25acda6ab3d448372f12763b61"
+}
