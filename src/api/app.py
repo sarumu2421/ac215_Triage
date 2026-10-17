@@ -1,3 +1,4 @@
+import logging
 import os
 
 import google.auth
@@ -6,10 +7,20 @@ import psycopg
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
+from matching_api import router as matching_router
+from retrieval_api import router as retrieval_router
 from trials_api import router as trials_router
+
+# our own loggers (e.g. triage.matching's step-by-step progress) print at INFO.
+# uvicorn's loggers don't propagate to the root logger, so its lines aren't doubled
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per gemini http call - too noisy
+logging.getLogger("google_genai").setLevel(logging.WARNING)  # "AFC is enabled..." on every call
 
 app = FastAPI()
 app.include_router(trials_router)
+app.include_router(retrieval_router)
+app.include_router(matching_router)
 
 
 @app.get('/')

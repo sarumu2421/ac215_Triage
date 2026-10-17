@@ -1,0 +1,141 @@
+# embed_criteria.py - first step of the RAG pipeline: embed each inclusion criterion w gemini,
+# saved to the criterion_embeddings table (pgvector) for top-k search later
+# (patient -> most relevant criteria)
+# reads criteria already loaded by load_db.py / main.py, so run one of those first
+# runs on vertex ai (google cloud's "agent platform"), billed to the gcp project: logs in w
+# the service account key in GOOGLE_APPLICATION_CREDENTIALS (needs the "Agent Platform User" role)
+# run: python embed_criteria.py               -> every criterion not embedded yet
+#      python embed_criteria.py NCT06234137   -> just that trial
+import os
+import sys
+import time
+from datetime import datetime, timezone
+
+from google import genai
+from google.genai import errors, types
+
+from load_db import apply_schema, get_connection
+
+MODEL = "gemini-embedding-2"
+# 768 = one of gemini's recommended sizes (768/1536/3072) - smaller to store + search, and
+# pgvector can only index vectors up to 2000 dims. changing it also means changing
+# vector(768) in embeddings_schema.sql (and re-embedding everything)
+DIMENSIONS = 768
+# vertex region to call; env var so it can be changed w/o code changes
+LOCATION = os.environ.get("VERTEX_LOCATION", "global")
+# which criteria get embedded (criteria.section): inclusion only for now
+SECTIONS = ["inclusion"]
+SAVE_EVERY = 50  # commit to the db every 50 criteria, so a crash keeps finished work
+MAX_RETRIES = 5  # per text, on rate-limit (429) errors only
+
+
+def document_text(text):
+    # gemini-embedding-2 has no task_type setting - the task goes in the text itself.
+    # stored documents use "title: ... | text: ..." (no title -> "none"); the patient
+    # query later should use "task: search result | query: ..." so the two match up
+    return f"title: none | text: {text}"
+
+
+def criteria_to_embed(conn, nct_id=None):
+    # same idea as llm_parse.criteria_to_parse: criteria (in SECTIONS) w no embedding yet
+    # for this model, or whose text changed since they were embedded. everything else is skipped
+    query = """
+        select c.criterion_id, c.text from criteria c
+        left join criterion_embeddings e on e.criterion_id = c.criterion_id and e.model = %s
+        where (e.criterion_id is null or e.text <> c.text) and c.section = any(%s)
+    """
+    params = [MODEL, SECTIONS]
+    if nct_id:
+        query += " and c.nct_id = %s"
+        params.append(nct_id)
+    return conn.execute(query + " order by c.nct_id, c.position", params).fetchall()
+
+
+def batches(rows):
+    # chunks of SAVE_EVERY rows - each chunk is embedded, then saved in one commit
+    for i in range(0, len(rows), SAVE_EVERY):
+        yield rows[i:i + SAVE_EVERY]
+
+
+def retry_delay(error):
+    # seconds gemini asks us to wait (RetryInfo "retryDelay": "52s"), else 60
+    for detail in (error.details or {}).get("error", {}).get("details", []):
+        if detail.get("@type", "").endswith("RetryInfo"):
+            return float(detail.get("retryDelay", "60s").rstrip("s")) + 1
+    return 60
+
+
+def embed_text(client, text):
+    # one text per call: on vertex, gemini-embedding-2 only accepts one input per request
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            result = client.models.embed_content(
+                model=MODEL,
+                contents=document_text(text),
+                config=types.EmbedContentConfig(output_dimensionality=DIMENSIONS),
+            )
+            break
+        except errors.ClientError as e:
+            # 429 = per-minute quota -> wait as long as gemini says, then retry
+            if e.code != 429 or attempt == MAX_RETRIES:
+                raise
+            wait = retry_delay(e)
+            print(f"rate limited, waiting {wait:.0f}s")
+            time.sleep(wait)
+    vector = result.embeddings[0].values
+    if len(result.embeddings) != 1 or len(vector) != DIMENSIONS:
+        raise RuntimeError(f"expected 1 embedding of size {DIMENSIONS}, "
+                           f"got {[len(e.values) for e in result.embeddings]}")
+    return vector
+
+
+def to_pgvector(values):
+    # pgvector reads vectors as text like "[0.1,0.2,...]" - avoids needing the pgvector
+    # python package just to write them
+    return "[" + ",".join(str(v) for v in values) + "]"
+
+
+def save_embeddings(conn, rows, vectors):
+    now = datetime.now(timezone.utc)
+    for row, vector in zip(rows, vectors):
+        conn.execute(
+            """
+            insert into criterion_embeddings (criterion_id, model, text, embedding, created_at)
+            values (%s, %s, %s, %s::vector, %s)
+            on conflict (criterion_id, model) do update set
+                text = excluded.text, embedding = excluded.embedding,
+                created_at = excluded.created_at
+            """,
+            (row["criterion_id"], MODEL, row["text"], to_pgvector(vector), now),
+        )
+    conn.commit()  # save each batch right away, so a crash keeps finished work
+
+
+def embed_all(conn, client, nct_id=None):
+    todo = criteria_to_embed(conn, nct_id)
+    done = 0
+    for batch in batches(todo):
+        vectors = [embed_text(client, r["text"]) for r in batch]
+        save_embeddings(conn, batch, vectors)
+        done += len(batch)
+        print(f"embedded {done}/{len(todo)}")
+    return done
+
+
+if __name__ == "__main__":
+    nct_id = sys.argv[1] if len(sys.argv) > 1 else None  # None -> all loaded trials
+
+    with get_connection() as conn:
+        apply_schema(conn, "embeddings_schema.sql")
+        conn.commit()  # keep the table even if embedding fails below
+
+        if not criteria_to_embed(conn, nct_id):
+            # also hit if the trial was never loaded (run load_db.py / main.py first)
+            print(f"nothing to embed for {nct_id or 'all loaded trials'} (already embedded, or not loaded yet)")
+            sys.exit(0)
+
+        # vertex ai, authenticated w the service account key (GOOGLE_APPLICATION_CREDENTIALS)
+        client = genai.Client(vertexai=True, project=os.environ["GCP_PROJECT"], location=LOCATION)
+        n = embed_all(conn, client, nct_id)
+
+    print(f"done: embedded {n} criteria w {MODEL} ({DIMENSIONS} dims, vertex {LOCATION})")

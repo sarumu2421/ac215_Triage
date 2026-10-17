@@ -1,9 +1,10 @@
 # Usage:
-#   docker compose --profile jobs up -> full pipeline: patients + ingester + llm-parser, then the app
+#   docker compose --profile jobs up -> full pipeline: patients + ingester + llm-parser + embedder, then the app
 #   docker compose up              -> starts the app (api + cloud-postgres)
 #   docker compose run patients    -> load synthetic patients into the database (patients table)
 #   docker compose run ingester    -> load data into the database
 #   docker compose run llm-parser  -> run Qwen over loaded criteria (llm_criteria table)
+#   docker compose run embedder    -> embed loaded criteria w gemini (criterion_embeddings table)
 
 networks:
     default:
@@ -86,6 +87,35 @@ services:
             ingester:
                 condition: service_completed_successfully
                 required: false
+    # RAG step 1 (embed_criteria.py): embeds every criterion w gemini-embedding-2 into
+    # criterion_embeddings (pgvector). same code + image as ingester, different command
+    embedder:
+        image: triage-ingester
+        build: ./src/ingester
+        container_name: triage-embedder
+        profiles: ["jobs"]
+        command: ["python", "embed_criteria.py"]
+        volumes:
+            - ./secrets:/secrets
+            - ./src/ingester:/app
+        environment:
+            GOOGLE_APPLICATION_CREDENTIALS: $GOOGLE_APPLICATION_CREDENTIALS
+            GCP_PROJECT: $GCP_PROJECT
+            # gemini runs on vertex ai, logged in w the service account key above
+            # (needs the "Agent Platform User" role); region optional, default global
+            VERTEX_LOCATION: ${VERTEX_LOCATION:-global}
+            DB_HOST: cloud-postgres
+            DB_PORT: ${DB_PORT:-5432}
+            DB_USER: ${DB_USER:-postgres}
+            DB_PASSWORD: $DB_PASSWORD
+            DB_NAME: ${DB_NAME:-trials}
+        depends_on:
+            cloud-postgres:
+                condition: service_healthy
+            # with --profile jobs: embed only after the ingester has loaded the criteria
+            ingester:
+                condition: service_completed_successfully
+                required: false
     # loads the generated synthetic patients (src/patients/chatgpt_patients.json) into the patients table
     patients:
         image: triage-patients
@@ -123,6 +153,8 @@ services:
             DB_USER: ${DB_USER:-postgres}
             DB_PASSWORD: $DB_PASSWORD
             DB_NAME: ${DB_NAME:-trials}
+            # region for the patient-query embeddings (retrieval_api.py), same as embedder
+            VERTEX_LOCATION: ${VERTEX_LOCATION:-global}
         healthcheck:
             # hits /health, which fails (503) if the database or GCP check fails
             test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=10)"]
@@ -154,6 +186,8 @@ services:
         environment:
             # file-change events don't cross the docker desktop mount on mac - poll for hot reload
             CHOKIDAR_USEPOLLING: "true"
+            # vite's dev server forwards /api/* here (vite.config.js) - "api" is the api container
+            API_URL: http://api:8000
         depends_on:
             api:
                 condition: service_healthy
