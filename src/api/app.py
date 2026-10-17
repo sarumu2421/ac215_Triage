@@ -6,10 +6,12 @@ import psycopg
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
+from patients_api import router as patients_router
 from trials_api import router as trials_router
 
 app = FastAPI()
 app.include_router(trials_router)
+app.include_router(patients_router)
 
 
 @app.get('/')

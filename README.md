@@ -79,7 +79,7 @@ All commands run from the `ac215_Triage/` directory.
 docker compose --profile jobs up --build
 ```
 
-This starts `cloud-postgres`, then runs `patients`, `ingester` and `llm-parser`. `llm-parser` starts after `ingester` exits successfully. `api` waits until `ingester` exits successfully, so it never serves an empty database. `api` does not wait for `llm-parser`, because criteria without a Qwen result are served with empty `llm_types`/`llm_items`. If `ingester` fails, `api` does not start. `patients` loads the synthetic patients alongside the other jobs; nothing waits on it, because nothing reads patients yet.
+This starts `cloud-postgres`, then runs `patients`, `ingester` and `llm-parser`. `llm-parser` starts after `ingester` exits successfully. `api` waits until `ingester` exits successfully, so it never serves an empty database. `api` does not wait for `llm-parser`, because criteria without a Qwen result are served with empty `llm_types`/`llm_items`. If `ingester` fails, `api` does not start. `patients` loads the synthetic patients alongside the other jobs. Nothing waits on it; until it has run, the frontend's "Load synthetic patient" dropdown is empty.
 
 ### Individual commands
 
@@ -184,7 +184,9 @@ Notes:
 
 - FastAPI, served by `uvicorn app:app` on port **8000**.
 - Endpoints in `app.py`: `GET /` (placeholder) and `GET /health` (checks the database connection and that GCP credentials match `GCP_PROJECT`).
-- `trials_api.py` defines `GET /trials` and `GET /trials/{nct_id}`. It currently creates its own `FastAPI()` app and is **not mounted** into `app.py`, so these routes are not served yet.
+- `trials_api.py` defines `GET /trials` and `GET /trials/{nct_id}`.
+- `patients_api.py` defines `GET /patients`: every row of the `patients` table, as the full original record (same shape as `chatgpt_patients.json`). The frontend's patient dropdown uses it.
+- Both are `APIRouter`s included into `app.py`.
 - Mounts: `./secrets → /secrets`, `./src/api → /app`. Code edits show up in the container without rebuilding. Add `DEV=1` for auto-reload.
 - Healthcheck: calls `/health` from inside the container.
 - Dependencies: `fastapi`, `uvicorn[standard]`, `psycopg[binary]`, `google-auth[requests]`. Dev: `pytest`, `pgserver`, `httpx`.
@@ -219,10 +221,11 @@ Notes:
 ### `frontend`: web app
 
 - React 18 + Vite dev server on port **3000** (http://localhost:3000). Pages follow the mockups from MS1: Patient Profile, Candidate Trials, Review Queue.
-- **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. "Load synthetic patient" fills the form from `src/patients/chatgpt_patients.json`.
+- **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. "Load synthetic patient" fills the form from the `patients` table in Cloud SQL, via the API's `GET /patients`. The table must have been loaded first (`docker compose run --rm patients`).
 - `src/patient.js` converts between the form and patient JSON in the same shape as the synthetic patients, plus `tumor_genomics` and `flags`. **Candidate Trials** shows that JSON for now; matching and Review Queue aren't connected yet.
 - No profile; waits for `api` to be healthy, so `docker compose up` starts it.
-- Mounts: `./src/frontend → /app` (hot reload), `./src/patients → /patients` (read-only, for the patient dropdown).
+- The browser calls `/api/...` on port 3000, and the Vite dev server forwards it to the API (`API_URL`; compose sets `http://api:8000`, and `npm run dev` outside Docker defaults to `http://localhost:8000`). Same origin, so the API needs no CORS setup.
+- Mounts: `./src/frontend → /app` (hot reload).
 - Without Docker: `cd src/frontend && npm install && npm run dev`.
 
 ### Not yet added
