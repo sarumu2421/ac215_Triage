@@ -1,0 +1,12 @@
+# running containers (docker compose ps) + cloud sql state, 2026-10-18 20:33 UTC
+$ docker compose ps
+NAME                    IMAGE                                                  STATUS                        PORTS
+triage-api              triage-api                                             Up About a minute (healthy)   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+triage-cloud-postgres   gcr.io/cloud-sql-connectors/cloud-sql-proxy:2-alpine   Up About a minute (healthy)   
+triage-frontend         triage-frontend                                        Up About a minute             0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+
+$ gcloud sql instances describe trial-matcher-postgres --format="value(name,state,region)"
+trial-matcher-postgres	RUNNABLE	us-east1
+
+$ curl -s localhost:8000/health
+{"database":{"status":"ok"},"gcp":{"status":"ok","project":"ac215-triage"}}

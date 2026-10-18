@@ -15,10 +15,16 @@ ac215_Triage/
 ├── .env                    # your local config (git-ignored)
 ├── secrets/                # GCP service-account key (git-ignored)
 ├── docker-volumes/data/    # shared data output (git-ignored, created on first run)
+├── .dvc/                   # DVC settings: remote = gs://ac215-triage-data/dvc_store (see Data versioning)
+├── data/                   # versioned datasets: only the *.dvc pointer files are in git
+│   ├── ctgov.dvc           #   -> data/ctgov/: ClinicalTrials.gov trial snapshot
+│   └── patients.dvc        #   -> data/patients/: synthetic patients
+├── docs/                   # baseline writeup (ms2-baseline.md) + evidence/ (logs, screenshots, wireframes)
 └── src/
     ├── api/                # FastAPI service (port 8000)
     ├── ingester/           # one-off job: fetch trials -> parse -> load into DB
     ├── patients/           # one-off job: load the synthetic patients into the DB
+    ├── data-versioning/    # DVC container: version + fetch the datasets in data/
     ├── database/           # schema.sql + migrations/ (currently empty)
     └── frontend/           # React + Vite app (port 3000)
 ```
@@ -88,7 +94,9 @@ This starts `cloud-postgres`, then runs `patients`, `ingester`, `llm-parser` and
 |---|---|
 | `docker compose up` | Starts only the app (`cloud-postgres` + `api`) and skips the data jobs |
 | `docker compose up -d` | Same, detached |
-| `docker compose run --rm ingester` | Runs the ingester job (loads data into the DB) |
+| `docker compose run --rm ingester` | Runs the ingester job: loads trials from the versioned snapshot in `data/ctgov/` into the DB (10 by default; see `MAX_TRIALS`) |
+| `docker compose run --rm -e MAX_TRIALS=all ingester` | Same, loading every trial in the snapshot (~45 min against Cloud SQL) |
+| `docker compose run --rm data-versioning dvc pull` | Downloads the versioned datasets (trial snapshot, synthetic patients) from GCS into `data/` (see [Data versioning](#data-versioning)) |
 | `docker compose run --rm llm-parser` | Runs Qwen over loaded criteria that have no result yet (fills `llm_criteria`) |
 | `docker compose run --rm llm-parser python llm_parse.py NCT06234137` | Runs Qwen on one trial only |
 | `docker compose run --rm --no-deps embedder` | Embeds loaded inclusion criteria that have no embedding yet with Gemini (fills `criterion_embeddings`). Needs `cloud-postgres` already running (`docker compose up -d cloud-postgres`); without `--no-deps` it re-runs the ingester first |
@@ -147,8 +155,12 @@ gcloud auth login                    # if not: log in and pick that account
 gcloud sql instances patch trial-matcher-postgres --project ac215-triage --activation-policy=ALWAYS
 gcloud sql instances describe trial-matcher-postgres --project ac215-triage --format='value(state)'
 
-# 2. load trials + criteria (also applies schema.sql, adding any new columns/tables)
-docker compose run --rm ingester
+# 1b. get the versioned datasets (trial snapshot + synthetic patients) from GCS
+docker compose run --rm data-versioning dvc pull
+
+# 2. load trials + criteria from the snapshot (also applies schema.sql, adding any new columns/tables).
+#    MAX_TRIALS=all loads every trial in the snapshot; the default is 10
+docker compose run --rm -e MAX_TRIALS=all ingester
 
 # 2b. load the synthetic patients (independent of the trials; run whenever the patient file changes)
 docker compose run --rm patients
@@ -176,6 +188,77 @@ Notes:
 - Run step 2 after any change to `schema.sql`. The API errors on a database that is missing new columns or tables.
 - `docker compose down` only stops local containers. The instance keeps running (and billing) until step 5's `NEVER` command.
 - To try the jobs without Cloud SQL, use a local Postgres instead (see above).
+
+---
+
+## Data versioning
+
+Datasets are versioned with **DVC** and stored in the GCS bucket `gs://ac215-triage-data/dvc_store`, following the course's data-versioning tutorial. Git holds only small pointer files (`data/*.dvc`, each with the dataset's content hash), and a git tag (`dataset_v1`, ...) names each version. The data itself is never committed: `.gitignore` excludes `data/ctgov/`, `data/patients/` and `data/eval/*.csv`.
+
+Why it matters here: ClinicalTrials.gov changes daily, so the same search returns different trials over time. The pipeline loads trials from a saved, versioned snapshot instead of calling CT.gov live, so every result can be traced to the exact data it came from.
+
+### What is versioned
+
+| Dataset | Path (DVC pointer in git) | Made by | Contents |
+|---|---|---|---|
+| Trial snapshot | `data/ctgov/` (`data/ctgov.dvc`) | `src/ingester/snapshot_trials.py` | `trials.jsonl.gz` (every open breast cancer trial, full CT.gov JSON) + `manifest.json` (snapshot ID, CT.gov's data date, query, trial count, sha256) |
+| Synthetic patients | `data/patients/` (`data/patients.dvc`) | LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) | `chatgpt_patients.json`, 100 patients |
+
+Current version: **`dataset_v1`** = trial snapshot `ctgov-2026-10-16` (3,264 trials, CT.gov data as of 2026-10-16).
+
+### Which data version each container uses
+
+| Container | Reads | Writes | How the version is recorded |
+|---|---|---|---|
+| `ingester` | `data/ctgov/` snapshot (mounted at `/versioned-data`) | `trials`, `criteria`, `snapshots` tables | Each `trials` row has `snapshot_id`; the `snapshots` table holds that snapshot's manifest. `snapshot_id` null = loaded live from CT.gov before a snapshot existed |
+| `llm-parser` | `criteria` | `llm_criteria` | Each row has `model` + `prompt_version`, and the exact `text` it parsed |
+| `embedder` | `criteria` (inclusion only) | `criterion_embeddings` | Each row has `model` (`gemini-embedding-2`) and the exact `text` it embedded |
+| `patients` | `data/patients/chatgpt_patients.json` (mounted at `/versioned-data`, `PATIENTS_FILE`) | `patients` table | The DVC version of `data/patients.dvc` in the checked-out commit |
+| `api` | all tables above | — | Serves `LLM_MODEL` / `LLM_PROMPT_VERSION` results; matching uses `MATCH_MODEL` |
+| `data-versioning` | `data/` | GCS bucket, `data/*.dvc` | — (it is the versioning tool) |
+
+The derived tables (`criteria`, `llm_criteria`, `criterion_embeddings`) are not versioned separately: they are recomputed from a dataset version + the code, and each row records the model (and prompt version) that made it.
+
+### Get the data (after cloning or pulling)
+
+```bash
+docker compose run --rm data-versioning dvc pull
+```
+
+Logs in with the service-account key from `.env` (or, if there is no key, your own `gcloud auth application-default login`). If the trial snapshot isn't there, `main.py` falls back to fetching live from CT.gov and leaves `snapshot_id` null, so the pipeline still runs.
+
+### Make a new version
+
+```bash
+# 1. pull a fresh trial snapshot from CT.gov -> data/ctgov/ (or edit the patients file)
+docker compose run --rm --no-deps ingester python snapshot_trials.py
+
+# 2. track it + upload it to the bucket (inside the data-versioning container)
+docker compose run --rm data-versioning dvc add data/ctgov
+docker compose run --rm data-versioning dvc push
+
+# 3. commit the pointer file and name the version (on your machine, like the tutorial)
+git add data/ctgov.dvc
+git commit -m "dvc: version ctgov snapshot <snapshot_id>"
+git tag -a dataset_v2 -m "<what changed>"
+git push --atomic origin <branch> dataset_v2
+
+# 4. load it
+docker compose run --rm -e MAX_TRIALS=all ingester
+```
+
+The same snapshot always produces byte-identical files (trials sorted, fixed gzip timestamp), so re-running step 1 on the same CT.gov data doesn't create a fake new version.
+
+### Go back to a version
+
+```bash
+git checkout dataset_v1 -- data/ctgov.dvc     # the pointer file(s) as of that tag (dataset_v1 predates data/patients.dvc)
+docker compose run --rm data-versioning dvc pull
+```
+
+`main.py` checks the snapshot's sha256 against its manifest before loading, so a corrupted or edited file is rejected.
+
+Evidence (DVC push, bucket contents, restore from the bucket, loading the snapshot): `docs/evidence/dvc_dataset_v1.log`, `docs/evidence/gcs_bucket_dvc_store.png`, `docs/evidence/load_trials.log`.
 
 ---
 
@@ -226,13 +309,14 @@ Notes:
 ### `ingester`: data ingestion job
 
 - Pipeline scripts:
-  - `fetch_trials.py`: pulls studies from the ClinicalTrials.gov v2 API (8 protocol modules)
+  - `fetch_trials.py`: pulls studies from the ClinicalTrials.gov v2 API (8 protocol modules), paging through every result
+  - `snapshot_trials.py`: saves every open breast cancer trial as a versioned snapshot in `data/ctgov/` (see [Data versioning](#data-versioning))
   - `split_criteria.py`: splits eligibility text into individual inclusion/exclusion criteria
   - `classify_criteria.py`: multi-label keyword/regex tagging of criteria (negation, temporal, …)
-  - `load_db.py`: applies `schema.sql` and loads a trial into Postgres (`python load_db.py <NCT_ID>`)
+  - `load_db.py`: applies `schema.sql` and loads a trial into Postgres (`python load_db.py <NCT_ID>`); stores phase, brief summary, conditions and `snapshot_id` per trial
   - `stress_test.py`: runs the splitter over ~200 trials and flags suspicious splits
-- `main.py` (the default command) fetches `MAX_RESULTS` breast-cancer trials and loads them. Each run also applies `schema.sql`, which adds new columns and tables (e.g. `trials.phase`, `llm_criteria`) to an existing database.
-- Mounts: `./secrets → /secrets`, `./src/ingester → /app`, `./docker-volumes/data → /data`.
+- `main.py` (the default command) loads trials from the snapshot in `data/ctgov/` (checking its sha256 first), records the snapshot in the `snapshots` table and stamps each trial with its `snapshot_id`. `MAX_TRIALS` sets how many: default 10, `all` for every trial (the snapshot is sorted by NCT ID, so a limit loads the same trials every run). With no snapshot, it falls back to fetching live from CT.gov (`snapshot_id` null). Each run also applies `schema.sql`, which adds new columns and tables (e.g. `trials.phase`, `snapshots`, `llm_criteria`) to an existing database.
+- Mounts: `./secrets → /secrets`, `./src/ingester → /app`, `./docker-volumes/data → /data`, `./data → /versioned-data` (`SNAPSHOT_DIR=/versioned-data/ctgov`).
 - Dependencies: `requests`, `psycopg[binary]`, `google-genai` (Gemini on Vertex AI, for `embedder`). Dev: `pytest`, `pgserver`.
 
 ### `llm-parser`: Qwen criterion parsing
@@ -259,7 +343,16 @@ Notes:
 - `load_patients.py` (the default command) applies `src/patients/schema.sql` and upserts every patient into the `patients` table. Re-running updates existing rows instead of duplicating them. To load a different file in the same format: `docker compose run --rm patients python load_patients.py <file>.json`.
 - `patients` table: the fields matching filters on most (age, stage, ER/PR/HER2, ECOG, LVEF, ...) are their own columns. Nested data (treatment history, labs, metastases, surgeries, radiation) is `jsonb`. The full original record is also kept in `record`.
 - Same Dockerfile template as `ingester` (Python + uv). Dependencies: `psycopg[binary]`. Dev: `pytest`, `pgserver`.
-- Mounts: `./secrets → /secrets`, `./src/patients → /app`.
+- Mounts: `./secrets → /secrets`, `./src/patients → /app`, `./data → /versioned-data` (read-only; `PATIENTS_FILE=/versioned-data/patients/chatgpt_patients.json`).
+
+### `data-versioning`: DVC
+
+- Runs DVC for the datasets in `data/` (adapted from the course's data-versioning tutorial). `docker compose run --rm data-versioning` opens a shell; `docker compose run --rm data-versioning dvc <command>` runs one command (`dvc pull`, `dvc add`, `dvc push`, `dvc status -c`). Git commits and tags are made on your machine, outside the container.
+- Profile `tools`: never starts with `docker compose up`, only with `docker compose run`.
+- Mounts the whole repo at `/app` (DVC writes `.dvc` pointer files and needs `.git`), `./secrets → /secrets` (read-only) and `~/.config/gcloud` (read-only).
+- Credentials: the service-account key from `GOOGLE_APPLICATION_CREDENTIALS` if set, otherwise your `gcloud auth application-default login`. The startup message says which one it uses. The service account has Storage Admin on the bucket.
+- Unlike the tutorial, no `gcsfuse` / `--privileged`: the tutorial's images start in the bucket, ours are created locally, so DVC uploads them directly.
+- Dependencies: `dvc`, `dvc-gs`.
 
 ### `frontend`: web app
 
@@ -313,7 +406,7 @@ exec <default command>                 # api: uvicorn (reload if DEV=1); ingeste
 ### Compose conventions
 
 - **Names:** images are `triage-<service>`, containers are `triage-<service>`, and the network is `triage-network`.
-- **Profiles:** one-off jobs (`ingester`, `llm-parser`, `embedder`, `patients`) use `profiles: ["jobs"]`, so `up` starts only long-running services.
+- **Profiles:** one-off jobs (`ingester`, `llm-parser`, `embedder`, `patients`) use `profiles: ["jobs"]`, so `up` starts only long-running services. `data-versioning` uses `profiles: ["tools"]` and only runs with `docker compose run`.
 - **Startup order:** `depends_on` with `condition: service_healthy`, so nothing connects to the DB before the proxy is ready. `api` also depends on `ingester` with `condition: service_completed_successfully` and `required: false`. That dependency applies only when the jobs profile is active and is ignored otherwise.
 - **Healthchecks:** each long-running service has one, with `start_interval: 2s` for fast readiness during startup and `interval: 30s` after that.
 - **Config:** values come from `.env`. Optional ones use `${VAR:-default}`.
@@ -340,8 +433,11 @@ Tests run locally with uv. The `pgserver` dev dependency provides a throwaway lo
 ```bash
 cd src/api && uv run pytest
 cd src/ingester && uv run pytest
-cd src/patients && uv run pytest
+cd src/patients && uv run --python 3.12 pytest
 ```
+
+- The patients tests load `data/patients/chatgpt_patients.json`, so run `docker compose run --rm data-versioning dvc pull` first.
+- `pgserver` only ships Python 3.12 wheels. If `uv` picks a newer Python (e.g. "pgserver only has wheels with … `cp312`"), add `--python 3.12`.
 
 ---
 
