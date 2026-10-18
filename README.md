@@ -25,7 +25,6 @@ ac215_Triage/
     ├── ingester/           # one-off job: fetch trials -> parse -> load into DB
     ├── patients/           # one-off job: load the synthetic patients into the DB
     ├── data-versioning/    # DVC container: version + fetch the datasets in data/
-    ├── database/           # schema.sql + migrations/ (currently empty)
     └── frontend/           # React + Vite app (port 3000)
 ```
 
@@ -288,7 +287,7 @@ Evidence (DVC push, bucket contents, restore from the bucket, loading the snapsh
   2. **Semantic score** per trial: the sum of its retrieved similarities divided by its total inclusion criteria. The best `MAX_CANDIDATES` (10) trials move on.
   3. **Inclusion check:** Gemini judges every inclusion criterion of each candidate (`met` / `not_met` / `unknown`, with a reason). Trials run in parallel (`MAX_PARALLEL` = 5). Each trial gets a tier: `likely_eligible` (all met), `needs_review` (some unknown) or `likely_excluded` (any not met).
   4. **Best pick:** Gemini ranks the candidates from steps 2 and 3 and picks the best, with reasoning (`inclusion_pick`).
-  5. **Confirmation:** Gemini gets the patient and all of the top `MAX_CONFIRM_TRIES` (3) trials' criteria, including exclusion. It judges each exclusion criterion (`applies` / `does_not_apply` / `unknown`), decides `confirmed` / `needs_review` / `not_confirmed`, and writes `clinical_reasoning` (for the coordinator) and `patient_explanation` (plain language, for the patient). The three trials run in parallel; `match` is the best-ranked one that isn't rejected, and `match.tried[]` has the full result (decision, `clinical_reasoning`, exclusion verdicts) of all three, in ranking order. If all are rejected, it's `no_match` with a fixed message, and `rejected[]` explains each.
+  5. **Confirmation:** Gemini gets the patient and all of the top `MAX_CONFIRM_TRIES` (3) trials' criteria, including exclusion. It judges each exclusion criterion (`applies` / `does_not_apply` / `unknown`), decides `confirmed` / `needs_review` / `not_confirmed`, and writes `clinical_reasoning` (for the coordinator) and `patient_explanation` (plain language, for the patient). The three trials run in parallel; `match` is the best-ranked one that isn't rejected, and `match.tried[]` has the full result (decision, `clinical_reasoning`, exclusion verdicts) of all three, in ranking order. If all are rejected, it's `no_match` with a fixed message, and `tried[]` explains each.
   - The decision rules are enforced in code, not only by the model: an exclusion that applies, an inclusion not met, or no inclusion met at all always gives `not_confirmed` (`decision_overridden` shows when the model was too lenient).
   - Model: `gemini-3.8-flash` on Vertex (env `MATCH_MODEL`), with structured JSON output, temperature 0 and `thinking_level` `low` (env `MATCH_THINKING_LEVEL`). `low` gave the same verdicts as `high` in about 4 s instead of 30–50 s per call. Vertex 429s (busy shared capacity) are retried with backoff.
   - Takes about 25–90 s per patient, mostly the inclusion check and 429 retries. `timings_s` in the response shows the time per step. Verdicts can differ between runs even at temperature 0.
@@ -416,7 +415,7 @@ exec <default command>                 # api: uvicorn (reload if DEV=1); ingeste
 
 ## Dependencies
 
-Dependencies are managed with **uv** (`pyproject.toml` + `uv.lock`), not `requirements.txt`. The `requirements.txt` files in `api/` and `ingester/` are leftovers that the Dockerfiles do not read.
+Dependencies are managed with **uv** (`pyproject.toml` + `uv.lock`).
 
 ```bash
 cd src/api        # or src/ingester, src/patients

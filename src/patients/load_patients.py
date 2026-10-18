@@ -5,7 +5,7 @@
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import psycopg
 from psycopg.rows import dict_row
@@ -78,7 +78,7 @@ def load_patient(conn, patient, source):
         value = patient.get(key)  # missing key -> null, so a sparser file still loads
         values[column] = Jsonb(value) if column in JSON_COLUMNS and value is not None else value
     values["record"] = Jsonb(patient)
-    values["loaded_at"] = datetime.now(timezone.utc)
+    values["loaded_at"] = datetime.now(UTC)
 
     # upsert: insert, or overwrite every column if this patient_id is already there
     columns = list(values)

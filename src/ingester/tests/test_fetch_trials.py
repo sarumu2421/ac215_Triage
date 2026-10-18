@@ -3,7 +3,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from fetch_trials import fetch_trial_by_id, fetch_trials  # noqa: E402
+from fetch_trials import fetch_trial_by_id, fetch_trials
 
 # these tests make REAL calls to clinicaltrials.gov - need internet access
 

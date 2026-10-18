@@ -9,7 +9,6 @@ from typing import Literal
 from fastapi import APIRouter, Body, HTTPException
 from google.genai import errors, types
 from pydantic import BaseModel
-
 from retrieval_api import DEFAULT_K, get_genai_client, retrieve
 from trials_api import get_connection
 
@@ -335,17 +334,16 @@ def confirm(patient, ranked_trials):
     # exclusion verdicts), in ranking order, so the top trials can all be shown
     top = ranked_trials[:MAX_CONFIRM_TRIES]
     with ThreadPoolExecutor(max_workers=len(top)) as pool:
-        results = list(pool.map(lambda t: confirm_one(patient, t), top))
-    tried = results
-    for r in results:
+        tried = list(pool.map(lambda t: confirm_one(patient, t), top))
+    for r in tried:
         if r["decision"] != "not_confirmed":
             return {**r, "tried": tried}
-    # all rejected: no match. each rejected trial's own explanation stays in "rejected"
+    # all rejected: no match. each rejected trial's own explanation stays in "tried"
     return {"nct_id": None, "brief_title": None, "decision": "no_match", "decision_overridden": False,
             "clinical_reasoning": "None of the top-ranked trials passed the full criteria check; "
-                                  "see rejected[] for why each one doesn't fit.",
+                                  "see tried[] for why each one doesn't fit.",
             "patient_explanation": NO_MATCH_EXPLANATION, "exclusion_criteria": [],
-            "tried": tried, "rejected": results}
+            "tried": tried}
 
 
 # ---------- pipeline ----------

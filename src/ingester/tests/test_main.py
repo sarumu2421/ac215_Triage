@@ -4,12 +4,12 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest  # noqa: E402
+import pytest
 
 pgserver = pytest.importorskip("pgserver")  # throwaway local postgres, no docker needed
 
-import load_db  # noqa: E402
-import main  # noqa: E402
+import load_db
+import main
 
 # main.py end to end against a throwaway db, w fake trials instead of CT.gov (no network)
 

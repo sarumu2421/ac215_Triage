@@ -1,12 +1,11 @@
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import psycopg
-from psycopg.rows import dict_row
-
 from classify_criteria import classify
 from fetch_trials import fetch_trial_by_id
+from psycopg.rows import dict_row
 from split_criteria import split_criteria
 
 
@@ -15,7 +14,7 @@ def get_connection():
     # for local testing, override w real env vars (DB_HOST=localhost etc)
     # row_factory=dict_row: rows come back as {"nct_id": ..., ...} instead of
     # plain tuples - doesn't affect load_trial below (it only inserts, never
-    # reads rows back), but means api.py can use row["nct_id"] not row[0]
+    # reads rows back), but means callers can use row["nct_id"] not row[0]
     return psycopg.connect(
         host=os.environ.get("DB_HOST", "cloud-postgres"),
         port=os.environ.get("DB_PORT", "5432"),
@@ -94,7 +93,7 @@ def load_trial(conn, trial, snapshot_id=None):
             fetched_at = excluded.fetched_at
         """,
         (nct_id, ident["briefTitle"], status["overallStatus"], phase, brief_summary,
-         conditions, eligibility_text, snapshot_id, datetime.now(timezone.utc)),
+         conditions, eligibility_text, snapshot_id, datetime.now(UTC)),
     )
 
     # write criteria rows

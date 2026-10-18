@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fetch_trials import fetch_trials
 from load_db import apply_schema, get_connection, load_trial
@@ -28,7 +28,7 @@ def record_snapshot(conn, manifest):
         """,
         (manifest["snapshot_id"], manifest["data_timestamp"], manifest["api_version"],
          json.dumps(manifest["query"]), manifest["n_trials"], manifest["sha256"],
-         datetime.now(timezone.utc)),
+         datetime.now(UTC)),
     )
 
 

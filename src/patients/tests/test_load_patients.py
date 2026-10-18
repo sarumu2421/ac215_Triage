@@ -4,11 +4,11 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest  # noqa: E402
+import pytest
 
 pgserver = pytest.importorskip("pgserver")  # throwaway local postgres, no docker needed
 
-import load_patients  # noqa: E402
+import load_patients
 
 PATIENTS_FILE = load_patients.DEFAULT_FILE  # data/patients, from `dvc pull`
 

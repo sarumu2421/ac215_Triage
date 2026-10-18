@@ -3,7 +3,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from split_criteria import split_criteria, unescape  # noqa: E402
+from split_criteria import split_criteria, unescape
 
 
 def test_unescape():

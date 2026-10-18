@@ -1,5 +1,4 @@
 from fastapi import APIRouter
-
 from trials_api import get_connection
 
 router = APIRouter()

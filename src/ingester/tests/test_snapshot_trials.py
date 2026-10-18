@@ -5,9 +5,13 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest  # noqa: E402
-
-from snapshot_trials import build_snapshot, load_snapshot, snapshot_exists, write_snapshot  # noqa: E402
+import pytest
+from snapshot_trials import (
+    build_snapshot,
+    load_snapshot,
+    snapshot_exists,
+    write_snapshot,
+)
 
 # no network or db needed: fake trials + a fake CT.gov version response
 

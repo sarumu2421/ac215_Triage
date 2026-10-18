@@ -4,10 +4,17 @@ from types import SimpleNamespace
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest  # noqa: E402
-
-import embed_criteria  # noqa: E402
-from embed_criteria import DIMENSIONS, MODEL, batches, criteria_to_embed, document_text, embed_all, embed_text  # noqa: E402
+import embed_criteria
+import pytest
+from embed_criteria import (
+    DIMENSIONS,
+    MODEL,
+    batches,
+    criteria_to_embed,
+    document_text,
+    embed_all,
+    embed_text,
+)
 
 
 def one_hot(i, dims=DIMENSIONS):
@@ -62,7 +69,7 @@ def test_batches_of_save_every(monkeypatch):
 # --- with a throwaway postgres (has pgvector) ---
 
 pgserver = pytest.importorskip("pgserver")
-import load_db  # noqa: E402
+import load_db
 
 
 @pytest.fixture

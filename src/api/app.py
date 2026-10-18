@@ -6,9 +6,8 @@ import google.auth.transport.requests
 import psycopg
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-
-from patients_api import router as patients_router
 from matching_api import router as matching_router
+from patients_api import router as patients_router
 from retrieval_api import router as retrieval_router
 from trials_api import router as trials_router
 

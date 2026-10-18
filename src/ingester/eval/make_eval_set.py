@@ -12,8 +12,8 @@ from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from fetch_trials import fetch_trials  # noqa: E402
-from split_criteria import split_criteria  # noqa: E402
+from fetch_trials import fetch_trials
+from split_criteria import split_criteria
 
 SEED = 215
 N_RANDOM = 40
@@ -25,10 +25,10 @@ EXCLUDE = {"NCT06234137"}
 
 # hard cases: patterns where we've seen models struggle. a few of each, 10 total
 HARD_PATTERNS = {
-    "biomarker_polarity": (re.compile(r"\b(HER2|ER|PR|PgR|HR|hormone receptor)[\s-]*(positive|negative|\+|-)", re.I), 3),
-    "exception": (re.compile(r"\b(except|excluding|with the exception of|unless)\b", re.I), 3),
-    "range": (re.compile(r"\d+(\.\d+)?\s*(-|–|to)\s*\d+(\.\d+)?\s*(years|%|mg|weeks|months)", re.I), 2),
-    "time_window": (re.compile(r"\bwithin\s+(the\s+)?(last\s+|past\s+)?\d+\s*(day|week|month|year)s?\b", re.I), 2),
+    "biomarker_polarity": (re.compile(r"\b(HER2|ER|PR|PgR|HR|hormone receptor)[\s-]*(positive|negative|\+|-)", re.IGNORECASE), 3),
+    "exception": (re.compile(r"\b(except|excluding|with the exception of|unless)\b", re.IGNORECASE), 3),
+    "range": (re.compile(r"\d+(\.\d+)?\s*(-|–|to)\s*\d+(\.\d+)?\s*(years|%|mg|weeks|months)", re.IGNORECASE), 2),
+    "time_window": (re.compile(r"\bwithin\s+(the\s+)?(last\s+|past\s+)?\d+\s*(day|week|month|year)s?\b", re.IGNORECASE), 2),
 }
 
 LABEL_COLS = ["negation", "temporal", "numeric", "demographic", "administrative"]

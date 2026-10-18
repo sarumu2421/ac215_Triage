@@ -4,12 +4,12 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest  # noqa: E402
+import pytest
 
 pgserver = pytest.importorskip("pgserver")  # throwaway local postgres, no docker needed
 
-import load_db  # noqa: E402
-from fetch_trials import fetch_trial_by_id  # noqa: E402
+import load_db
+from fetch_trials import fetch_trial_by_id
 
 NCT_ID = "NCT06234137"
 
