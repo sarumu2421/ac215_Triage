@@ -50,12 +50,12 @@ def query(sql):
 def test_loads_from_snapshot_and_stamps_version(db, monkeypatch):
     monkeypatch.setattr(main, "snapshot_exists", lambda: True)
     monkeypatch.setattr(main, "load_snapshot", lambda: (TRIALS, MANIFEST))
-    monkeypatch.setattr(main, "MAX_RESULTS", 2)
+    monkeypatch.setenv("MAX_TRIALS", "2")
     main.main()
 
     snapshots = query("select snapshot_id, n_trials, sha256 from snapshots")
     assert snapshots == [{"snapshot_id": "ctgov-2026-10-17", "n_trials": 3, "sha256": "abc"}]
-    # only MAX_RESULTS trials loaded, each stamped w the version it came from
+    # only MAX_TRIALS trials loaded, each stamped w the version it came from
     rows = query("select nct_id, snapshot_id, brief_summary, conditions from trials order by nct_id")
     assert [r["nct_id"] for r in rows] == ["NCT00000001", "NCT00000002"]
     assert all(r["snapshot_id"] == "ctgov-2026-10-17" for r in rows)
@@ -81,3 +81,20 @@ def test_no_snapshot_falls_back_to_live_fetch(db, monkeypatch):
     rows = query("select snapshot_id from trials")
     assert len(rows) == 3 and all(r["snapshot_id"] is None for r in rows)
     assert query("select * from snapshots") == []
+
+
+def test_max_trials_all_loads_everything(db, monkeypatch):
+    monkeypatch.setenv("MAX_TRIALS", "all")
+    monkeypatch.setattr(main, "snapshot_exists", lambda: True)
+    monkeypatch.setattr(main, "load_snapshot", lambda: (TRIALS, MANIFEST))
+    main.main()
+    assert len(query("select * from trials")) == 3
+
+
+def test_max_trials_setting(monkeypatch):
+    monkeypatch.delenv("MAX_TRIALS", raising=False)
+    assert main.max_trials() == 10  # default: same small load as before
+    monkeypatch.setenv("MAX_TRIALS", "ALL")
+    assert main.max_trials() is None  # None = no limit
+    monkeypatch.setenv("MAX_TRIALS", "250")
+    assert main.max_trials() == 250

@@ -52,6 +52,8 @@ services:
             GOOGLE_APPLICATION_CREDENTIALS: $GOOGLE_APPLICATION_CREDENTIALS
             GCP_PROJECT: $GCP_PROJECT
             SNAPSHOT_DIR: /versioned-data/ctgov
+            # trials main.py loads from the snapshot: default 10, "all" = every trial
+            MAX_TRIALS: ${MAX_TRIALS:-10}
             DB_HOST: cloud-postgres
             DB_PORT: ${DB_PORT:-5432}
             DB_USER: ${DB_USER:-postgres}

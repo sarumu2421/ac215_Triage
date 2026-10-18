@@ -14,6 +14,7 @@
 #   2. the uploaded objects in the bucket
 #   3. later re-checks (dvc status -c, dvc status)
 #   4. what the version contains (pointer file + snapshot manifest)
+#   5. restoring the version (from the local cache, then from the gcs bucket only)
 
 ########## 1. DVC setup + first version ##########
 
@@ -103,3 +104,52 @@ $ cat data/ctgov/manifest.json   # inside the versioned folder ("fields" list sh
   "file": "trials.jsonl.gz",
   "sha256": "606286d70118a01469c6520f80f2bfd8e0740f25acda6ab3d448372f12763b61"
 }
+
+########## 5. Restoring the version ##########
+# 5a. delete the local data, restore it. DVC finds it in its local cache (.dvc/cache), so this
+#     proves git pointer -> data works, but not yet the bucket
+
+$ rm -rf data/ctgov
+$ docker compose run --rm data-versioning dvc pull
+Container is running!!!
+DVC version: 3.67.1
+gcp login: service-account key /secrets/ac215-triage-aed5df28a6a9.json
+Collecting    |3.00 [00:00,  266entry/s]
+Fetching
+Building workspace index    |1.00 [00:00,  847entry/s]
+Comparing indexes    |5.00 [00:00, 2.50kentry/s]
+Applying changes    |2.00 [00:00,  88.6file/s]
+A       data/ctgov/
+2 files added
+
+$ head -3 data/ctgov/manifest.json
+{
+  "snapshot_id": "ctgov-2026-10-16",
+  "source": "https://clinicaltrials.gov/api/v2/studies",
+
+# 5b. delete the local data AND DVC's local cache, so the only copy left is in the gcs bucket.
+#     "3 files fetched" = downloaded from gs://ac215-triage-data/dvc_store - what a teammate
+#     (or anyone w access) gets on a fresh clone
+
+$ rm -rf data/ctgov .dvc/cache
+$ docker compose run --rm data-versioning dvc pull
+Container is running!!!
+DVC version: 3.67.1
+gcp login: service-account key /secrets/ac215-triage-aed5df28a6a9.json
+Collecting    |3.00 [00:00, 3.68entry/s]
+Fetching
+Building workspace index    |1.00 [00:00,  115entry/s]
+Comparing indexes    |5.00 [00:00,  803entry/s]
+Applying changes    |2.00 [00:00,  86.4file/s]
+A       data/ctgov/
+3 files fetched and 2 files added
+
+$ head -3 data/ctgov/manifest.json
+{
+  "snapshot_id": "ctgov-2026-10-16",
+  "source": "https://clinicaltrials.gov/api/v2/studies",
+
+# integrity check on the downloaded copy (snapshot_trials.load_snapshot re-computes the sha256
+# and compares it to the manifest; a corrupted or edited file would raise an error)
+$ uv run python -c "from snapshot_trials import load_snapshot; t, m = load_snapshot(); print(m['snapshot_id'], len(t), 'trials, sha256 matches manifest')"
+ctgov-2026-10-16 3264 trials, sha256 matches manifest
