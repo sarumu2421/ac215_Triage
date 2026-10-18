@@ -106,6 +106,8 @@ def test_confirm_returns_best_ranked_trial_that_isnt_rejected(monkeypatch):
     result = matching_api.confirm({}, [{"nct_id": n} for n in "ABC"])
     assert result["nct_id"] == "B"  # B ranks above C, and isn't rejected
     assert [t["decision"] for t in result["tried"]] == ["not_confirmed", "needs_review", "confirmed"]
+    # every tried trial keeps its full result, not just the decision
+    assert all(t["clinical_reasoning"] == "c" for t in result["tried"])
 
 
 def test_confirm_all_rejected_is_no_match(monkeypatch):

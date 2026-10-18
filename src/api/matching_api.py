@@ -330,11 +330,13 @@ def confirm_one(patient, trial):
 
 def confirm(patient, ranked_trials):
     # step 5: confirm the top MAX_CONFIRM_TRIES trials (in parallel, so a rejected pick
-    # doesn't add a whole extra round trip) and return the best-ranked one that isn't rejected
+    # doesn't add a whole extra round trip) and return the best-ranked one that isn't rejected.
+    # "tried" keeps every confirmed trial's full result (decision, clinical_reasoning,
+    # exclusion verdicts), in ranking order, so the top trials can all be shown
     top = ranked_trials[:MAX_CONFIRM_TRIES]
     with ThreadPoolExecutor(max_workers=len(top)) as pool:
         results = list(pool.map(lambda t: confirm_one(patient, t), top))
-    tried = [{"nct_id": r["nct_id"], "decision": r["decision"]} for r in results]
+    tried = results
     for r in results:
         if r["decision"] != "not_confirmed":
             return {**r, "tried": tried}

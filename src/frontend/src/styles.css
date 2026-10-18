@@ -108,3 +108,37 @@ button { font: inherit; cursor: pointer; border-radius: 4px; }
   .form-foot { flex-direction: column; align-items: stretch; }
   .head-actions select { max-width: none; }
 }
+
+/* candidate trials: one card per trial from the final check, best match outlined */
+/* best match: dark header band, thicker border, shadow and a slightly larger title */
+.trial.chosen { border: 2px solid var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12); margin-bottom: 24px; }
+.trial.chosen h2 { display: flex; align-items: center; gap: 10px; color: #fff; background: var(--accent); border-bottom-color: var(--accent); }
+.best-label { font-size: 12px; letter-spacing: 0.08em; color: #fff; }
+.trial.chosen .trial-title { font-size: 18px; }
+.trial-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+.trial-title { font-size: 16px; font-weight: 600; color: var(--text); }
+.reasoning { font-size: 14px; line-height: 1.55; margin: 0; }
+.badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; border: 1px solid; }
+.badge.confirmed { color: #23663a; background: #e8f4ec; border-color: #b9dcc4; }
+.badge.needs_review { color: #8a5a00; background: #fdf3e0; border-color: #ecd3a0; }
+.badge.not_confirmed { color: var(--danger); background: #f8e9e9; border-color: #e3bcbc; }
+.candidate-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid #ececea; }
+.candidate-row:first-child { padding-top: 0; }
+.candidate-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.candidate-rank { font-weight: 600; color: var(--muted); min-width: 28px; }
+.candidate-main { flex: 1; min-width: 0; }
+.candidate-row .trial-title { font-size: 14px; }
+
+/* criteria verdicts inside a trial card - collapsed by default */
+.criteria { margin-top: 14px; border-top: 1px solid #ececea; padding-top: 10px; }
+.criteria summary { font-size: 13px; font-weight: 600; cursor: pointer; }
+.criteria ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.criteria li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f0f0ee; font-size: 14px; }
+.criteria li:last-child { border-bottom: 0; }
+.criteria li p { margin: 0 0 2px; }
+.verdict { flex: none; width: 96px; font-size: 12px; font-weight: 600; }
+.verdict.met, .verdict.does_not_apply { color: #23663a; }
+.verdict.unknown { color: #8a5a00; }
+.verdict.not_met, .verdict.applies { color: var(--danger); }
+.no-match { border-color: #e3bcbc; }
+.no-match h2 { color: var(--danger); background: #f8e9e9; border-bottom-color: #e3bcbc; }
