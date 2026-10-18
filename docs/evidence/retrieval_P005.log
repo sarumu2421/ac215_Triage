@@ -1,0 +1,36 @@
+API container is running!!!
+
+====================================================================================================
+STEP 1 - RETRIEVAL: patient text that was embedded
+====================================================================================================
+    72-year-old woman with ECOG 2, HR-positive/HER2-low metastatic invasive lobular carcinoma after
+    CDK4/6 inhibitor and multiple endocrine therapies, currently on T-DXd. age: 72. sex: female.
+    menopausal status: postmenopausal. histology: invasive lobular carcinoma. stage: IV. TNM:
+    cT2N2M1. ER: positive (100%). PR: positive (20%). HER2: low. Ki-67 %: 14. germline BRCA1/2: not
+    tested. metastatic sites: bone, peritoneum, ovary. brain/CNS metastases: none. ECOG performance
+    status: 2. LVEF %: 61. treatment history: letrozole plus palbociclib (metastatic, line 1,
+    progression); fulvestrant plus alpelisib (metastatic, line 2, toxicity); elacestrant
+    (metastatic, line 3, progression); trastuzumab deruxtecan (metastatic, line 4, ongoing).
+    surgeries: diagnostic laparoscopy with peritoneal biopsy. radiation: right acetabulum. recent
+    labs: ALT_U_per_L 37, AST_U_per_L 49, ANC_x10_9_per_L 1.9, hemoglobin_g_per_dL 9.6,
+    creatinine_mg_per_dL 1.13, platelets_x10_9_per_L 154, total_bilirubin_mg_per_dL 1.0,
+    creatinine_clearance_mL_per_min 46. comorbidities: type 2 diabetes mellitus; chronic kidney
+    disease stage 3a; PIK3CA-mutated tumor. current medications: trastuzumab deruxtecan; metformin;
+    insulin glargine; spironolactone; furosemide as needed. pregnancy/contraception: not applicable;
+    postmenopausal
+
+====================================================================================================
+top 10 inclusion criteria (cosine similarity)
+====================================================================================================
+  1  0.780  NCT05232006  Or patients with Hormonal receptor positive (HR+)/ Human epidermal gro
+  2  0.780  NCT04305834  Progressed on prior endocrine therapy or palbociclib or ribociclib or 
+  3  0.777  NCT04529044  Participants must have experienced disease progression after at least 
+  4  0.776  NCT04606446  Part 2E (ER+HER2- breast cancer 2-4L, combination with vepdegestrant):
+  5  0.775  NCT04997993  C) Advanced or metastatic HER2 negative breast cancer. Patients must h
+  6  0.774  NCT04802759  Disease progression during or after first- or second-line hormonal the
+  7  0.773  NCT07825753  Documented failure of standard-of-care therapy in the recurrent/metast
+  8  0.770  NCT04606446  Part 2B (ER+HER2- breast cancer 2-4L, combination with fulvestrant) Hi
+  9  0.770  NCT04606446  Part 2A (ER+HER2- breast cancer 2L+, monotherapy) Histological or cyto
+ 10  0.766  NCT04606446  Part 2D (ER+HER2- breast cancer 2-4L, combination with PF-07220060 (CD
+
+full response saved to retrieval_P005.json

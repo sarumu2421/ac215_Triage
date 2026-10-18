@@ -1,0 +1,110 @@
+{
+  "patient_id": "P005",
+  "age": 72,
+  "sex": "female",
+  "diagnosis_date": "2019-02-18",
+  "histology": "invasive lobular carcinoma",
+  "stage": "IV",
+  "TNM": "cT2N2M1",
+  "ER": "positive (100%)",
+  "PR": "positive (20%)",
+  "HER2": "low",
+  "Ki-67_percent": 14,
+  "germline_BRCA1_2_status": "not tested",
+  "metastatic_sites": [
+    {
+      "site": "bone",
+      "details": "diffuse osseous metastases"
+    },
+    {
+      "site": "peritoneum",
+      "details": "peritoneal nodularity with malignant ascites"
+    },
+    {
+      "site": "ovary",
+      "details": "bilateral ovarian metastases"
+    }
+  ],
+  "brain_CNS_metastases": {
+    "present": false,
+    "treated": false,
+    "stable": null
+  },
+  "menopausal_status": "postmenopausal",
+  "ECOG_performance_status": 2,
+  "treatment_history": [
+    {
+      "drug_or_procedure": "letrozole plus palbociclib",
+      "setting": "metastatic",
+      "line": 1,
+      "start_date": "2019-03-12",
+      "end_date": "2022-01-25",
+      "reason_stopped": "progression"
+    },
+    {
+      "drug_or_procedure": "fulvestrant plus alpelisib",
+      "setting": "metastatic",
+      "line": 2,
+      "start_date": "2022-02-15",
+      "end_date": "2023-06-20",
+      "reason_stopped": "toxicity"
+    },
+    {
+      "drug_or_procedure": "elacestrant",
+      "setting": "metastatic",
+      "line": 3,
+      "start_date": "2023-07-11",
+      "end_date": "2025-04-08",
+      "reason_stopped": "progression"
+    },
+    {
+      "drug_or_procedure": "trastuzumab deruxtecan",
+      "setting": "metastatic",
+      "line": 4,
+      "start_date": "2025-05-06",
+      "end_date": null,
+      "reason_stopped": null
+    }
+  ],
+  "surgeries": [
+    {
+      "procedure": "diagnostic laparoscopy with peritoneal biopsy",
+      "date": "2019-02-27"
+    }
+  ],
+  "radiation": [
+    {
+      "site": "right acetabulum",
+      "start_date": "2024-01-15",
+      "end_date": "2024-01-26",
+      "purpose": "palliation of painful bone metastasis"
+    }
+  ],
+  "recent_labs": {
+    "date": "2026-09-30",
+    "ANC_x10_9_per_L": 1.9,
+    "platelets_x10_9_per_L": 154,
+    "hemoglobin_g_per_dL": 9.6,
+    "creatinine_mg_per_dL": 1.13,
+    "creatinine_clearance_mL_per_min": 46,
+    "total_bilirubin_mg_per_dL": 1.0,
+    "AST_U_per_L": 49,
+    "ALT_U_per_L": 37
+  },
+  "LVEF_percent": 61,
+  "comorbidities": [
+    "type 2 diabetes mellitus",
+    "chronic kidney disease stage 3a",
+    "PIK3CA-mutated tumor"
+  ],
+  "current_medications": [
+    "trastuzumab deruxtecan",
+    "metformin",
+    "insulin glargine",
+    "spironolactone",
+    "furosemide as needed"
+  ],
+  "pregnancy_contraception_status": "not applicable; postmenopausal",
+  "missing_fields": [],
+  "one_line_summary": "72-year-old woman with ECOG 2, HR-positive/HER2-low metastatic invasive lobular carcinoma after CDK4/6 inhibitor and multiple endocrine therapies, currently on T-DXd."
+}
