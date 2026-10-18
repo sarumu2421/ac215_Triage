@@ -1,6 +1,6 @@
 # ac215_Triage
 
-Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Synthetic patients (generated with an LLM, `src/patients/chatgpt_patients.json`) are loaded into the same database.
+Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Synthetic patients (generated with an LLM, `data/patients/chatgpt_patients.json`, versioned with DVC) are loaded into the same database.
 
 All services run in Docker and are orchestrated with `docker compose`. This README is the single source of setup documentation for every service.
 
@@ -92,7 +92,7 @@ This starts `cloud-postgres`, then runs `patients`, `ingester`, `llm-parser` and
 | `docker compose run --rm llm-parser` | Runs Qwen over loaded criteria that have no result yet (fills `llm_criteria`) |
 | `docker compose run --rm llm-parser python llm_parse.py NCT06234137` | Runs Qwen on one trial only |
 | `docker compose run --rm --no-deps embedder` | Embeds loaded inclusion criteria that have no embedding yet with Gemini (fills `criterion_embeddings`). Needs `cloud-postgres` already running (`docker compose up -d cloud-postgres`); without `--no-deps` it re-runs the ingester first |
-| `docker compose run --rm patients` | Loads the synthetic patients from `src/patients/chatgpt_patients.json` into the `patients` table |
+| `docker compose run --rm patients` | Loads the synthetic patients from `data/patients/chatgpt_patients.json` into the `patients` table (run `docker compose run --rm data-versioning dvc pull` first) |
 | `docker compose run --rm ingester bash` | Opens a shell in the ingester container |
 | `docker compose run --rm ingester python load_db.py NCT06234137` | Runs a specific ingester script |
 | `docker compose run --rm api bash` | Opens a shell in the api container |
@@ -255,7 +255,7 @@ Notes:
 
 ### `patients`: synthetic patient loader
 
-- The patients were generated with an LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) and saved as `src/patients/chatgpt_patients.json`: 100 patients, P001–P100. This replaces the earlier Synthea placeholder; we don't use Synthea.
+- The patients were generated with an LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) and saved as `data/patients/chatgpt_patients.json`, versioned with DVC like the trial snapshot (`data/patients.dvc` in git, the file in `gs://ac215-triage-data/dvc_store`; `dvc pull` fetches it): 100 patients, P001–P100. This replaces the earlier Synthea placeholder; we don't use Synthea.
 - `load_patients.py` (the default command) applies `src/patients/schema.sql` and upserts every patient into the `patients` table. Re-running updates existing rows instead of duplicating them. To load a different file in the same format: `docker compose run --rm patients python load_patients.py <file>.json`.
 - `patients` table: the fields matching filters on most (age, stage, ER/PR/HER2, ECOG, LVEF, ...) are their own columns. Nested data (treatment history, labs, metastases, surgeries, radiation) is `jsonb`. The full original record is also kept in `record`.
 - Same Dockerfile template as `ingester` (Python + uv). Dependencies: `psycopg[binary]`. Dev: `pytest`, `pgserver`.

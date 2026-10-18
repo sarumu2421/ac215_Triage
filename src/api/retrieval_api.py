@@ -31,7 +31,7 @@ def get_genai_client():
 
 
 def patient_query_text(p):
-    # patient json (same shape as src/patients/chatgpt_patients.json and the frontend's
+    # patient json (same shape as data/patients/chatgpt_patients.json and the frontend's
     # toPatient()) -> one text describing the patient, for embedding. unknown (null /
     # empty) fields are left out rather than written as "None"
     parts = []

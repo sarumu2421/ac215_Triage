@@ -10,7 +10,7 @@ pgserver = pytest.importorskip("pgserver")  # throwaway local postgres, no docke
 
 import load_patients  # noqa: E402
 
-PATIENTS_FILE = os.path.join(os.path.dirname(__file__), "..", load_patients.DEFAULT_FILE)
+PATIENTS_FILE = load_patients.DEFAULT_FILE  # data/patients, from `dvc pull`
 
 
 @pytest.fixture

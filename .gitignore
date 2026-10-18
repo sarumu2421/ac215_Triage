@@ -11,6 +11,7 @@ docker-volumes/
 # get committed. dvc add also writes its own .gitignore entries; these lines make sure a
 # `git add .` can't commit the data before then
 /data/ctgov/
+/data/patients/
 /data/eval/*.csv
 
 # python

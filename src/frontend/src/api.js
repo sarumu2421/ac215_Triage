@@ -2,7 +2,7 @@
 // (vite.config.js), which forwards them to the api container
 
 // RAG retrieval: the top-k inclusion criteria most similar to this patient.
-// patient = toPatient(form) json (same shape as src/patients/chatgpt_patients.json).
+// patient = toPatient(form) json (same shape as data/patients/chatgpt_patients.json).
 // returns { patient_id, k, model, query_text, criteria: [{ rank, criterion_id, nct_id,
 //   brief_title, overall_status, phase, section, position, text, similarity }] }
 // not called from the UI - fetchMatch does retrieval itself as its first step

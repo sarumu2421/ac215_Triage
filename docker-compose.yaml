@@ -122,7 +122,8 @@ services:
             ingester:
                 condition: service_completed_successfully
                 required: false
-    # loads the generated synthetic patients (src/patients/chatgpt_patients.json) into the patients table
+    # loads the generated synthetic patients (data/patients/chatgpt_patients.json, versioned w DVC -
+    # `dvc pull` first) into the patients table
     patients:
         image: triage-patients
         build: ./src/patients
@@ -131,7 +132,10 @@ services:
         volumes:
             - ./secrets:/secrets
             - ./src/patients:/app
+            # versioned datasets (DVC): the patients file is in data/patients
+            - ./data:/versioned-data:ro
         environment:
+            PATIENTS_FILE: /versioned-data/patients/chatgpt_patients.json
             GOOGLE_APPLICATION_CREDENTIALS: $GOOGLE_APPLICATION_CREDENTIALS
             GCP_PROJECT: $GCP_PROJECT
             DB_HOST: cloud-postgres
