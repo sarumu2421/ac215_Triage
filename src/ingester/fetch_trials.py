@@ -59,6 +59,14 @@ def fetch_trial_by_id(nct_id):
     return response.json()  # single-trial endpoint returns the study directly, no "studies" wrapper
 
 
+def fetch_version():
+    # CT.gov's api version + the date its data was last refreshed (once a day), e.g.
+    # {"apiVersion": "2.0.5", "dataTimestamp": "2026-10-17T09:00:05"} - used to label snapshots
+    response = requests.get(BASE_URL.replace("/studies", "/version"), timeout=30)
+    response.raise_for_status()
+    return response.json()
+
+
 if __name__ == "__main__":
     # call function once for breast cancer, recruiting + not-yet-recruiting status,
     # and store the result so we don't have to call API twice

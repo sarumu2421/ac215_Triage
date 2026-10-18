@@ -16,6 +16,24 @@ create table if not exists trials (
 -- tables that exist, so a new column needs its own statement to reach old databases
 -- (e.g. cloud sql). "if not exists" keeps it safe to run every time
 alter table trials add column if not exists phase text[]; -- e.g. {PHASE1,PHASE2}, null for observational
+-- for the RAG trial profile (title + summary + inclusion criteria)
+alter table trials add column if not exists brief_summary text;
+alter table trials add column if not exists conditions text[]; -- e.g. {"HER2-positive Breast Cancer"}
+-- which data version (snapshots.snapshot_id) the trial row came from. null = loaded live from
+-- CT.gov, not from a versioned snapshot
+alter table trials add column if not exists snapshot_id text;
+
+-- one row per data version loaded into the db - same facts as data/ctgov/manifest.json
+-- (snapshot_trials.py), which DVC versions + a git tag names (dataset_v1, ...)
+create table if not exists snapshots (
+    snapshot_id     text primary key, -- e.g. "ctgov-2026-10-17"
+    data_timestamp  timestamp,        -- when CT.gov last refreshed the data it gave us
+    api_version     text,
+    query           jsonb,            -- condition, statuses, fields used for the pull
+    n_trials        integer,          -- trials in the snapshot (main.py may load fewer)
+    sha256          text,             -- fingerprint of the snapshot data, matches the manifest
+    loaded_at       timestamp
+);
 
 create table if not exists criteria (
     -- deterministic id (nct_id-section-position), not auto-increment - re-running

@@ -1,0 +1,12 @@
+[project]
+name = "triage-data-versioning"
+version = "0.1.0"
+requires-python = ">=3.12"
+# same tools as the quiz-3 data-versioning tutorial: dvc + its google cloud storage plugin
+dependencies = [
+    "dvc>=3.63.0",
+    "dvc-gs>=3.0.2",
+]
+
+[tool.uv]
+package = false
