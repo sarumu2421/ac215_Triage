@@ -5,6 +5,7 @@
 #   docker compose run ingester    -> load data into the database
 #   docker compose run llm-parser  -> run Qwen over loaded criteria (llm_criteria table)
 #   docker compose run embedder    -> embed loaded criteria w gemini (criterion_embeddings table)
+#   docker compose run --rm data-versioning -> shell w DVC, to version the datasets in data/ (profile "tools")
 
 networks:
     default:
@@ -45,9 +46,14 @@ services:
             - ./secrets:/secrets
             - ./src/ingester:/app
             - ./docker-volumes/data:/data
+            # versioned datasets (DVC): snapshot_trials.py writes data/ctgov, main.py loads from it
+            - ./data:/versioned-data
         environment:
             GOOGLE_APPLICATION_CREDENTIALS: $GOOGLE_APPLICATION_CREDENTIALS
             GCP_PROJECT: $GCP_PROJECT
+            SNAPSHOT_DIR: /versioned-data/ctgov
+            # trials main.py loads from the snapshot: default 10, "all" = every trial
+            MAX_TRIALS: ${MAX_TRIALS:-10}
             DB_HOST: cloud-postgres
             DB_PORT: ${DB_PORT:-5432}
             DB_USER: ${DB_USER:-postgres}
@@ -171,6 +177,27 @@ services:
             ingester:
                 condition: service_completed_successfully
                 required: false
+    # DVC for the datasets in data/ (adapted from the quiz-3 data-versioning tutorial): opens a
+    # shell to dvc add / dvc push / dvc pull; git commit + tag happen outside, on your machine.
+    # profile "tools": never starts w `docker compose up`, only `docker compose run --rm data-versioning`
+    data-versioning:
+        image: triage-data-versioning
+        build: ./src/data-versioning
+        container_name: triage-data-versioning
+        profiles: ["tools"]
+        stdin_open: true
+        tty: true
+        volumes:
+            # the whole repo: DVC writes .dvc pointer files + data/.gitignore next to the data
+            - .:/app
+            - ./secrets:/secrets:ro
+            # your `gcloud auth application-default login`, used when there's no key in secrets/
+            - ${HOME}/.config/gcloud:/home/app/.config/gcloud:ro
+        environment:
+            GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-}
+            GCP_PROJECT: ${GCP_PROJECT:-ac215-triage}
+            # google's libraries read the project from here (there's no gcloud cli in this image)
+            GOOGLE_CLOUD_PROJECT: ${GCP_PROJECT:-ac215-triage}
     frontend:
         image: triage-frontend
         build: ./src/frontend

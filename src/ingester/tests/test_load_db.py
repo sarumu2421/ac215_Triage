@@ -96,3 +96,34 @@ def test_schema_adds_phase_to_old_trials_table(conn):
         "select column_name from information_schema.columns where table_name = 'trials'"
     ).fetchall()]
     assert "phase" in cols
+
+
+def test_summary_conditions_and_snapshot_id_saved(conn, trial):
+    load_db.load_trial(conn, trial, snapshot_id="ctgov-2026-10-17")
+    row = conn.execute(
+        "select brief_summary, conditions, snapshot_id from trials where nct_id = %s", (NCT_ID,)
+    ).fetchone()
+    assert row["brief_summary"] == trial["protocolSection"]["descriptionModule"]["briefSummary"]
+    assert row["conditions"] == trial["protocolSection"]["conditionsModule"]["conditions"]
+    assert row["snapshot_id"] == "ctgov-2026-10-17"
+
+
+def test_snapshot_id_defaults_to_null(conn, trial):
+    # load_db.py NCT... (and anything else calling load_trial w/o a snapshot) still works,
+    # and the row says it wasn't loaded from a versioned snapshot
+    load_db.load_trial(conn, trial)
+    row = conn.execute("select snapshot_id from trials where nct_id = %s", (NCT_ID,)).fetchone()
+    assert row["snapshot_id"] is None
+
+
+def test_schema_adds_versioning_columns_to_old_trials_table(conn):
+    # same idea as the phase test: an older db (e.g. cloud sql) gets the new columns + table
+    for col in ("brief_summary", "conditions", "snapshot_id"):
+        conn.execute(f"alter table trials drop column {col}")
+    conn.execute("drop table snapshots")
+    load_db.apply_schema(conn)
+    cols = [r["column_name"] for r in conn.execute(
+        "select column_name from information_schema.columns where table_name = 'trials'"
+    ).fetchall()]
+    assert {"brief_summary", "conditions", "snapshot_id"} <= set(cols)
+    assert conn.execute("select count(*) from snapshots").fetchone()["count"] == 0

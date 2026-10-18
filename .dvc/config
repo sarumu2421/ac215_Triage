@@ -1,0 +1,4 @@
+[core]
+    remote = triage
+['remote "triage"']
+    url = gs://ac215-triage-data/dvc_store

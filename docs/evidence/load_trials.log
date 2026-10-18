@@ -1,0 +1,52 @@
+# Pipeline evidence: loading the versioned trial snapshot into Cloud SQL + embedding it
+#
+# What this shows: the ingester container loads trials from the DVC-versioned snapshot
+# (dataset_v1 = ctgov-2026-10-16, see dvc_dataset_v1.log) into the shared Cloud SQL database,
+# stamping each trial w its snapshot_id; then the embedder container embeds every inclusion
+# criterion w gemini-embedding-2 (pgvector) for the RAG retrieval step.
+#
+# Recorded 2026-10-17. Output copied from the terminal (only the end of the long load output
+# kept). No secret values shown.
+
+########## 1. Load trials from the snapshot (ingester) ##########
+# MAX_TRIALS=all started a load of all 3,264 trials. at ~1.2 trials/s (one round trip per row
+# to cloud sql in us-east1) the full load would take ~45-50 min, so the team stopped it at 500
+# w ctrl+c. each trial is its own transaction, so the 500 finished trials stay saved and the
+# one in progress (#501) is rolled back - same result as MAX_TRIALS=500 (the snapshot is
+# sorted by nct_id, so these are the first 500 trial ids)
+
+$ docker compose run --rm -e MAX_TRIALS=all ingester
+...
+[498/3264] loaded NCT05327543: 11 criteria
+[499/3264] loaded NCT05327608: 20 criteria
+[500/3264] loaded NCT05328258: 15 criteria
+^C  (KeyboardInterrupt - stopped on purpose at 500)
+
+########## 2. Database after the load (read-only check) ##########
+# 517 trials = 500 from the snapshot (snapshot_id = ctgov-2026-10-16) + 17 loaded live from
+# CT.gov earlier, before data versioning existed (snapshot_id null)
+
+$ docker compose run --rm ingester python -c "<count queries>"
+{'trials': 517, 'from_snapshot': 500}
+{'criteria': 8658, 'inclusion': 4213}
+{'embedded': 115}
+[{'snapshot_id': 'ctgov-2026-10-16', 'n_trials': 3264}]
+
+########## 3. Embed the new inclusion criteria (embedder) ##########
+# embeds only criteria w/o an embedding yet (115 existed from an earlier run)
+
+$ docker compose run --rm embedder
+...
+
+########## 4. Database after embedding ##########
+# every inclusion criterion now has an embedding (4,213 = the inclusion count above), so
+# RAG retrieval searches 517 trials instead of the earlier 10
+
+$ docker compose run --rm ingester python -c "<count queries>"
+{'trials': 517, 'from_snapshot': 500}
+{'criteria': 8658}
+{'embedded': 4213}
+
+########## Next ##########
+# - load the full snapshot (all 3,264), ideally from a fresh snapshot before MS3
+# - speed up the loader first (reuse one connection + batch inserts per trial)
