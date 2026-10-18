@@ -1,3 +1,9 @@
+## DEMO OF RAG PIPELINE
+## Ran vector retrieval pipeline but returned only top 10 inclusion criteria here for readability
+## Full pipeline ran for same patient with all components is demonstrated in match_P005.log and match_P005.json
+## Full matching retrieves the top 30 (see match_P005.log); its first 10 are the same
+
+
 API container is running!!!
 
 ====================================================================================================
