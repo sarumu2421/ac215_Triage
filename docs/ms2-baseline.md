@@ -177,19 +177,18 @@ uv run pytest -v
 | `classify_criteria.py` | keyword baseline tagger (reference) |
 | `try_qwen.py` | loads Qwen, `ask()` sends one prompt (model loading adapted from babykev) |
 | `llm_parse.py` | **the LLM baseline**: prompt, output validation, caching, saving |
-| `eval/make_eval_set.py`, `eval/LABELING.md` | picks the 50 eval criteria; the labeling guide (labels in `data/eval/`, DVC `eval_v1`) |
 | `schema.sql` | tables `trials` (now with `phase`), `criteria`, `llm_criteria` |
 | `src/api/trials_api.py` | `GET /trials`, `GET /trials/{nct_id}`, serving keyword tags and Qwen results |
 
 ## Known limitations
-- Accuracy hasn't been measured yet. The evaluation set is now labeled and versioned (`eval_v1`, see below), but the scoring script isn't written yet.
+- Accuracy hasn't been measured yet. The evaluation set is in progress.
 - The LLM step runs locally with `uv run`. It isn't yet part of `docker compose` or `main.py`.
 - Exceptions inside criteria ("prior malignancy, excluding cured carcinoma in situ") aren't represented.
 - The criterion splitter's errors carry into the LLM step, because the LLM sees one already-split criterion.
 - About 5 s per criterion on a laptop, so the full corpus (~50k criteria) needs a GPU VM.
 
 ## Next iteration
-1. **Score against the evaluation set.** The set itself is done: 50 criteria picked by `eval/make_eval_set.py` (40 random, one per trial, plus 10 hard cases: biomarker polarity, exceptions, ranges, time windows), hand-labeled by two team members following `eval/LABELING.md`, with each labeler's notes on unclear cases. It is versioned with DVC as `data/eval/criterion_labels.csv`, tag `eval_v1`. The next step is a scoring script: keyword tagger vs Qwen v1 vs v2, precision, recall and F1 per type, reported separately for the random and hard sets.
+1. **Evaluation set:** about 50 hand-labeled criteria across several trials, chosen to include hard cases. Score keyword tagger vs Qwen v1 vs v2 per type (precision, recall, F1).
 2. **Larger model:** Qwen2.5-7B-Instruct on the team's GCP VM, same prompt and eval set.
 3. **Fine-tuning:** the same base model with LoRA, measured against this baseline on the same eval set.
 4. **Eligibility step:** given a (synthetic) patient, judge each criterion as met / not met / unknown with a short rationale. This is where TF-recommended LLM matching and rationales come in.

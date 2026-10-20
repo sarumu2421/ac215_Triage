@@ -8,7 +8,7 @@
 
 ## How to label
 
-For each row, put `1` in every type column that applies and `0` in the rest (a `0` shows the cell was labeled, not skipped). A criterion can have several types, or none.
+For each row, put `1` in every type column that applies and leave the rest blank. A criterion can have several types, or none.
 
 Label from the text alone. Don't look at any model's output first.
 
