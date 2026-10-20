@@ -30,6 +30,46 @@ ac215_Triage/
 
 ---
 
+## Milestone 2 evidence
+
+Where each MS2 deliverable is shown. All files are in `docs/evidence/`.
+
+| MS2 deliverable | Evidence |
+|---|---|
+| Screenshot of running instances (local + cloud) | `running_pipeline/running_containers_docker_desktop.png`, `running_pipeline/running_containers_terminal.png`, `gcp_cloud_sql_running.png`, `running_pipeline/running_instances.log` (`docker compose ps`, Cloud SQL `RUNNABLE`, `/health` OK) |
+| Data / version tracking | [Data versioning](#data-versioning) below; `dvc_dataset_v1.log` (DVC push + restore from GCS), `gcs_bucket_dvc_store.png` (the bucket) |
+| Pipeline runs end to end (logs) | `running_pipeline/load_trials.log` (500 trials loaded from the versioned snapshot into Cloud SQL, then embedded) |
+| Sample input → output | Input `running_pipeline/sample_P005_input.json` (synthetic patient P005) → output `running_pipeline/full_retrieval_pipeline_P005.log` / `.json` (retrieval → Gemini inclusion check → ranking → exclusion check → final trial + reasoning) |
+| RAG: one retrieval flow, query → retrieved context | `running_pipeline/vector_retrieval_only_P005.log` / `.json` (example below) |
+| App mock-up + working skeleton (UI ↔ backend) | `frontend_wireframes/`: `Application_Wireframe_1_pt1.png` + `Application_Wireframe_1_pt2.png` (Patient Profile form), `Application_Wireframe_2_pt1.png` + `Application_Wireframe_2_pt2.png` (Candidate Trials from `POST /patients/match`, with per-criterion reasoning), `Application_Wireframe_3.png` (Review Queue wireframe, planned) |
+
+### Retrieval example (patient P005)
+
+Same patient throughout: the input file, both logs and the app screenshots.
+
+1. **Input:** P005, a 72-year-old woman with ECOG 2 and HR-positive/HER2-low metastatic invasive lobular carcinoma after a CDK4/6 inhibitor and several endocrine therapies, currently on trastuzumab deruxtecan (`sample_P005_input.json`).
+2. **Query:** the patient record turned into one text (`query_text` in the JSON, printed at the top of the log) and embedded with `gemini-embedding-2`.
+3. **Retrieved context:** the inclusion criteria closest to that query by cosine similarity in pgvector (`criterion_embeddings`), each with its trial and similarity score. The top results are all about HR+/HER2− metastatic breast cancer after endocrine or CDK4/6 therapy, which fits P005's history. Example, `vector_retrieval_only_P005.log`:
+
+   ```
+     1  0.780  NCT05232006  Or patients with Hormonal receptor positive (HR+)/ Human epidermal gro
+     2  0.780  NCT04305834  Progressed on prior endocrine therapy or palbociclib or ribociclib or
+     3  0.777  NCT04529044  Participants must have experienced disease progression after at least
+   ```
+
+   This example uses `--k 10` for readability. The matching pipeline retrieves `k = 30` (`DEFAULT_K` in `retrieval_api.py`); the first 10 of those 30 are the same as this list (step 1 of `full_retrieval_pipeline_P005.log`).
+4. **What the retrieved context feeds:** the retrieved criteria pick the 10 candidate trials, which Gemini then judges criterion by criterion (`full_retrieval_pipeline_P005.log`). Final result: NCT04986579 (Scalp Cooling in MBC), **needs review**, matching the app screenshots. Gemini's ranking of already-excluded trials can differ slightly between runs; the top match and its verdicts were the same across runs.
+
+Reproduce (Cloud SQL on, from `ac215_Triage/`):
+
+```bash
+docker compose up -d cloud-postgres
+docker compose run --rm --no-deps api python try_match.py P005 --retrieval-only --k 10   # retrieval only (~1 s)
+docker compose run --rm --no-deps api python try_match.py P005                           # full matching (~25-90 s)
+```
+
+---
+
 ## Prerequisites
 
 - Docker Desktop / Docker Engine **25+** (the healthchecks use `start_interval`) with Compose v2 (`docker compose`, not `docker-compose`)
