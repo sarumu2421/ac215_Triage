@@ -1,6 +1,7 @@
 # ac215_Triage
 
-Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Synthetic patients (generated with an LLM, `data/patients/chatgpt_patients.json`, versioned with DVC) are loaded into the same database.
+Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria, embeds them with Gemini, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Given a patient, a RAG pipeline retrieves the most similar criteria and Gemini judges the candidate trials, returning the best match with its reasoning. Synthetic patients (generated with an LLM, `data/patients/chatgpt_patients.json`, versioned with DVC) are loaded into the same database.
+
 
 All services run in Docker and are orchestrated with `docker compose`. This README is the single source of setup documentation for every service.
 
