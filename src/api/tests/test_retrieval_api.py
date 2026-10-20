@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest  # noqa: E402
+import pytest
 
 pgserver = pytest.importorskip("pgserver")  # throwaway local postgres (has pgvector), no docker needed
 

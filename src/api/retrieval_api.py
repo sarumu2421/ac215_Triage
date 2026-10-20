@@ -5,7 +5,6 @@ import psycopg
 from fastapi import APIRouter, Body, HTTPException, Query
 from google import genai
 from google.genai import errors, types
-
 from trials_api import get_connection
 
 router = APIRouter()
@@ -31,7 +30,7 @@ def get_genai_client():
 
 
 def patient_query_text(p):
-    # patient json (same shape as src/patients/chatgpt_patients.json and the frontend's
+    # patient json (same shape as data/patients/chatgpt_patients.json and the frontend's
     # toPatient()) -> one text describing the patient, for embedding. unknown (null /
     # empty) fields are left out rather than written as "None"
     parts = []
@@ -143,7 +142,7 @@ def criteria_for_patient(
     patient: dict = Body(..., description="patient json, same shape as chatgpt_patients.json"),
     k: int = Query(DEFAULT_K, ge=1, le=200),
 ):
-    # what the frontend calls when a patient is submitted ("Find Candidate Trials").
+    # retrieval only (POST /patients/match does this as its first step).
     # the patient doesn't need to be in the patients table
     return retrieve(patient, k)
 

@@ -1,0 +1,6 @@
+outs:
+- md5: 9a2611647f8dea8ca0c91f179fa61acc.dir
+  size: 246026
+  nfiles: 1
+  hash: md5
+  path: patients

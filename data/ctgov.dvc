@@ -1,0 +1,6 @@
+outs:
+- md5: d609ac4ec9a84263a55f5dd531fa7065.dir
+  size: 6755421
+  nfiles: 2
+  hash: md5
+  path: ctgov

@@ -9,11 +9,10 @@
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from google import genai
 from google.genai import errors, types
-
 from load_db import apply_schema, get_connection
 
 MODEL = "gemini-embedding-2"
@@ -96,7 +95,7 @@ def to_pgvector(values):
 
 
 def save_embeddings(conn, rows, vectors):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for row, vector in zip(rows, vectors):
         conn.execute(
             """

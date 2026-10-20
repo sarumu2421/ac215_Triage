@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import synthetic from "@patients/chatgpt_patients.json";
 import {
   BLANK_RADIATION, BLANK_SURGERY, BLANK_TREATMENT, BRCA, ECOG, FLAGS, HER2, HISTOLOGY, LABS,
   MENOPAUSAL, METASTATIC_SITES, MUTATIONS, MUTATION_STATUS, PREGNANCY, REASONS, RECEPTOR, SETTINGS,
@@ -11,6 +10,19 @@ import {
 export default function PatientProfile({ form, setForm, onSubmit }) {
   const [errors, setErrors] = useState([]);
   const [loadedId, setLoadedId] = useState("");
+  // synthetic patients from the patients table in cloud sql (via the api's GET /patients)
+  const [synthetic, setSynthetic] = useState([]);
+  const [patientsError, setPatientsError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/patients")
+      .then((r) => {
+        if (!r.ok) throw new Error(`api returned ${r.status}`);
+        return r.json();
+      })
+      .then(setSynthetic)
+      .catch((e) => setPatientsError(`Couldn't load synthetic patients (${e.message}). Is the api running?`));
+  }, []);
 
   const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const updateIn = (group, key, value) => setForm((f) => ({ ...f, [group]: { ...f[group], [key]: value } }));
@@ -63,6 +75,7 @@ export default function PatientProfile({ form, setForm, onSubmit }) {
           <button type="button" className="secondary" onClick={() => loadSynthetic("")}>Clear</button>
         </div>
       </div>
+      {patientsError && <p className="muted">{patientsError}</p>}
       {loaded && <p className="summary">{loaded.one_line_summary}</p>}
 
       <Card title="Demographics">

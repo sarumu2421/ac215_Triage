@@ -3,7 +3,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from classify_criteria import classify  # noqa: E402
+from classify_criteria import classify
 
 
 def test_age_not_tagged_temporal():

@@ -3,7 +3,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from llm_parse import parse_output  # noqa: E402
+from llm_parse import parse_output
 
 # these only test parse_output (checking the model's reply) - no model or torch
 # needed, so they run in the normal `uv run pytest`
@@ -57,12 +57,12 @@ def test_missing_types_or_items_is_invalid():
 # criteria_to_parse tests - need a database (throwaway pgserver postgres, no docker)
 # but no model and no internet: rows are inserted by hand
 
-import pytest  # noqa: E402
+import pytest
 
 pgserver = pytest.importorskip("pgserver")
 
-import load_db  # noqa: E402
-from llm_parse import PROMPT_VERSION, criteria_to_parse, save_result  # noqa: E402
+import load_db
+from llm_parse import PROMPT_VERSION, criteria_to_parse, save_result
 
 MODEL = "test-model"
 

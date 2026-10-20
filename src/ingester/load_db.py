@@ -1,12 +1,11 @@
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import psycopg
-from psycopg.rows import dict_row
-
 from classify_criteria import classify
 from fetch_trials import fetch_trial_by_id
+from psycopg.rows import dict_row
 from split_criteria import split_criteria
 
 
@@ -15,7 +14,7 @@ def get_connection():
     # for local testing, override w real env vars (DB_HOST=localhost etc)
     # row_factory=dict_row: rows come back as {"nct_id": ..., ...} instead of
     # plain tuples - doesn't affect load_trial below (it only inserts, never
-    # reads rows back), but means api.py can use row["nct_id"] not row[0]
+    # reads rows back), but means callers can use row["nct_id"] not row[0]
     return psycopg.connect(
         host=os.environ.get("DB_HOST", "cloud-postgres"),
         port=os.environ.get("DB_PORT", "5432"),
@@ -36,9 +35,11 @@ def apply_schema(conn, filename="schema.sql"):
         conn.execute(f.read())
 
 
-def load_trial(conn, trial):
+def load_trial(conn, trial, snapshot_id=None):
     # takes trial json already fetched (by fetch_trials or fetch_trial_by_id)
     # instead of fetching it here - avoids a 2nd api call per trial
+    # snapshot_id: data version the trial came from (main.py passes it when loading a
+    # snapshot); None = fetched live, not from a versioned snapshot
 
     # json comes back nested under "protocolSection", split into named
     # modules - pull out just the pieces we actually store
@@ -49,6 +50,9 @@ def load_trial(conn, trial):
     eligibility_text = trial["protocolSection"]["eligibilityModule"]["eligibilityCriteria"]
     # list like ["PHASE2"], missing for observational studies -> stored as null
     phase = trial["protocolSection"].get("designModule", {}).get("phases")
+    # for the RAG trial profile; either can be missing on a trial -> null
+    brief_summary = trial["protocolSection"].get("descriptionModule", {}).get("briefSummary")
+    conditions = trial["protocolSection"].get("conditionsModule", {}).get("conditions")
 
     # run raw criteria text through own pipeline -
     # split_criteria.py breaks it into individual {section, text} criteria,
@@ -75,17 +79,21 @@ def load_trial(conn, trial):
     # update on existing row leaves whatever value was already there
     conn.execute(
         """
-        insert into trials (nct_id, brief_title, overall_status, phase, eligibility_text, fetched_at)
-        values (%s, %s, %s, %s, %s, %s)
+        insert into trials (nct_id, brief_title, overall_status, phase, brief_summary,
+                            conditions, eligibility_text, snapshot_id, fetched_at)
+        values (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         on conflict (nct_id) do update set
             brief_title = excluded.brief_title,
             overall_status = excluded.overall_status,
             phase = excluded.phase,
+            brief_summary = excluded.brief_summary,
+            conditions = excluded.conditions,
             eligibility_text = excluded.eligibility_text,
+            snapshot_id = excluded.snapshot_id,
             fetched_at = excluded.fetched_at
         """,
-        (nct_id, ident["briefTitle"], status["overallStatus"], phase, eligibility_text,
-         datetime.now(timezone.utc)),
+        (nct_id, ident["briefTitle"], status["overallStatus"], phase, brief_summary,
+         conditions, eligibility_text, snapshot_id, datetime.now(UTC)),
     )
 
     # write criteria rows

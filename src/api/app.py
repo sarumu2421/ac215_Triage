@@ -6,8 +6,8 @@ import google.auth.transport.requests
 import psycopg
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
-
 from matching_api import router as matching_router
+from patients_api import router as patients_router
 from retrieval_api import router as retrieval_router
 from trials_api import router as trials_router
 
@@ -19,6 +19,7 @@ logging.getLogger("google_genai").setLevel(logging.WARNING)  # "AFC is enabled..
 
 app = FastAPI()
 app.include_router(trials_router)
+app.include_router(patients_router)
 app.include_router(retrieval_router)
 app.include_router(matching_router)
 

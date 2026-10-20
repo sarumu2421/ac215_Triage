@@ -6,7 +6,7 @@
 import json
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from load_db import apply_schema, get_connection
 
@@ -120,7 +120,7 @@ def save_result(conn, criterion_id, model_name, text, raw, data):
         (criterion_id, model_name, PROMPT_VERSION, text,
          data["types"] if data else None,
          json.dumps(data["items"]) if data else None,
-         raw, data is not None, datetime.now(timezone.utc)),
+         raw, data is not None, datetime.now(UTC)),
     )
     conn.commit()  # save each row right away, so a crash mid-trial keeps finished work
 

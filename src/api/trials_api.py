@@ -46,8 +46,8 @@ def list_trials():
 @router.get("/trials/{nct_id}")
 def get_trial(nct_id: str):
     # when users click into each trial, they'll see breakdown of each
-    # criterion for a trial (tpye, extracted fact, pass/fail/review reasoning)
-    # clikc into one row from candidate trials list to look at trial in detail
+    # criterion for a trial (type, extracted fact, pass/fail/review reasoning)
+    # click into one row from candidate trials list to look at trial in detail
     with get_connection() as conn:
         trial = conn.execute(
             "select * from trials where nct_id = %s", (nct_id,)

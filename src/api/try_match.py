@@ -69,14 +69,15 @@ def print_match(r):
         print(wrap(c["reason"], "               -> "))
 
     m = r["match"]
-    heading(f"STEP 5 - CONFIRMATION w exclusion criteria. tried: "
+    heading("STEP 5 - CONFIRMATION w exclusion criteria. tried: "
             + ", ".join(f"{t['nct_id']}={t['decision']}" for t in m["tried"]))
     for c in m["exclusion_criteria"]:
         print(f"    {c['verdict']:<15} {c['text'][:70]}")
         print(wrap(c["reason"], "                    -> "))
-    for rej in m.get("rejected", []):
-        print(f"\n  rejected {rej['nct_id']}:")
-        print(wrap(rej["clinical_reasoning"]))
+    if m["decision"] == "no_match":
+        for rej in m["tried"]:
+            print(f"\n  rejected {rej['nct_id']}:")
+            print(wrap(rej["clinical_reasoning"]))
 
     heading(f"RESULT: {m['nct_id'] or 'no match'} - {m['decision'].upper()}"
             + (f"\n{m['brief_title']}" if m["brief_title"] else ""))

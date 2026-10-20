@@ -1,6 +1,6 @@
 # ac215_Triage
 
-Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Synthetic patients (generated with an LLM, `src/patients/chatgpt_patients.json`) are loaded into the same database.
+Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Synthetic patients (generated with an LLM, `data/patients/chatgpt_patients.json`, versioned with DVC) are loaded into the same database.
 
 All services run in Docker and are orchestrated with `docker compose`. This README is the single source of setup documentation for every service.
 
@@ -14,13 +14,58 @@ ac215_Triage/
 ├── .env.example            # template for .env (copy and fill in)
 ├── .env                    # your local config (git-ignored)
 ├── secrets/                # GCP service-account key (git-ignored)
-├── docker-volumes/data/    # shared data output (git-ignored, created on first run)
+├── docker-volumes/         # local container data (git-ignored): hf-cache/ = Qwen model cache for llm-parser
+├── .dvc/                   # DVC settings: remote = gs://ac215-triage-data/dvc_store (see Data versioning)
+├── data/                   # versioned datasets: only the *.dvc pointer files are in git
+│   ├── ctgov.dvc           #   -> data/ctgov/: ClinicalTrials.gov trial snapshot
+│   └── patients.dvc        #   -> data/patients/: synthetic patients
+├── docs/                   # baseline writeup (ms2-baseline.md) + evidence/ (logs, screenshots, wireframes)
 └── src/
     ├── api/                # FastAPI service (port 8000)
     ├── ingester/           # one-off job: fetch trials -> parse -> load into DB
     ├── patients/           # one-off job: load the synthetic patients into the DB
-    ├── database/           # schema.sql + migrations/ (currently empty)
+    ├── data-versioning/    # DVC container: version + fetch the datasets in data/
     └── frontend/           # React + Vite app (port 3000)
+```
+
+---
+
+## Milestone 2 evidence
+
+Where each MS2 deliverable is shown. All files are in `docs/evidence/`.
+
+| MS2 deliverable | Evidence |
+|---|---|
+| Screenshot of running instances (local + cloud) | `running_pipeline/running_containers_docker_desktop.png`, `running_pipeline/running_containers_terminal.png`, `gcp_cloud_sql_running.png`, `running_pipeline/running_instances.log` (`docker compose ps`, Cloud SQL `RUNNABLE`, `/health` OK) |
+| Data / version tracking | [Data versioning](#data-versioning) below; `dvc_dataset_v1.log` (DVC push + restore from GCS), `gcs_bucket_dvc_store.png` (the bucket) |
+| Pipeline runs end to end (logs) | `running_pipeline/load_trials.log` (500 trials loaded from the versioned snapshot into Cloud SQL, then embedded) |
+| Sample input → output | Input `running_pipeline/sample_P005_input.json` (synthetic patient P005) → output `running_pipeline/full_retrieval_pipeline_P005.log` / `.json` (retrieval → Gemini inclusion check → ranking → exclusion check → final trial + reasoning) |
+| RAG: one retrieval flow, query → retrieved context | `running_pipeline/vector_retrieval_only_P005.log` / `.json` (example below) |
+| App mock-up + working skeleton (UI ↔ backend) | `frontend_wireframes/`: `Application_Wireframe_1_pt1.png` + `Application_Wireframe_1_pt2.png` (Patient Profile form), `Application_Wireframe_2_pt1.png` + `Application_Wireframe_2_pt2.png` (Candidate Trials from `POST /patients/match`, with per-criterion reasoning), `Application_Wireframe_3.png` (Review Queue wireframe, planned) |
+
+### Retrieval example (patient P005)
+
+Same patient throughout: the input file, both logs and the app screenshots.
+
+1. **Input:** P005, a 72-year-old woman with ECOG 2 and HR-positive/HER2-low metastatic invasive lobular carcinoma after a CDK4/6 inhibitor and several endocrine therapies, currently on trastuzumab deruxtecan (`sample_P005_input.json`).
+2. **Query:** the patient record turned into one text (`query_text` in the JSON, printed at the top of the log) and embedded with `gemini-embedding-2`.
+3. **Retrieved context:** the inclusion criteria closest to that query by cosine similarity in pgvector (`criterion_embeddings`), each with its trial and similarity score. The top results are all about HR+/HER2− metastatic breast cancer after endocrine or CDK4/6 therapy, which fits P005's history. Example, `vector_retrieval_only_P005.log`:
+
+   ```
+     1  0.780  NCT05232006  Or patients with Hormonal receptor positive (HR+)/ Human epidermal gro
+     2  0.780  NCT04305834  Progressed on prior endocrine therapy or palbociclib or ribociclib or
+     3  0.777  NCT04529044  Participants must have experienced disease progression after at least
+   ```
+
+   This example uses `--k 10` for readability. The matching pipeline retrieves `k = 30` (`DEFAULT_K` in `retrieval_api.py`); the first 10 of those 30 are the same as this list (step 1 of `full_retrieval_pipeline_P005.log`).
+4. **What the retrieved context feeds:** the retrieved criteria pick the 10 candidate trials, which Gemini then judges criterion by criterion (`full_retrieval_pipeline_P005.log`). Final result: NCT04986579 (Scalp Cooling in MBC), **needs review**, matching the app screenshots. Gemini's ranking of already-excluded trials can differ slightly between runs; the top match and its verdicts were the same across runs.
+
+Reproduce (Cloud SQL on, from `ac215_Triage/`):
+
+```bash
+docker compose up -d cloud-postgres
+docker compose run --rm --no-deps api python try_match.py P005 --retrieval-only --k 10   # retrieval only (~1 s)
+docker compose run --rm --no-deps api python try_match.py P005                           # full matching (~25-90 s)
 ```
 
 ---
@@ -29,7 +74,8 @@ ac215_Triage/
 
 - Docker Desktop / Docker Engine **25+** (the healthchecks use `start_interval`) with Compose v2 (`docker compose`, not `docker-compose`)
 - Access to the `ac215-triage` GCP project and a service-account JSON key
-- Optional, for running tests locally: [uv](https://docs.astral.sh/uv/) **0.10.9** (the same version pinned in the Dockerfiles)
+- Optional, for running Python code and tests outside Docker: [uv](https://docs.astral.sh/uv/) **0.10.9** (the same version pinned in the Dockerfiles). uv downloads Python 3.12 itself if needed (see [Local development environments](#local-development-environments))
+- Optional, for running the frontend outside Docker: Node.js **22** (the version the frontend image uses)
 
 ---
 
@@ -54,13 +100,16 @@ ac215_Triage/
    | `GCP_PROJECT` | GCP project ID; the API's `/health` check verifies credentials match it | — (required) |
    | `GOOGLE_APPLICATION_CREDENTIALS` | Path to the key **inside the container**, i.e. `/secrets/<your-key>.json`. Used by every service, including the Cloud SQL proxy | — (required) |
    | `CLOUD_SQL_CONNECTION_NAME` | Cloud SQL instance, `project:region:instance` | — (required) |
-   | `VERTEX_LOCATION` | Vertex AI region for `embedder`'s Gemini calls | `global` |
+   | `VERTEX_LOCATION` | Vertex AI region for the Gemini calls in `embedder` and `api` | `global` |
+   | `MAX_TRIALS` | How many trials `ingester` loads from the snapshot (`all` = every trial) | `10` |
    | `DB_PASSWORD` | Postgres password | — (required) |
    | `DB_USER` | Postgres user | `postgres` |
    | `DB_NAME` | Database name | `trials` |
    | `DB_PORT` | Postgres port | `5432` |
 
    `DB_HOST` is not in `.env`. Compose sets it to `cloud-postgres` for every service that needs the database.
+
+   The API code also reads `MATCH_MODEL`, `MATCH_THINKING_LEVEL`, `LLM_MODEL` and `LLM_PROMPT_VERSION`, but `docker-compose.yaml` doesn't pass them to the container, so putting them in `.env` has no effect and the code defaults are used. To override one for a run, stop the running API (`docker compose stop api`) and start it with the variable set: `docker compose run --rm --service-ports -e MATCH_MODEL=<model> api`.
 
 3. **Build the images:**
 
@@ -80,19 +129,21 @@ All commands run from the `ac215_Triage/` directory.
 docker compose --profile jobs up --build
 ```
 
-This starts `cloud-postgres`, then runs `patients`, `ingester`, `llm-parser` and `embedder`. `llm-parser` and `embedder` start after `ingester` exits successfully. `api` waits until `ingester` exits successfully, so it never serves an empty database. `api` does not wait for `llm-parser`, because criteria without a Qwen result are served with empty `llm_types`/`llm_items`. If `ingester` fails, `api` does not start. `patients` loads the synthetic patients alongside the other jobs; nothing waits on it, because nothing reads patients yet.
+This starts `cloud-postgres`, then runs `patients`, `ingester`, `llm-parser` and `embedder`. `llm-parser` and `embedder` start after `ingester` exits successfully. `api` waits until `ingester` exits successfully, so it never serves an empty database. `api` does not wait for `llm-parser`, because criteria without a Qwen result are served with empty `llm_types`/`llm_items`. If `ingester` fails, `api` does not start. `patients` loads the synthetic patients alongside the other jobs. Nothing waits on it; until it has run, the frontend's "Load synthetic patient" dropdown is empty.
 
 ### Individual commands
 
 | Command | What it does |
 |---|---|
-| `docker compose up` | Starts only the app (`cloud-postgres` + `api`) and skips the data jobs |
+| `docker compose up` | Starts only the app (`cloud-postgres` + `api` + `frontend`) and skips the data jobs |
 | `docker compose up -d` | Same, detached |
-| `docker compose run --rm ingester` | Runs the ingester job (loads data into the DB) |
+| `docker compose run --rm ingester` | Runs the ingester job: loads trials from the versioned snapshot in `data/ctgov/` into the DB (10 by default; see `MAX_TRIALS`) |
+| `docker compose run --rm -e MAX_TRIALS=all ingester` | Same, loading every trial in the snapshot (~45 min against Cloud SQL) |
+| `docker compose run --rm data-versioning dvc pull` | Downloads the versioned datasets (trial snapshot, synthetic patients) from GCS into `data/` (see [Data versioning](#data-versioning)) |
 | `docker compose run --rm llm-parser` | Runs Qwen over loaded criteria that have no result yet (fills `llm_criteria`) |
 | `docker compose run --rm llm-parser python llm_parse.py NCT06234137` | Runs Qwen on one trial only |
 | `docker compose run --rm --no-deps embedder` | Embeds loaded inclusion criteria that have no embedding yet with Gemini (fills `criterion_embeddings`). Needs `cloud-postgres` already running (`docker compose up -d cloud-postgres`); without `--no-deps` it re-runs the ingester first |
-| `docker compose run --rm patients` | Loads the synthetic patients from `src/patients/chatgpt_patients.json` into the `patients` table |
+| `docker compose run --rm patients` | Loads the synthetic patients from `data/patients/chatgpt_patients.json` into the `patients` table (run `docker compose run --rm data-versioning dvc pull` first) |
 | `docker compose run --rm ingester bash` | Opens a shell in the ingester container |
 | `docker compose run --rm ingester python load_db.py NCT06234137` | Runs a specific ingester script |
 | `docker compose run --rm api bash` | Opens a shell in the api container |
@@ -147,8 +198,12 @@ gcloud auth login                    # if not: log in and pick that account
 gcloud sql instances patch trial-matcher-postgres --project ac215-triage --activation-policy=ALWAYS
 gcloud sql instances describe trial-matcher-postgres --project ac215-triage --format='value(state)'
 
-# 2. load trials + criteria (also applies schema.sql, adding any new columns/tables)
-docker compose run --rm ingester
+# 1b. get the versioned datasets (trial snapshot + synthetic patients) from GCS
+docker compose run --rm data-versioning dvc pull
+
+# 2. load trials + criteria from the snapshot (also applies schema.sql, adding any new columns/tables).
+#    MAX_TRIALS=all loads every trial in the snapshot; the default is 10
+docker compose run --rm -e MAX_TRIALS=all ingester
 
 # 2b. load the synthetic patients (independent of the trials; run whenever the patient file changes)
 docker compose run --rm patients
@@ -179,6 +234,77 @@ Notes:
 
 ---
 
+## Data versioning
+
+Datasets are versioned with **DVC** and stored in the GCS bucket `gs://ac215-triage-data/dvc_store`, following the course's data-versioning tutorial. Git holds only small pointer files (`data/*.dvc`, each with the dataset's content hash), and a git tag (`dataset_v1`, ...) names each version. The data itself is never committed: `.gitignore` excludes `data/ctgov/`, `data/patients/` and `data/eval/*.csv`.
+
+Why it matters here: ClinicalTrials.gov changes daily, so the same search returns different trials over time. The pipeline loads trials from a saved, versioned snapshot instead of calling CT.gov live, so every result can be traced to the exact data it came from.
+
+### What is versioned
+
+| Dataset | Path (DVC pointer in git) | Made by | Contents |
+|---|---|---|---|
+| Trial snapshot | `data/ctgov/` (`data/ctgov.dvc`) | `src/ingester/snapshot_trials.py` | `trials.jsonl.gz` (every open breast cancer trial, full CT.gov JSON) + `manifest.json` (snapshot ID, CT.gov's data date, query, trial count, sha256) |
+| Synthetic patients | `data/patients/` (`data/patients.dvc`) | LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) | `chatgpt_patients.json`, 100 patients |
+
+Current version: **`dataset_v1`** = trial snapshot `ctgov-2026-10-16` (3,264 trials, CT.gov data as of 2026-10-16).
+
+### Which data version each container uses
+
+| Container | Reads | Writes | How the version is recorded |
+|---|---|---|---|
+| `ingester` | `data/ctgov/` snapshot (mounted at `/versioned-data`) | `trials`, `criteria`, `snapshots` tables | Each `trials` row has `snapshot_id`; the `snapshots` table holds that snapshot's manifest. `snapshot_id` null = loaded live from CT.gov before a snapshot existed |
+| `llm-parser` | `criteria` | `llm_criteria` | Each row has `model` + `prompt_version`, and the exact `text` it parsed |
+| `embedder` | `criteria` (inclusion only) | `criterion_embeddings` | Each row has `model` (`gemini-embedding-2`) and the exact `text` it embedded |
+| `patients` | `data/patients/chatgpt_patients.json` (mounted at `/versioned-data`, `PATIENTS_FILE`) | `patients` table | The DVC version of `data/patients.dvc` in the checked-out commit |
+| `api` | all tables above | — | Serves `LLM_MODEL` / `LLM_PROMPT_VERSION` results; matching uses `MATCH_MODEL` |
+| `data-versioning` | `data/` | GCS bucket, `data/*.dvc` | — (it is the versioning tool) |
+
+The derived tables (`criteria`, `llm_criteria`, `criterion_embeddings`) are not versioned separately: they are recomputed from a dataset version + the code, and each row records the model (and prompt version) that made it.
+
+### Get the data (after cloning or pulling)
+
+```bash
+docker compose run --rm data-versioning dvc pull
+```
+
+Logs in with the service-account key from `.env` (or, if there is no key, your own `gcloud auth application-default login`). If the trial snapshot isn't there, `main.py` falls back to fetching live from CT.gov and leaves `snapshot_id` null, so the pipeline still runs.
+
+### Make a new version
+
+```bash
+# 1. pull a fresh trial snapshot from CT.gov -> data/ctgov/ (or edit the patients file)
+docker compose run --rm --no-deps ingester python snapshot_trials.py
+
+# 2. track it + upload it to the bucket (inside the data-versioning container)
+docker compose run --rm data-versioning dvc add data/ctgov
+docker compose run --rm data-versioning dvc push
+
+# 3. commit the pointer file and name the version (on your machine, like the tutorial)
+git add data/ctgov.dvc
+git commit -m "dvc: version ctgov snapshot <snapshot_id>"
+git tag -a dataset_v2 -m "<what changed>"
+git push --atomic origin <branch> dataset_v2
+
+# 4. load it
+docker compose run --rm -e MAX_TRIALS=all ingester
+```
+
+The same snapshot always produces byte-identical files (trials sorted, fixed gzip timestamp), so re-running step 1 on the same CT.gov data doesn't create a fake new version.
+
+### Go back to a version
+
+```bash
+git checkout dataset_v1 -- data/ctgov.dvc     # the pointer file(s) as of that tag (dataset_v1 predates data/patients.dvc)
+docker compose run --rm data-versioning dvc pull
+```
+
+`main.py` checks the snapshot's sha256 against its manifest before loading, so a corrupted or edited file is rejected.
+
+Evidence (DVC push, bucket contents, restore from the bucket, loading the snapshot): `docs/evidence/dvc_dataset_v1.log`, `docs/evidence/gcs_bucket_dvc_store.png`, `docs/evidence/running_pipeline/load_trials.log`.
+
+---
+
 ## Services
 
 ### `cloud-postgres`: Cloud SQL Auth Proxy
@@ -186,25 +312,26 @@ Notes:
 - Image: `gcr.io/cloud-sql-connectors/cloud-sql-proxy:2-alpine`. The `-alpine` variant is used because the healthcheck needs `wget`.
 - Connects to the Cloud SQL instance in `$CLOUD_SQL_CONNECTION_NAME` using the key in `./secrets` (mounted read-only).
 - Listens on `0.0.0.0`, so other containers reach the database at `cloud-postgres:5432`.
-- Healthcheck: the proxy's built-in `/readiness` endpoint on port 9090. `api` and `ingester` wait for it to be healthy before starting.
+- Healthcheck: the proxy's built-in `/readiness` endpoint on port 9090. Every service that uses the database (`api`, `ingester`, `llm-parser`, `embedder`, `patients`) waits for it to be healthy before starting.
 
 ### `api`: HTTP API
 
 - FastAPI, served by `uvicorn app:app` on port **8000**.
 - Endpoints in `app.py`: `GET /` (placeholder) and `GET /health` (checks the database connection and that GCP credentials match `GCP_PROJECT`).
 - `trials_api.py`: `GET /trials` and `GET /trials/{nct_id}` (trial list, and one trial with its criteria, keyword tags and Qwen results).
+- `patients_api.py`: `GET /patients` (every row of the `patients` table, as the full original record, same shape as `chatgpt_patients.json`). The frontend's patient dropdown uses it.
 - `retrieval_api.py` (RAG retrieval): the top-k inclusion criteria most similar to a patient, by cosine similarity over `criterion_embeddings` (filled by `embedder`).
-  - `POST /patients/criteria?k=30`: body is the patient JSON (same shape as `chatgpt_patients.json` and the frontend's `toPatient()`). This is what the frontend calls when a patient is submitted. The patient doesn't need to be in the DB.
+  - `POST /patients/criteria?k=30`: body is the patient JSON (same shape as `chatgpt_patients.json` and the frontend's `toPatient()`). Retrieval only; the frontend calls `POST /patients/match`, which runs this as its first step. The patient doesn't need to be in the DB.
   - `GET /patients/{patient_id}/criteria?k=30`: the same search for a patient already in the `patients` table, e.g. `curl localhost:8000/patients/P001/criteria`.
   - How it works: the patient fields are turned into one text (`query_text` in the response), embedded with `gemini-embedding-2` on Vertex AI as a `task: search result | query: …`, then matched with pgvector's `<=>` operator. Each result has `rank`, `similarity`, the criterion (`criterion_id`, `section`, `position`, `text`) and its trial (`nct_id`, `brief_title`, `overall_status`, `phase`).
   - The model, dimensions and sections must match `embed_criteria.py`; they are copied as constants because containers can't import each other's code. Needs the same Vertex setup as `embedder` (Agent Platform User role).
-  - Retrieval finds criteria *about* the same things as the patient, not criteria the patient *meets*. E.g. a HER2-positive patient can retrieve a "HER2-low" criterion. Judging pass/fail is the next step.
+  - Retrieval finds criteria *about* the same things as the patient, not criteria the patient *meets*. E.g. a HER2-positive patient can retrieve a "HER2-low" criterion. Judging pass/fail is done by matching (below).
 - `matching_api.py` (trial matching): `POST /patients/match` (patient JSON body) and `GET /patients/{patient_id}/match`. Five steps:
   1. **Retrieve** the top-k inclusion criteria (`retrieval_api.py`).
   2. **Semantic score** per trial: the sum of its retrieved similarities divided by its total inclusion criteria. The best `MAX_CANDIDATES` (10) trials move on.
   3. **Inclusion check:** Gemini judges every inclusion criterion of each candidate (`met` / `not_met` / `unknown`, with a reason). Trials run in parallel (`MAX_PARALLEL` = 5). Each trial gets a tier: `likely_eligible` (all met), `needs_review` (some unknown) or `likely_excluded` (any not met).
   4. **Best pick:** Gemini ranks the candidates from steps 2 and 3 and picks the best, with reasoning (`inclusion_pick`).
-  5. **Confirmation:** Gemini gets the patient and all of the top `MAX_CONFIRM_TRIES` (3) trials' criteria, including exclusion. It judges each exclusion criterion (`applies` / `does_not_apply` / `unknown`), decides `confirmed` / `needs_review` / `not_confirmed`, and writes `clinical_reasoning` (for the coordinator) and `patient_explanation` (plain language, for the patient). The three trials run in parallel; `match` is the best-ranked one that isn't rejected. If all are rejected, it's `no_match` with a fixed message, and `rejected[]` explains each.
+  5. **Confirmation:** Gemini gets the patient and all of the top `MAX_CONFIRM_TRIES` (3) trials' criteria, including exclusion. It judges each exclusion criterion (`applies` / `does_not_apply` / `unknown`), decides `confirmed` / `needs_review` / `not_confirmed`, and writes `clinical_reasoning` (for the coordinator) and `patient_explanation` (plain language, for the patient). The three trials run in parallel; `match` is the best-ranked one that isn't rejected, and `match.tried[]` has the full result (decision, `clinical_reasoning`, exclusion verdicts) of all three, in ranking order. If all are rejected, it's `no_match` with a fixed message, and `tried[]` explains each.
   - The decision rules are enforced in code, not only by the model: an exclusion that applies, an inclusion not met, or no inclusion met at all always gives `not_confirmed` (`decision_overridden` shows when the model was too lenient).
   - Model: `gemini-3.8-flash` on Vertex (env `MATCH_MODEL`), with structured JSON output, temperature 0 and `thinking_level` `low` (env `MATCH_THINKING_LEVEL`). `low` gave the same verdicts as `high` in about 4 s instead of 30–50 s per call. Vertex 429s (busy shared capacity) are retried with backoff.
   - Takes about 25–90 s per patient, mostly the inclusion check and 429 retries. `timings_s` in the response shows the time per step. Verdicts can differ between runs even at temperature 0.
@@ -225,20 +352,21 @@ Notes:
 ### `ingester`: data ingestion job
 
 - Pipeline scripts:
-  - `fetch_trials.py`: pulls studies from the ClinicalTrials.gov v2 API (8 protocol modules)
+  - `fetch_trials.py`: pulls studies from the ClinicalTrials.gov v2 API (8 protocol modules), paging through every result
+  - `snapshot_trials.py`: saves every open breast cancer trial as a versioned snapshot in `data/ctgov/` (see [Data versioning](#data-versioning))
   - `split_criteria.py`: splits eligibility text into individual inclusion/exclusion criteria
   - `classify_criteria.py`: multi-label keyword/regex tagging of criteria (negation, temporal, …)
-  - `load_db.py`: applies `schema.sql` and loads a trial into Postgres (`python load_db.py <NCT_ID>`)
+  - `load_db.py`: applies `schema.sql` and loads a trial into Postgres (`python load_db.py <NCT_ID>`); stores phase, brief summary, conditions and `snapshot_id` per trial
   - `stress_test.py`: runs the splitter over ~200 trials and flags suspicious splits
-- `main.py` (the default command) fetches `MAX_RESULTS` breast-cancer trials and loads them. Each run also applies `schema.sql`, which adds new columns and tables (e.g. `trials.phase`, `llm_criteria`) to an existing database.
-- Mounts: `./secrets → /secrets`, `./src/ingester → /app`, `./docker-volumes/data → /data`.
+- `main.py` (the default command) loads trials from the snapshot in `data/ctgov/` (checking its sha256 first), records the snapshot in the `snapshots` table and stamps each trial with its `snapshot_id`. `MAX_TRIALS` sets how many: default 10, `all` for every trial (the snapshot is sorted by NCT ID, so a limit loads the same trials every run). With no snapshot, it falls back to fetching live from CT.gov (`snapshot_id` null). Each run also applies `schema.sql`, which adds new columns and tables (e.g. `trials.phase`, `snapshots`, `llm_criteria`) to an existing database.
+- Mounts: `./secrets → /secrets`, `./src/ingester → /app`, `./docker-volumes/data → /data` (not used by the current code), `./data → /versioned-data` (`SNAPSHOT_DIR=/versioned-data/ctgov`).
 - Dependencies: `requests`, `psycopg[binary]`, `google-genai` (Gemini on Vertex AI, for `embedder`). Dev: `pytest`, `pgserver`.
 
 ### `llm-parser`: Qwen criterion parsing
 
 - Same code and Dockerfile as `ingester`. It is built as its own image (`triage-llm-parser`) with the build arg `UV_SYNC_ARGS="--group llm"`, which adds `torch` and `transformers`. The plain ingester image stays small.
 - Default command: `python llm_parse.py`. It parses every criterion in the DB that has no result for the current model and prompt version, and skips the rest.
-- Mounts: same as `ingester`, plus `./docker-volumes/hf-cache → /home/app/.cache/huggingface`. The ~3 GB Qwen download happens only on the first run.
+- Mounts: `./secrets → /secrets`, `./src/ingester → /app` and `./docker-volumes/hf-cache → /home/app/.cache/huggingface`. The ~3 GB Qwen download happens only on the first run.
 - Docker on a Mac has no GPU access, so the model runs on CPU in float32. That is much slower than running it natively with `mps` (see `docs/ms2-baseline.md`).
 
 ### `embedder`: criterion embeddings (RAG step 1)
@@ -246,7 +374,7 @@ Notes:
 - Same image as `ingester` (`triage-ingester`). Default command: `python embed_criteria.py`. `python embed_criteria.py <NCT_ID>` embeds one trial only.
 - Embeds each **inclusion** criterion's text with `gemini-embedding-2` (768 dimensions; which sections get embedded is `SECTIONS` in `embed_criteria.py`) and saves it to `criterion_embeddings` (`criterion_id`, `model`, `text`, `embedding vector(768)`). An HNSW index on the table supports fast top-k search by cosine distance.
 - Skips criteria already embedded with the same text and model, and re-embeds a criterion when its text changes. Like `llm_criteria`, the table has no foreign key, so reloading trials doesn't delete embeddings.
-- Criteria are stored in Gemini's retrieval-document format, `title: none | text: <criterion>`. Queries searching them (e.g. a patient summary, next step) should use `task: search result | query: <text>`. `gemini-embedding-2` has no `task_type` setting, so the task goes in the text itself.
+- Criteria are stored in Gemini's retrieval-document format, `title: none | text: <criterion>`. Queries searching them use `task: search result | query: <text>` (the patient query in `src/api/retrieval_api.py` does). `gemini-embedding-2` has no `task_type` setting, so the task goes in the text itself.
 - Its table lives in `embeddings_schema.sql`, not `schema.sql`, because it needs the pgvector extension (`create extension vector`). Cloud SQL and the test Postgres (`pgserver`) have it. A plain `postgres:16` container doesn't; use `pgvector/pgvector:pg16`.
 - Calls Gemini through **Vertex AI** (now named "Agent Platform" in the GCP console), so usage is billed to the GCP project and covered by GCP credits. It logs in with the same service-account key as the other services, so no API key is needed. Requirements: the **Agent Platform API** (`aiplatform.googleapis.com`) enabled, and the **Agent Platform User** role (`roles/aiplatform.user`) on the service account.
 - On Vertex, `gemini-embedding-2` takes one text per request, so it makes one call per criterion and saves every 50. On a rate limit (429), it waits as long as Gemini asks and retries.
@@ -254,21 +382,34 @@ Notes:
 
 ### `patients`: synthetic patient loader
 
-- The patients were generated with an LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) and saved as `src/patients/chatgpt_patients.json`: 100 patients, P001–P100. This replaces the earlier Synthea placeholder; we don't use Synthea.
+- The patients were generated with an LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) and saved as `data/patients/chatgpt_patients.json`, versioned with DVC like the trial snapshot (`data/patients.dvc` in git, the file in `gs://ac215-triage-data/dvc_store`; `dvc pull` fetches it): 100 patients, P001–P100. This replaces the earlier Synthea placeholder; we don't use Synthea.
 - `load_patients.py` (the default command) applies `src/patients/schema.sql` and upserts every patient into the `patients` table. Re-running updates existing rows instead of duplicating them. To load a different file in the same format: `docker compose run --rm patients python load_patients.py <file>.json`.
 - `patients` table: the fields matching filters on most (age, stage, ER/PR/HER2, ECOG, LVEF, ...) are their own columns. Nested data (treatment history, labs, metastases, surgeries, radiation) is `jsonb`. The full original record is also kept in `record`.
 - Same Dockerfile template as `ingester` (Python + uv). Dependencies: `psycopg[binary]`. Dev: `pytest`, `pgserver`.
-- Mounts: `./secrets → /secrets`, `./src/patients → /app`.
+- Mounts: `./secrets → /secrets`, `./src/patients → /app`, `./data → /versioned-data` (read-only; `PATIENTS_FILE=/versioned-data/patients/chatgpt_patients.json`).
+
+### `data-versioning`: DVC
+
+- Runs DVC for the datasets in `data/` (adapted from the course's data-versioning tutorial). `docker compose run --rm data-versioning` opens a shell; `docker compose run --rm data-versioning dvc <command>` runs one command (`dvc pull`, `dvc add`, `dvc push`, `dvc status -c`). Git commits and tags are made on your machine, outside the container.
+- Profile `tools`: never starts with `docker compose up`, only with `docker compose run`.
+- Mounts the whole repo at `/app` (DVC writes `.dvc` pointer files and needs `.git`), `./secrets → /secrets` (read-only) and `~/.config/gcloud` (read-only).
+- Credentials: the service-account key from `GOOGLE_APPLICATION_CREDENTIALS` if set, otherwise your `gcloud auth application-default login`. The startup message says which one it uses. The service account has Storage Admin on the bucket.
+- Unlike the tutorial, no `gcsfuse` / `--privileged`: the tutorial's images start in the bucket, ours are created locally, so DVC uploads them directly.
+- Dependencies: `dvc`, `dvc-gs`.
 
 ### `frontend`: web app
 
 - React 18 + Vite dev server on port **3000** (http://localhost:3000). Pages follow the mockups from MS1: Patient Profile, Candidate Trials, Review Queue.
-- **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. "Load synthetic patient" fills the form from `src/patients/chatgpt_patients.json`.
-- `src/patient.js` converts between the form and patient JSON in the same shape as the synthetic patients, plus `tumor_genomics` and `flags`. **Candidate Trials** shows that JSON for now; matching and Review Queue aren't connected yet.
+- **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. "Load synthetic patient" fills the form from the `patients` table in Cloud SQL, via the API's `GET /patients`. The table must have been loaded first (`docker compose run --rm patients`).
+- `src/patient.js` converts between the form and patient JSON in the same shape as the synthetic patients, plus `tumor_genomics` and `flags`. **Find Candidate Trials** sends that JSON to the API's `POST /patients/match` (about 25–90 s) and opens **Candidate Trials**, which shows:
+  - a card for each of the top 3 trials from the final check, in ranking order, with its decision (Confirmed / Needs review / Not a match), the coordinator's `clinical_reasoning` and collapsible inclusion and exclusion verdicts. The best match is outlined.
+  - a "No matching trial" message when all 3 are rejected.
+  - the rest of the top 10 (#4–#10) below, with Gemini's one-line summary, marked "Needs review (exclusions not checked)".
+  - The patient-facing `patient_explanation` isn't shown yet. Review Queue isn't connected yet.
 - No profile; waits for `api` to be healthy, so `docker compose up` starts it.
-- **Calling the API:** the browser calls `/api/...` on port 3000, and Vite's dev server forwards it to the API with `/api` stripped (`server.proxy` in `vite.config.js`; target `API_URL`, set to `http://api:8000` by compose, or `http://localhost:8000` outside Docker). Same origin for the browser, so the API needs no CORS setup. `src/api.js` has `fetchMatch(patient)` for `POST /patients/match` (full matching) and `fetchTopCriteria(patient, k)` for `POST /patients/criteria` (retrieval only). Neither is called from the UI yet; see the TODO in `findTrials()` in `App.jsx`.
-- Mounts: `./src/frontend → /app` (hot reload), `./src/patients → /patients` (read-only, for the patient dropdown).
-- Without Docker: `cd src/frontend && npm install && npm run dev`.
+- **Calling the API:** the browser calls `/api/...` on port 3000, and Vite's dev server forwards it to the API with `/api` stripped (`server.proxy` in `vite.config.js`; target `API_URL`, set to `http://api:8000` by compose, or `http://localhost:8000` outside Docker). Same origin for the browser, so the API needs no CORS setup. `src/api.js` has `fetchMatch(patient)` for `POST /patients/match` (full matching) and `fetchTopCriteria(patient, k)` for `POST /patients/criteria` (retrieval only). `findTrials()` in `App.jsx` calls `fetchMatch`; `fetchTopCriteria` isn't used by the UI.
+- Mounts: `./src/frontend → /app` (hot reload).
+- Without Docker: see [Local development environments](#frontend).
 
 ### Not yet added
 
@@ -280,7 +421,7 @@ Notes:
 
 ### Python Dockerfiles (`api`, `ingester`, `patients`)
 
-Both use the same template, so they stay consistent:
+All three use the same template, so they stay consistent:
 
 1. **Base:** `python:3.12-slim-bookworm`, pinned to a Debian release.
 2. **Env:** `DEBIAN_FRONTEND=noninteractive`, `LANG=C.UTF-8`, `PYTHONUNBUFFERED=1` (so no logs are lost).
@@ -292,38 +433,96 @@ Both use the same template, so they stay consistent:
 6. **Source:** copied last.
 7. **Entrypoint:** `docker-entrypoint.sh`.
 
+The `ingester` Dockerfile also takes a build arg, `UV_SYNC_ARGS` (empty by default). Compose builds `llm-parser` from the same Dockerfile with `UV_SYNC_ARGS="--group llm"`, which adds `torch` and `transformers` to that image only.
+
+### Other Dockerfiles
+
+- **`data-versioning`:** same Python + uv template, plus `git` (DVC needs it). Compose mounts the whole repo at `/app`, which would hide anything copied there, so the entrypoint is copied to `/home/app/docker-entrypoint.sh` instead.
+- **`frontend`:** `node:22-bookworm-slim`, running as the image's non-root `node` user (uid 1000). `package.json` + `package-lock.json` are copied first and installed with `npm ci` (exact lockfile versions), then the source. Compose bind-mounts `./src/frontend` at `/app` and adds an anonymous volume at `/app/node_modules`, so the image's installed packages aren't hidden by the mount. `CHOKIDAR_USEPOLLING=true` makes hot reload work across the Docker Desktop mount on a Mac.
+  - Compose reuses that anonymous volume when it recreates the container. After changing frontend dependencies, run `docker compose up --build -V` (`--renew-anon-volumes`) so the old `node_modules` isn't kept.
+
 ### Entrypoint scripts
 
 Every `docker-entrypoint.sh` follows the same pattern:
 
 ```bash
 set -e
-echo "Container is running!!!"
+echo "... container is running!!!"
 if [ $# -gt 0 ]; then exec "$@"; fi   # pass-through: `docker compose run <svc> bash`
-exec <default command>                 # api: uvicorn (reload if DEV=1); ingester: python main.py
+exec <default command>
 ```
+
+| Service | Default command |
+|---|---|
+| `api` | `uvicorn app:app --host 0.0.0.0 --port 8000` (adds `--reload` if `DEV=1`) |
+| `ingester` | `python main.py` (`llm-parser` and `embedder` use the same image and override it with `command:` in compose) |
+| `patients` | `python load_patients.py` |
+| `frontend` | `npm run dev` |
+| `data-versioning` | `/bin/bash`. Before that it marks `/app` as a safe git directory and prints which GCP login DVC will use |
 
 `exec` makes the process PID 1, so it receives stop signals from Docker directly.
 
 ### Compose conventions
 
 - **Names:** images are `triage-<service>`, containers are `triage-<service>`, and the network is `triage-network`.
-- **Profiles:** one-off jobs (`ingester`, `llm-parser`, `embedder`, `patients`) use `profiles: ["jobs"]`, so `up` starts only long-running services.
+- **Profiles:** one-off jobs (`ingester`, `llm-parser`, `embedder`, `patients`) use `profiles: ["jobs"]`, so `up` starts only long-running services. `data-versioning` uses `profiles: ["tools"]` and only runs with `docker compose run`.
 - **Startup order:** `depends_on` with `condition: service_healthy`, so nothing connects to the DB before the proxy is ready. `api` also depends on `ingester` with `condition: service_completed_successfully` and `required: false`. That dependency applies only when the jobs profile is active and is ignored otherwise.
-- **Healthchecks:** each long-running service has one, with `start_interval: 2s` for fast readiness during startup and `interval: 30s` after that.
+- **Healthchecks:** `cloud-postgres` and `api` have one (`frontend` doesn't), with `start_interval: 2s` for fast readiness during startup and `interval: 30s` after that.
 - **Config:** values come from `.env`. Optional ones use `${VAR:-default}`.
-- **Mounts:** `./secrets` is shared by every service that needs GCP. Source code is bind-mounted for live editing. Job output goes to `./docker-volumes/data`.
+- **Mounts:** `./secrets` is shared by every service that needs GCP. Source code is bind-mounted for live editing. `./docker-volumes/hf-cache` keeps the Qwen download for `llm-parser`.
+
+---
+
+## Local development environments
+
+Docker is all you need to run the app. A local environment is only for running tests, scripts or the frontend outside a container, and for editor autocomplete.
+
+### Python services (`api`, `ingester`, `patients`, `data-versioning`)
+
+Each service folder under `src/` is its own uv project with its own virtual environment. They don't share packages and can't import each other's code (the same is true inside Docker).
+
+```bash
+cd src/api          # or src/ingester, src/patients, src/data-versioning
+uv sync             # creates src/api/.venv: dependencies + the dev group (pytest, pgserver, ...)
+uv run pytest       # runs a command inside that .venv, no activation needed
+source .venv/bin/activate   # optional: activate it in your shell instead
+```
+
+- The local `.venv` is separate from the container's `/.venv`. Both are built from the same `uv.lock`, but the Docker images leave out the dev group (`--no-dev`). `.venv/` is git-ignored and excluded from the Docker build context.
+- Every project needs Python 3.12+. uv downloads it if it isn't installed. If uv picks a newer Python and `pgserver` fails to install ("only has wheels with … `cp312`"), use `uv sync --python 3.12`.
+- `ingester`'s Qwen packages are in an optional group: `uv sync --group llm`, or `uv run --group llm python llm_parse.py`. They're large (torch). Natively on a Mac, Qwen runs on the GPU (`mps`); in Docker it's CPU only.
+- In your editor, select `src/<service>/.venv/bin/python` as the interpreter for that folder.
+- Tests need no database setup (`pgserver` starts a throwaway Postgres). Scripts that touch the database default to `DB_HOST=cloud-postgres`, which only resolves inside the compose network. Outside Docker, point them at a Postgres you can reach, e.g. the local one from [Running the jobs against a local Postgres](#running-the-jobs-against-a-local-postgres-no-cloud-sql) with `DB_HOST=localhost DB_PASSWORD=postgres`.
+
+### Frontend
+
+Needs Node.js 22.
+
+```bash
+docker compose up -d api   # the API (and cloud-postgres) in Docker, on localhost:8000
+cd src/frontend
+npm ci                     # installs exact lockfile versions into src/frontend/node_modules
+npm run dev                # http://localhost:3000, proxies /api/... to http://localhost:8000
+```
+
+Don't run this while the compose `frontend` container is up; both use port 3000.
 
 ---
 
 ## Dependencies
 
-Dependencies are managed with **uv** (`pyproject.toml` + `uv.lock`), not `requirements.txt`. The `requirements.txt` files in `api/` and `ingester/` are leftovers that the Dockerfiles do not read.
+Dependencies are managed with **uv** (`pyproject.toml` + `uv.lock`) for the Python services and **npm** (`package.json` + `package-lock.json`) for the frontend.
 
 ```bash
-cd src/api        # or src/ingester, src/patients
+cd src/api        # or src/ingester, src/patients, src/data-versioning
 uv add <package>  # updates pyproject.toml and uv.lock
 docker compose build api
+```
+
+```bash
+cd src/frontend
+npm install <package>                    # updates package.json and package-lock.json
+docker compose up --build -V frontend    # -V: don't reuse the old node_modules volume
 ```
 
 ---
@@ -335,8 +534,11 @@ Tests run locally with uv. The `pgserver` dev dependency provides a throwaway lo
 ```bash
 cd src/api && uv run pytest
 cd src/ingester && uv run pytest
-cd src/patients && uv run pytest
+cd src/patients && uv run --python 3.12 pytest
 ```
+
+- The patients tests load `data/patients/chatgpt_patients.json`, so run `docker compose run --rm data-versioning dvc pull` first.
+- `pgserver` only ships Python 3.12 wheels. If `uv` picks a newer Python (e.g. "pgserver only has wheels with … `cp312`"), add `--python 3.12`.
 
 ---
 

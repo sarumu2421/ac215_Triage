@@ -1,17 +1,23 @@
 # load_patients.py - load the generated synthetic patients (chatgpt_patients.json)
 # into the patients table. safe to re-run: same patient_id -> row is updated, not duplicated
-# run: python load_patients.py                     -> chatgpt_patients.json
+# run: python load_patients.py                     -> data/patients/chatgpt_patients.json (DVC)
 #      python load_patients.py other_patients.json -> a different file, same format
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-DEFAULT_FILE = "chatgpt_patients.json"
+# versioned w DVC (`dvc pull` fetches it): repo-root data/patients when run locally;
+# set PATIENTS_FILE to wherever ./data is mounted in docker
+DEFAULT_FILE = os.environ.get(
+    "PATIENTS_FILE",
+    os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "patients",
+                                  "chatgpt_patients.json")),
+)
 
 # json key in the generated file -> column in the patients table
 # (keys not listed here still end up in the "record" column)
@@ -72,7 +78,7 @@ def load_patient(conn, patient, source):
         value = patient.get(key)  # missing key -> null, so a sparser file still loads
         values[column] = Jsonb(value) if column in JSON_COLUMNS and value is not None else value
     values["record"] = Jsonb(patient)
-    values["loaded_at"] = datetime.now(timezone.utc)
+    values["loaded_at"] = datetime.now(UTC)
 
     # upsert: insert, or overwrite every column if this patient_id is already there
     columns = list(values)

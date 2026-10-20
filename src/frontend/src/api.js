@@ -2,10 +2,10 @@
 // (vite.config.js), which forwards them to the api container
 
 // RAG retrieval: the top-k inclusion criteria most similar to this patient.
-// patient = toPatient(form) json (same shape as src/patients/chatgpt_patients.json).
+// patient = toPatient(form) json (same shape as data/patients/chatgpt_patients.json).
 // returns { patient_id, k, model, query_text, criteria: [{ rank, criterion_id, nct_id,
 //   brief_title, overall_status, phase, section, position, text, similarity }] }
-// placeholder: not called from the UI yet - meant for "Find Candidate Trials" in App.jsx
+// not called from the UI - fetchMatch does retrieval itself as its first step
 export async function fetchTopCriteria(patient, k = 30) {
   const res = await fetch(`/api/patients/criteria?k=${k}`, {
     method: "POST",
@@ -24,8 +24,9 @@ export async function fetchTopCriteria(patient, k = 30) {
 // returns { patient_id, model, retrieval, match: { nct_id, brief_title, decision
 //   ("confirmed" | "needs_review" | "not_confirmed" | "no_match"), clinical_reasoning,
 //   patient_explanation, exclusion_criteria, tried }, inclusion_pick, trials: [...], timings_s }
+// match.tried = the top 3 trials' full confirmation results (same fields as match), in ranking order
 // match.patient_explanation is the plain-language text meant to be shown to the patient.
-// placeholder: not called from the UI yet
+// called by "Find Candidate Trials" (findTrials() in App.jsx)
 export async function fetchMatch(patient, k = 30) {
   const res = await fetch(`/api/patients/match?k=${k}`, {
     method: "POST",

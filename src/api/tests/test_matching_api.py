@@ -3,11 +3,15 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest  # noqa: E402
-
-import matching_api  # noqa: E402
-from matching_api import (  # noqa: E402
-    Confirmation, CriterionVerdict, ExclusionVerdict, check_confirmation, semantic_scores, summarize_verdicts,
+import matching_api
+import pytest
+from matching_api import (
+    Confirmation,
+    CriterionVerdict,
+    ExclusionVerdict,
+    check_confirmation,
+    semantic_scores,
+    summarize_verdicts,
 )
 
 # no gemini calls in these tests: the logic around the model is tested w hand-made verdicts
@@ -106,6 +110,8 @@ def test_confirm_returns_best_ranked_trial_that_isnt_rejected(monkeypatch):
     result = matching_api.confirm({}, [{"nct_id": n} for n in "ABC"])
     assert result["nct_id"] == "B"  # B ranks above C, and isn't rejected
     assert [t["decision"] for t in result["tried"]] == ["not_confirmed", "needs_review", "confirmed"]
+    # every tried trial keeps its full result, not just the decision
+    assert all(t["clinical_reasoning"] == "c" for t in result["tried"])
 
 
 def test_confirm_all_rejected_is_no_match(monkeypatch):
@@ -113,4 +119,4 @@ def test_confirm_all_rejected_is_no_match(monkeypatch):
     result = matching_api.confirm({}, [{"nct_id": n} for n in "ABCD"])
     assert result["decision"] == "no_match" and result["nct_id"] is None
     assert result["patient_explanation"] == matching_api.NO_MATCH_EXPLANATION
-    assert [r["nct_id"] for r in result["rejected"]] == ["A", "B", "C"]  # only MAX_CONFIRM_TRIES tried
+    assert [r["nct_id"] for r in result["tried"]] == ["A", "B", "C"]  # only MAX_CONFIRM_TRIES tried

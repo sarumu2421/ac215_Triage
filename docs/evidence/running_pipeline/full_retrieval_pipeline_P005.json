@@ -1,0 +1,1828 @@
+{
+  "patient_id": "P005",
+  "model": "gemini-3.8-flash",
+  "retrieval": {
+    "k": 30,
+    "embedding_model": "gemini-embedding-2",
+    "query_text": "72-year-old woman with ECOG 2, HR-positive/HER2-low metastatic invasive lobular carcinoma after CDK4/6 inhibitor and multiple endocrine therapies, currently on T-DXd. age: 72. sex: female. menopausal status: postmenopausal. histology: invasive lobular carcinoma. stage: IV. TNM: cT2N2M1. ER: positive (100%). PR: positive (20%). HER2: low. Ki-67 %: 14. germline BRCA1/2: not tested. metastatic sites: bone, peritoneum, ovary. brain/CNS metastases: none. ECOG performance status: 2. LVEF %: 61. treatment history: letrozole plus palbociclib (metastatic, line 1, progression); fulvestrant plus alpelisib (metastatic, line 2, toxicity); elacestrant (metastatic, line 3, progression); trastuzumab deruxtecan (metastatic, line 4, ongoing). surgeries: diagnostic laparoscopy with peritoneal biopsy. radiation: right acetabulum. recent labs: ALT_U_per_L 37, AST_U_per_L 49, ANC_x10_9_per_L 1.9, hemoglobin_g_per_dL 9.6, creatinine_mg_per_dL 1.13, platelets_x10_9_per_L 154, total_bilirubin_mg_per_dL 1.0, creatinine_clearance_mL_per_min 46. comorbidities: type 2 diabetes mellitus; chronic kidney disease stage 3a; PIK3CA-mutated tumor. current medications: trastuzumab deruxtecan; metformin; insulin glargine; spironolactone; furosemide as needed. pregnancy/contraception: not applicable; postmenopausal",
+    "criteria": [
+      {
+        "rank": 1,
+        "criterion_id": "NCT05232006-inclusion-4",
+        "nct_id": "NCT05232006",
+        "brief_title": "PARP-inhibitor on Advanced Metastatic Breast Cancer in Germline PALB2 Mutations Carriers",
+        "overall_status": "NOT_YET_RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 4,
+        "text": "Or patients with Hormonal receptor positive (HR+)/ Human epidermal growth factor receptor 2 negative (HER2-) breast cancer, with treatment failure after a second line of therapy; Estrogen Receptor/ProgesteroneReceptor breast cancer positive patients must have received and progressed on currently recommended therapies in this indication (endocrine therapy, CDK4/6 inhibitors (adjuvant or metastatic)), or have a disease form that the treating physician believes to be inappropriate for recommended therapies in this indication.",
+        "similarity": 0.7802
+      },
+      {
+        "rank": 2,
+        "criterion_id": "NCT04305834-inclusion-7",
+        "nct_id": "NCT04305834",
+        "brief_title": "Abemaciclib and Endocrine Therapy in Older Patients With Breast Cancer.",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 7,
+        "text": "Progressed on prior endocrine therapy or palbociclib or ribociclib or chemotherapy",
+        "similarity": 0.7802
+      },
+      {
+        "rank": 3,
+        "criterion_id": "NCT04529044-inclusion-6",
+        "nct_id": "NCT04529044",
+        "brief_title": "177Lu-DOTATATE for the Treatment of Stage IV or Recurrent Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 6,
+        "text": "Participants must have experienced disease progression after at least two lines of standard treatment modalities and/or one prior line of cytotoxic chemotherapy (not just endocrine therapy). Specifically, patients must have received or declined the following therapies: a) Hormone receptor positive (HR+)/HER2: endocrine therapy and CDK4/6 inhibitor (i); b) HER2+: trastuzumab, pertuzumab, T-DM1 and tucatinib; c) Triple negative breast cancer (TNBC): chemotherapy, immunotherapy (in PD-L1+ tumors). Patients can be consented if they are foregoing treatments known to confer survival advantage",
+        "similarity": 0.7775
+      },
+      {
+        "rank": 4,
+        "criterion_id": "NCT04606446-inclusion-7",
+        "nct_id": "NCT04606446",
+        "brief_title": "Study of PF-07248144 in Advanced or Metastatic Solid Tumors",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 7,
+        "text": "Part 2E (ER+HER2- breast cancer 2-4L, combination with vepdegestrant): Histological or cytological diagnosis of advanced or metastatic ER+HER2- breast cancer. Participants must have progressive disease after at least 1 prior line of a CDK4/6 inhibitor and at least 1 prior line of endocrine therapy; Participants must have not received more than 3 lines of systemic therapies including up to 1 line of cytotoxic chemotherapy for visceral disease in advanced or metastatic setting; Participants may have received fulvestrant",
+        "similarity": 0.7764
+      },
+      {
+        "rank": 5,
+        "criterion_id": "NCT04997993-inclusion-3",
+        "nct_id": "NCT04997993",
+        "brief_title": "Leflunomide in Patients With PTEN-Altered Advanced Solid Malignancies and HER2 Negative Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE1"
+        ],
+        "section": "inclusion",
+        "position": 3,
+        "text": "C) Advanced or metastatic HER2 negative breast cancer. Patients must have received \u2264 3 prior cytotoxic chemotherapies for metastatic disease (immunotherapy does not count as a line of therapy), and up to 2 prior antibody drug conjugate regimens (eg, sacituzumab govitecan, trastuzumab deruxtecan). Patients with ER-positive breast cancer (ER>10%) are eligible if they have had progressive disease after at least 1 prior CKD4/6 inhibitor. Patients must have received alpelisib or capivasertib if eligible for either therapy or must be intolerant to or have refused such therapy. \u00b0Patients with known PTEN altered breast cancer may participate regardless of lines of prior therapy if they meet criteria A or B.",
+        "similarity": 0.7755
+      },
+      {
+        "rank": 6,
+        "criterion_id": "NCT04802759-inclusion-4",
+        "nct_id": "NCT04802759",
+        "brief_title": "A Study Evaluating the Efficacy and Safety of Multiple Treatment Combinations in Participants With Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE1",
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 4,
+        "text": "Disease progression during or after first- or second-line hormonal therapy for locally advanced or metastatic disease (note: at least one line of therapy must have contained a CDK4/6i administered for a minimum of 8 weeks prior to disease progression.)",
+        "similarity": 0.7736
+      },
+      {
+        "rank": 7,
+        "criterion_id": "NCT07825753-inclusion-5",
+        "nct_id": "NCT07825753",
+        "brief_title": "Protein-Matched ADC or PDC Umbrella Trial in Advanced Pancreatic and Breast Cancer",
+        "overall_status": "NOT_YET_RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 5,
+        "text": "Documented failure of standard-of-care therapy in the recurrent/metastatic setting, with receipt of at least 2 prior lines of chemotherapy. If disease recurrence occurs within 6 months after completion of (neo)adjuvant chemotherapy, the adjuvant chemotherapy regimen shall be counted as 1 line of prior chemotherapy. Additionally: For patients with hormone receptor-positive (estrogen receptor [ER]-positive and/or progesterone receptor [PR]-positive) and HER2-negative tumors: progression after at least 1 line of endocrine therapy, with the investigator's determination that the patient is unlikely to benefit from further endocrine therapy. Primary endocrine resistance in the adjuvant setting shall be counted as 1 line (disease recurrence within 24 months after completion of adjuvant endocrine therapy is considered 1 line). Prior treatment with CDK4/6 inhibitors is permitted. For patients with HER2-positive advanced breast cancer: receipt of at least 2 prior lines of anti-HER2 therapy.",
+        "similarity": 0.7732
+      },
+      {
+        "rank": 8,
+        "criterion_id": "NCT04606446-inclusion-4",
+        "nct_id": "NCT04606446",
+        "brief_title": "Study of PF-07248144 in Advanced or Metastatic Solid Tumors",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 4,
+        "text": "Part 2B (ER+HER2- breast cancer 2-4L, combination with fulvestrant) Histological or cytological diagnosis of advanced or metastatic ER+HER2- breast cancer. Participants must have progressive disease after at least 1 prior line of a CDK4/6 inhibitor and at least 1 prior line of endocrine therapy.. Participants must not have received more than 3 prior lines of systemic therapies including up to 1 line of cytotoxic chemotherapy for visceral disease in advanced or metastatic setting; Participants may have but are not required to have prior treatment with fulvestrant.",
+        "similarity": 0.77
+      },
+      {
+        "rank": 9,
+        "criterion_id": "NCT04606446-inclusion-3",
+        "nct_id": "NCT04606446",
+        "brief_title": "Study of PF-07248144 in Advanced or Metastatic Solid Tumors",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 3,
+        "text": "Part 2A (ER+HER2- breast cancer 2L+, monotherapy) Histological or cytological diagnosis of locally advanced or metastatic ER+HER2- breast cancer. Participants must have progressed after at least 1 prior line of CDK4/6 inhibitor and 1 line of endocrine therapy.",
+        "similarity": 0.7699
+      },
+      {
+        "rank": 10,
+        "criterion_id": "NCT04606446-inclusion-5",
+        "nct_id": "NCT04606446",
+        "brief_title": "Study of PF-07248144 in Advanced or Metastatic Solid Tumors",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 5,
+        "text": "Part 2D (ER+HER2- breast cancer 2-4L, combination with PF-07220060 (CDK4i) and fulvestrant): Histological or cytological diagnosis of advanced or metastatic ER+HER2- breast cancer. Participants must have progressive disease after at least 1 prior line of a CDK4/6 inhibitor and at least 1 prior line of endocrine therapy.",
+        "similarity": 0.766
+      },
+      {
+        "rank": 11,
+        "criterion_id": "NCT04606446-inclusion-2",
+        "nct_id": "NCT04606446",
+        "brief_title": "Study of PF-07248144 in Advanced or Metastatic Solid Tumors",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 2,
+        "text": "Part 1B, Part 1C, Part 1D and Part 1E (Combination Dose Escalation) Histological or cytological diagnosis of locally advanced or metastatic ER+HER2- breast cancer. Participants must have progressed after at least 1 prior line of treatment with an endocrine therapy and CDK4/6 inhibitor in the advanced or metastatic setting.",
+        "similarity": 0.7656
+      },
+      {
+        "rank": 12,
+        "criterion_id": "NCT05216432-inclusion-10",
+        "nct_id": "NCT05216432",
+        "brief_title": "First-in-Human Study of Mutant-selective PI3K\u03b1 Inhibitor, RLY-2608, as a Single Agent in Patients With Advanced Solid Tumors and in Combination With Endocrine Therapy +/- a CDK4/6 or CDK4 Inhibitor in Patients With Advanced Solid Tumors or Advanced Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE1"
+        ],
+        "section": "inclusion",
+        "position": 10,
+        "text": "Had previous treatment for breast cancer with: [Does not apply to triplet combination arms, Part 2 Dose Expansion, Group 2]: \u22641 line of chemotherapy in the metastatic setting \u22651 CDK4/6 inhibitor in either the adjuvant and/or metastatic setting \u22651 antiestrogen therapy in either adjuvant and/or metastatic setting, including, but not limited to, selective estrogen-receptor degraders (eg, fulvestrant), selective estrogen receptor modulators (eg, tamoxifen), and aromatase inhibitors (AI) (letrozole, anastrozole, exemestane), and \u22651 PARP inhibitor, if appropriate, if documented germline BRCA1/2 mutation Note: Systemic local, loco-regional, or adjuvant treatment with chemotherapy and PARP inhibitors is not to be included in enumeration or previous treatment [For double combination arm; Part 2 Dose Expansion, Group 2]: Received prior treatment with a PI3K\u03b1, AKT, or mTOR inhibitor and discontinued the inhibitor due to intolerance and not disease progression, where intolerance is defined as treatment discontinuation due to treatment related AE (eg. hyperglycemia, rash, diarrhea, stomatitis) other than severe hypersensitivity reaction and/or life-threatening reactions, such as anaphylaxis and Stevens-Johnson syndrome. [For triple combination arms; Part 1 dose escalation]: Participants who had previous treatment for breast cancer with PI3K\u03b1, AKT, mTOR inhibitors and discontiuned due to participant/physician decision, intolerance, or disease progression will be considered. [For triple combination arms, Part 2 Dose Expansion, Group 2]: Participants must be intolerant to or have declined standard therapy for locally advanced or metastatic HR+/HER2- PIK3CA-mutated breast cancer. Prior endocrine therapy and CDK4/6inhibitors are allowed as follows:",
+        "similarity": 0.7652
+      },
+      {
+        "rank": 13,
+        "criterion_id": "NCT05115474-inclusion-1",
+        "nct_id": "NCT05115474",
+        "brief_title": "Study of Screening Brain MRIs in Stage IV Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 1,
+        "text": "Radiographic evidence of stage IV extracranial diease having progressed past first line therapy in HR+/HER2- patients",
+        "similarity": 0.7635
+      },
+      {
+        "rank": 14,
+        "criterion_id": "NCT04683679-inclusion-5",
+        "nct_id": "NCT04683679",
+        "brief_title": "A Study of Radiation Therapy With Pembrolizumab and Olaparib or Other Radiosensitizers in Women Who Have Triple-Negative or Hormone-Receptor Positive/Her2 Negative Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 5,
+        "text": "Metastatic or recurrent ER+ breast cancer",
+        "similarity": 0.7628
+      },
+      {
+        "rank": 15,
+        "criterion_id": "NCT04020575-inclusion-1",
+        "nct_id": "NCT04020575",
+        "brief_title": "Autologous huMNC2-CAR44 or huMNC2-CAR22 T Cells for Breast Cancer Targeting Cleaved Form of MUC1 (MUC1*)",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE1"
+        ],
+        "section": "inclusion",
+        "position": 1,
+        "text": "Patients must have received standard metastatic systemic therapy per NCCN guidelines or institutional practice which are known to confer benefit. No maximum on number of prior systemic treatment regimens. Patients with hormone receptor positive disease must have received at least 3 prior endocrine therapies and at least 2 prior lines of chemotherapy in the metastatic setting. Patients with HER2 positive breast cancer must have received at least 3 prior HER2- directed therapies (trastuzumab, pertuzumab, TDM-1 or others) in the metastatic setting. Patients with triple negative disease must have received at least 2 prior lines of chemotherapy in the metastatic setting.",
+        "similarity": 0.7627
+      },
+      {
+        "rank": 16,
+        "criterion_id": "NCT05187832-inclusion-2",
+        "nct_id": "NCT05187832",
+        "brief_title": "A Study of AND019 in Women With ER Positive HER2 Negative Advanced or Metastatic Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE1"
+        ],
+        "section": "inclusion",
+        "position": 2,
+        "text": "Prior therapy: No more than 1 line of chemotherapy for advanced breast cancer Recurrence or progression on at least one line of endocrine therapy in the advanced or metastatic disease setting and derived a clinical benefit from the endocrine therapy: Recurred or progressed while being treated with adjuvant endocrine therapy for a duration of at least 24 months, or progressed under endocrine therapy for more than 6 months in the advanced or metastatic setting",
+        "similarity": 0.7616
+      },
+      {
+        "rank": 17,
+        "criterion_id": "NCT04660435-inclusion-3",
+        "nct_id": "NCT04660435",
+        "brief_title": "To Identify Primary Resistance to CDK4/6 Inhibitors in Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": null,
+        "section": "inclusion",
+        "position": 3,
+        "text": "The patient is candidate to receive first-line therapy with an aromatase inhibitor (AI) and a CDK4/6 inhibitor per local clinical practice",
+        "similarity": 0.7601
+      },
+      {
+        "rank": 18,
+        "criterion_id": "NCT05181033-inclusion-3",
+        "nct_id": "NCT05181033",
+        "brief_title": "Lenvatinib+Letrozole Versus Fulvestrant in Metastatic ER+/HER2- Breast Cancer, Post Progression on Al + CDK4/6 Inhibitor",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 3,
+        "text": "Progressed on first-line palliative endocrine therapy plus CDK4/6 inhibitor as immediate prior line of endocrine therapy. Prior palliative letrozole is allowed.",
+        "similarity": 0.76
+      },
+      {
+        "rank": 19,
+        "criterion_id": "NCT03418961-inclusion-8",
+        "nct_id": "NCT03418961",
+        "brief_title": "S1501 Dual Observational and Randomized Cohort Study of Patients With Metastatic HER-2+ Breast Cancer at Risk of Cardiac Toxicity",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE3"
+        ],
+        "section": "inclusion",
+        "position": 8,
+        "text": "Fam-trastuzumab deruxtecan (Enhertu) NOTE: Patients on lapatinib without trastuzumab are not eligible. Planned treatment with concurrent HER-2 targeted therapy and anthracyclines is not permitted. Patients must be at increased risk for cardiotoxicity defined by at least one of the following: Previous anthracycline exposure OR 1 or more of the following risk factors for heart disease: LVEF 50-54% by local ECHO read* Age \u2265 65 BMI \u2265 30 kg/m2 Current or prior anti-hypertensive therapy Diagnosis of coronary artery disease (CAD) Diagnosis of diabetes mellitus Diagnosis of atrial fibrillation/flutter Note: ECHO can be performed at any time prior to registration with the most recent being sent. Patients must not have taken within 21 days prior to Step 1 Registration, be currently taking at the time of Step 1 Registration or planning to take once registered to Step 1 a beta blocker, ARB, or ACE inhibitor, in order to be randomized (Arms 1 and 2). Patients enrolling in the observational cohort (Arm 3) must be currently taking a beta blocker, ARB, or ACE inhibitor at the time of Step 1 Registration.",
+        "similarity": 0.7597
+      },
+      {
+        "rank": 20,
+        "criterion_id": "NCT05128734-inclusion-3",
+        "nct_id": "NCT05128734",
+        "brief_title": "Temozolomide Monotherapy or in Combination With Olaparib in Patients With Triple Negative Breast Cancer (TNBC)",
+        "overall_status": "NOT_YET_RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 3,
+        "text": "Prior exposure to anthracyclines and taxanes in adjuvant/neoadjuvant and/or metastatic setting.",
+        "similarity": 0.7585
+      },
+      {
+        "rank": 21,
+        "criterion_id": "NCT02772367-inclusion-5",
+        "nct_id": "NCT02772367",
+        "brief_title": "Generation of Heart Muscle Cells From Blood or Skin Cells of Breast Cancer Patients",
+        "overall_status": "RECRUITING",
+        "phase": null,
+        "section": "inclusion",
+        "position": 5,
+        "text": "Prior/current treatment with anthracycline based chemotherapy followed by anti-HER2 directed therapy or anti-HER2 directed therapy alone",
+        "similarity": 0.7578
+      },
+      {
+        "rank": 22,
+        "criterion_id": "NCT04965766-inclusion-2",
+        "nct_id": "NCT04965766",
+        "brief_title": "Patritumab Deruxtecan (U3-1402) in Unresectable Locally Advanced or Metastatic Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 2,
+        "text": "Participants may have received anthracyclines and taxanes as (neo) adjuvant treatment and must have received one line of chemotherapy for Advanced breast cancer (ABC), but not more than one line. Participants must have a clinically or radiologically documented evidence of tumor progression on or after cyclin dependent kinase 4/6 (CDK 4/ 6) inhibitor combined with endocrine therapy. Previous treatments with PI3K inhibitors, mTOR inhibitors, AKT-inhibitors and poly ADP ribose polymerase (PARP)-inhibitors are allowed",
+        "similarity": 0.7575
+      },
+      {
+        "rank": 23,
+        "criterion_id": "NCT05318469-inclusion-4",
+        "nct_id": "NCT05318469",
+        "brief_title": "Ivermectin in Combination With Balstilimab or Pembrolizumab in Patients With Metastatic Triple Negative Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE1",
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 4,
+        "text": "Patients must have progressed on 1-2 prior lines of systemic therapy (chemotherapy and/or drug-antibody conjugate) in the metastatic setting",
+        "similarity": 0.7565
+      },
+      {
+        "rank": 24,
+        "criterion_id": "NCT05187832-inclusion-1",
+        "nct_id": "NCT05187832",
+        "brief_title": "A Study of AND019 in Women With ER Positive HER2 Negative Advanced or Metastatic Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE1"
+        ],
+        "section": "inclusion",
+        "position": 1,
+        "text": "Histological or cytological confirmation of advanced or metastatic ER+/HER2- breast cancer women who failed standard therapy or for which no standard therapy exists.",
+        "similarity": 0.7564
+      },
+      {
+        "rank": 25,
+        "criterion_id": "NCT04986579-inclusion-3",
+        "nct_id": "NCT04986579",
+        "brief_title": "Scalp Cooling in MBC",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 3,
+        "text": "One of the following full dose chemotherapy regimens must be planned for at least 4 cycles: Sacituzumab govitecan (IMMU-132) 10 mg/kg administered intravenously on days 1 and 8 of each 21-day cycle Trastuzumab deruxtecan 5.4 mg/kg administered intravenously once every 3 weeks Eribulin 1.4 mg/m2 administered intravenously on days 1 and 8 of each 21-day cycle",
+        "similarity": 0.7561
+      },
+      {
+        "rank": 26,
+        "criterion_id": "NCT04521764-inclusion-5",
+        "nct_id": "NCT04521764",
+        "brief_title": "A Vaccine (MV-s-NAP) for the Treatment of Patients With Invasive Metastatic Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE1"
+        ],
+        "section": "inclusion",
+        "position": 5,
+        "text": "Prior therapies: Patients with ER/PR positive, HER2 negative breast cancer must have progressed through at least one prior cytotoxic regimen for advanced disease and no longer be candidates for standard endocrine therapy or combination of endocrine therapy with other agents such as CDK4/6 inhibitors Patients with HER2 positive breast cancer irrespective of ER/PR status must have received or no longer be candidates for HER2 directed therapy with trastuzumab or pertuzumab Patients with ER/PR/HER2 negative breast cancer must have progressed through at least one prior cytotoxic regimen for advanced disease",
+        "similarity": 0.7552
+      },
+      {
+        "rank": 27,
+        "criterion_id": "NCT03418961-inclusion-6",
+        "nct_id": "NCT03418961",
+        "brief_title": "S1501 Dual Observational and Randomized Cohort Study of Patients With Metastatic HER-2+ Breast Cancer at Risk of Cardiac Toxicity",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE3"
+        ],
+        "section": "inclusion",
+        "position": 6,
+        "text": "Trastuzumab + other HER-2 targeted agent with or without chemotherapy (such as pertuzumab, lapatinib, and tucatinib)",
+        "similarity": 0.7534
+      },
+      {
+        "rank": 28,
+        "criterion_id": "NCT06832202-inclusion-1",
+        "nct_id": "NCT06832202",
+        "brief_title": "A Phase II Study of HLX22 in Combination With Trastuzumab Deruxtecan in HER2-low, Hormone Receptor Positive Locally Advanced or Metastatic Breast Cancer Patients",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 1,
+        "text": "With histologically confirmed diagnosis of HER2-low, Hormone Receptor Positive Locally Advanced or Metastatic Breast Cancer.",
+        "similarity": 0.7528
+      },
+      {
+        "rank": 29,
+        "criterion_id": "NCT04802759-inclusion-8",
+        "nct_id": "NCT04802759",
+        "brief_title": "A Study Evaluating the Efficacy and Safety of Multiple Treatment Combinations in Participants With Breast Cancer",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "PHASE1",
+          "PHASE2"
+        ],
+        "section": "inclusion",
+        "position": 8,
+        "text": "Prior fulvestrant therapy is allowed",
+        "similarity": 0.7519
+      },
+      {
+        "rank": 30,
+        "criterion_id": "NCT05291507-inclusion-2",
+        "nct_id": "NCT05291507",
+        "brief_title": "Feasibility Evaluation of the Muse Magnetic Resonance Guided Focused Ultrasound System",
+        "overall_status": "RECRUITING",
+        "phase": [
+          "EARLY_PHASE1"
+        ],
+        "section": "inclusion",
+        "position": 2,
+        "text": "ECOG < 2.",
+        "similarity": 0.7518
+      }
+    ]
+  },
+  "match": {
+    "nct_id": "NCT04986579",
+    "brief_title": "Scalp Cooling in MBC",
+    "decision": "needs_review",
+    "decision_overridden": false,
+    "clinical_reasoning": "The patient is a 72-year-old female with metastatic invasive lobular carcinoma currently receiving trastuzumab deruxtecan with an ECOG performance status of 2, fitting the basic population. However, eligibility cannot be confirmed because key criteria remain unknown. Crucially, the protocol requires initiation of scalp cooling with the first dose of chemotherapy, but the patient has already been on trastuzumab deruxtecan since May 2025. Furthermore, baseline hair status and alopecia grade (exclusion 7), as well as any physician-diagnosed migraine or chronic headache history (exclusion 10), must be evaluated and verified prior to enrollment.",
+    "patient_explanation": "This clinical trial is studying scalp cooling to help prevent or reduce hair loss in people receiving certain therapies for metastatic breast cancer. Because you are currently receiving trastuzumab deruxtecan and have metastatic breast cancer, this study may potentially be relevant. However, we need more details to see if it is a match for your current care plan. For instance, the trial requires that scalp cooling start right with the first treatment cycle, and we also need to check your baseline hair status and history of chronic headaches or migraines. Your clinical care team will review all of these factors and make the final decision regarding whether this study is safe and appropriate for you.",
+    "exclusion_criteria": [
+      {
+        "criterion_id": "NCT04986579-exclusion-5",
+        "position": 5,
+        "text": "Known hematological malignancies (i.e. leukemia or lymphoma)",
+        "verdict": "does_not_apply",
+        "reason": "The patient has metastatic invasive lobular carcinoma of the breast; there is no diagnosis or history of hematological malignancies such as leukemia or lymphoma."
+      },
+      {
+        "criterion_id": "NCT04986579-exclusion-6",
+        "position": 6,
+        "text": "Known scalp metastases.",
+        "verdict": "does_not_apply",
+        "reason": "Known metastatic sites include bone, peritoneum, and ovary. There are no reported scalp metastases."
+      },
+      {
+        "criterion_id": "NCT04986579-exclusion-7",
+        "position": 7,
+        "text": "Baseline alopecia (defined CTCAE 5.0 grade > 0, see Appendix B)",
+        "verdict": "unknown",
+        "reason": "The patient record does not document whether baseline alopecia (CTCAE 5.0 grade > 0) is present."
+      },
+      {
+        "criterion_id": "NCT04986579-exclusion-8",
+        "position": 8,
+        "text": "Subjects with cold agglutinin disease or cold urticaria.",
+        "verdict": "does_not_apply",
+        "reason": "The patient's listed comorbidities do not include cold agglutinin disease or cold urticaria."
+      },
+      {
+        "criterion_id": "NCT04986579-exclusion-9",
+        "position": 9,
+        "text": "Subjects who are scheduled for bone marrow ablation chemotherapy.",
+        "verdict": "does_not_apply",
+        "reason": "The patient is not scheduled for bone marrow ablation chemotherapy; she is on palliative systemic therapy with trastuzumab deruxtecan."
+      },
+      {
+        "criterion_id": "NCT04986579-exclusion-10",
+        "position": 10,
+        "text": "Personal history of migraines, cluster or tension headaches as defined as actual medical diagnosis by a physician and/ or prescribed medications. If personal history of migraines was related to a past medical problem that is now resolved, the subject may go on study at the discretion of the Principal Investigator.",
+        "verdict": "unknown",
+        "reason": "The medical history and medication list do not document whether the patient has a diagnosed history of migraines, cluster, or tension headaches."
+      },
+      {
+        "criterion_id": "NCT04986579-exclusion-11",
+        "position": 11,
+        "text": "Subjects who have lichen planus or lupus.",
+        "verdict": "does_not_apply",
+        "reason": "The patient record shows no diagnosis of lichen planus or lupus."
+      },
+      {
+        "criterion_id": "NCT04986579-exclusion-12",
+        "position": 12,
+        "text": "Participants who are receiving any additional anti-cancer agents",
+        "verdict": "does_not_apply",
+        "reason": "The patient's current medications include trastuzumab deruxtecan as monotherapy anti-cancer treatment without additional anti-cancer agents."
+      }
+    ],
+    "tried": [
+      {
+        "nct_id": "NCT04986579",
+        "brief_title": "Scalp Cooling in MBC",
+        "decision": "needs_review",
+        "decision_overridden": false,
+        "clinical_reasoning": "The patient is a 72-year-old female with metastatic invasive lobular carcinoma currently receiving trastuzumab deruxtecan with an ECOG performance status of 2, fitting the basic population. However, eligibility cannot be confirmed because key criteria remain unknown. Crucially, the protocol requires initiation of scalp cooling with the first dose of chemotherapy, but the patient has already been on trastuzumab deruxtecan since May 2025. Furthermore, baseline hair status and alopecia grade (exclusion 7), as well as any physician-diagnosed migraine or chronic headache history (exclusion 10), must be evaluated and verified prior to enrollment.",
+        "patient_explanation": "This clinical trial is studying scalp cooling to help prevent or reduce hair loss in people receiving certain therapies for metastatic breast cancer. Because you are currently receiving trastuzumab deruxtecan and have metastatic breast cancer, this study may potentially be relevant. However, we need more details to see if it is a match for your current care plan. For instance, the trial requires that scalp cooling start right with the first treatment cycle, and we also need to check your baseline hair status and history of chronic headaches or migraines. Your clinical care team will review all of these factors and make the final decision regarding whether this study is safe and appropriate for you.",
+        "exclusion_criteria": [
+          {
+            "criterion_id": "NCT04986579-exclusion-5",
+            "position": 5,
+            "text": "Known hematological malignancies (i.e. leukemia or lymphoma)",
+            "verdict": "does_not_apply",
+            "reason": "The patient has metastatic invasive lobular carcinoma of the breast; there is no diagnosis or history of hematological malignancies such as leukemia or lymphoma."
+          },
+          {
+            "criterion_id": "NCT04986579-exclusion-6",
+            "position": 6,
+            "text": "Known scalp metastases.",
+            "verdict": "does_not_apply",
+            "reason": "Known metastatic sites include bone, peritoneum, and ovary. There are no reported scalp metastases."
+          },
+          {
+            "criterion_id": "NCT04986579-exclusion-7",
+            "position": 7,
+            "text": "Baseline alopecia (defined CTCAE 5.0 grade > 0, see Appendix B)",
+            "verdict": "unknown",
+            "reason": "The patient record does not document whether baseline alopecia (CTCAE 5.0 grade > 0) is present."
+          },
+          {
+            "criterion_id": "NCT04986579-exclusion-8",
+            "position": 8,
+            "text": "Subjects with cold agglutinin disease or cold urticaria.",
+            "verdict": "does_not_apply",
+            "reason": "The patient's listed comorbidities do not include cold agglutinin disease or cold urticaria."
+          },
+          {
+            "criterion_id": "NCT04986579-exclusion-9",
+            "position": 9,
+            "text": "Subjects who are scheduled for bone marrow ablation chemotherapy.",
+            "verdict": "does_not_apply",
+            "reason": "The patient is not scheduled for bone marrow ablation chemotherapy; she is on palliative systemic therapy with trastuzumab deruxtecan."
+          },
+          {
+            "criterion_id": "NCT04986579-exclusion-10",
+            "position": 10,
+            "text": "Personal history of migraines, cluster or tension headaches as defined as actual medical diagnosis by a physician and/ or prescribed medications. If personal history of migraines was related to a past medical problem that is now resolved, the subject may go on study at the discretion of the Principal Investigator.",
+            "verdict": "unknown",
+            "reason": "The medical history and medication list do not document whether the patient has a diagnosed history of migraines, cluster, or tension headaches."
+          },
+          {
+            "criterion_id": "NCT04986579-exclusion-11",
+            "position": 11,
+            "text": "Subjects who have lichen planus or lupus.",
+            "verdict": "does_not_apply",
+            "reason": "The patient record shows no diagnosis of lichen planus or lupus."
+          },
+          {
+            "criterion_id": "NCT04986579-exclusion-12",
+            "position": 12,
+            "text": "Participants who are receiving any additional anti-cancer agents",
+            "verdict": "does_not_apply",
+            "reason": "The patient's current medications include trastuzumab deruxtecan as monotherapy anti-cancer treatment without additional anti-cancer agents."
+          }
+        ]
+      },
+      {
+        "nct_id": "NCT05187832",
+        "brief_title": "A Study of AND019 in Women With ER Positive HER2 Negative Advanced or Metastatic Breast Cancer",
+        "decision": "not_confirmed",
+        "decision_overridden": false,
+        "clinical_reasoning": "The patient is not eligible for this trial. She meets several key exclusion and inclusion failure points, most notably prior therapy with selective estrogen receptor downregulators (fulvestrant and elacestrant), which directly violates exclusion criterion 7. Additionally, her baseline ECOG performance status is 2, failing the inclusion requirement of ECOG 0-1. Furthermore, she is currently receiving active therapy with trastuzumab deruxtecan and has malignant ascites that would need careful assessment regarding third spacing.",
+        "patient_explanation": "This clinical trial is testing an investigational drug called AND019 for patients with hormone receptor-positive, HER2-negative advanced breast cancer. While your cancer type initially seemed like it might be relevant, this study is unfortunately not a good match for you. The study rules specifically do not allow people who have previously taken certain hormone-blocking medicines called SERDs (such as fulvestrant or elacestrant), both of which are part of your treatment history. In addition, the study requires participants to have a higher daily activity and energy level than what is currently noted in your record. We encourage you to discuss these findings with your doctor, who can help guide you toward other clinical trials or treatment options that are better suited for your situation.",
+        "exclusion_criteria": [
+          {
+            "criterion_id": "NCT05187832-exclusion-7",
+            "position": 7,
+            "text": "Previous treatment with any SERDs.",
+            "verdict": "applies",
+            "reason": "The patient received prior treatment with the selective estrogen receptor downregulators (SERDs) fulvestrant and elacestrant."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-8",
+            "position": 8,
+            "text": "Patient any central nervous system metastasis.",
+            "verdict": "does_not_apply",
+            "reason": "The record confirms that central nervous system metastases are not present."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-9",
+            "position": 9,
+            "text": "Prior antitumor therapies: Received chemotherapies within 3 weeks before the first dose. Received systemic radiotherapy within 3 weeks before the first dose, or local radiotherapy within 7 days before the first dose Received other anti-tumor therapy such as endocrine therapy, immunotherapy, and target therapy within 3 weeks or 5 half-lives of the drug before the first dose of the study drug For bone metastasis, bisphosphonates and local remission therapy are allowed (7 days washout for local radiation therapy).",
+            "verdict": "unknown",
+            "reason": "The patient is currently receiving ongoing trastuzumab deruxtecan and would require an appropriate washout period before enrollment."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-10",
+            "position": 10,
+            "text": "Patient who has participated in any other clinical trials for drugs or treatments within 5 half-lives for a prior investigational drug or 2 weeks from use of an investigational device prior to the first dose of study drug.",
+            "verdict": "does_not_apply",
+            "reason": "There is no history of participation in an investigational drug or device trial."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-11",
+            "position": 11,
+            "text": "Patient who had major surgery or significant trauma within 4 weeks prior to the first dose of study drug (excluding needle biopsy), or has scheduled surgery during the study period.",
+            "verdict": "does_not_apply",
+            "reason": "The patient had no major surgery or significant trauma within the past 4 weeks, with the last procedure in 2019."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-12",
+            "position": 12,
+            "text": "Patient with serous unhealable wounds/ulcers/fractures within 4 weeks prior to the first dose of study drug.",
+            "verdict": "does_not_apply",
+            "reason": "No unhealable wounds, ulcers, or fractures are documented in the record."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-13",
+            "position": 13,
+            "text": "Patient with adverse reactions to previous anti-tumor treatments who have not yet recovered to grade \u22641 according to CTCAE v5.0. (except for toxicities without safety risks as judged by Investigator, such as alopecia, grade 2 peripheral neuropathy etc.)",
+            "verdict": "unknown",
+            "reason": "Active toxicity grading from current trastuzumab deruxtecan therapy is not documented."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-14",
+            "position": 14,
+            "text": "Patient who has used strong inhibitors or strong inducers of CYP3A, or grapefruit or grapefruit juice within 4 weeks prior to the first dose of study drug.",
+            "verdict": "does_not_apply",
+            "reason": "Current medications do not include strong CYP3A inhibitors or inducers."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-15",
+            "position": 15,
+            "text": "Patient unable to be administered oral medications or any condition that seriously affect digestion in the gastrointestinal tract at the judgement of the Investigator.",
+            "verdict": "does_not_apply",
+            "reason": "There is no evidence of an inability to take oral medications or gastrointestinal malabsorption."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-16",
+            "position": 16,
+            "text": "Patient with active infection within 1 week prior to the first dose of study drug, and currently need systemic anti-infective treatment.",
+            "verdict": "does_not_apply",
+            "reason": "No active infections requiring systemic anti-infective therapy are reported."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-17",
+            "position": 17,
+            "text": "Patient has a known history of the following: HIV infection without effective antiretroviral therapy (ART) or acceptable immune function, or syphilis infection, or HBsAg positive HBV or needs prophylaxis therapy or suppressive antiviral therapy before dosing, or has an HCV infection that hasn't completed curative antiviral treatment or with unacceptable viral load.",
+            "verdict": "unknown",
+            "reason": "Infectious disease history (HIV, HBV, HCV, syphilis) is not reported."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-18",
+            "position": 18,
+            "text": "Patient has active cardiac disease or a history cardiac dysfunction.",
+            "verdict": "does_not_apply",
+            "reason": "The patient has a normal LVEF of 61% and no history of active cardiac dysfunction."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-19",
+            "position": 19,
+            "text": "Patient with third spacing that cannot be controlled clinically and is not suitable for the study by the Investigator's judgment.",
+            "verdict": "unknown",
+            "reason": "The patient has malignant ascites managed with diuretics (spironolactone and furosemide); clinical control and trial suitability require investigator evaluation."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-20",
+            "position": 20,
+            "text": "Patient with known history of drug abuse.",
+            "verdict": "does_not_apply",
+            "reason": "No history of drug abuse is documented."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-21",
+            "position": 21,
+            "text": "Patient with mental disorder that, in the opinion of the Investigator, could lead to poor compliance with required study procedures.",
+            "verdict": "does_not_apply",
+            "reason": "No psychiatric or mental disorders are documented."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-22",
+            "position": 22,
+            "text": "Patient that cannot tolerate venous blood sampling.",
+            "verdict": "does_not_apply",
+            "reason": "No intolerance to venous blood sampling is noted."
+          },
+          {
+            "criterion_id": "NCT05187832-exclusion-23",
+            "position": 23,
+            "text": "Known to have other malignancy within the past 5 years, and is progressing or requires active treatment (except skin basal cell carcinoma, squamous cell carcinoma, or cervical carcinoma in situ who have received potentially radical treatment)",
+            "verdict": "does_not_apply",
+            "reason": "There is no record of other malignancies within the past 5 years."
+          }
+        ]
+      },
+      {
+        "nct_id": "NCT06832202",
+        "brief_title": "A Phase II Study of HLX22 in Combination With Trastuzumab Deruxtecan in HER2-low, Hormone Receptor Positive Locally Advanced or Metastatic Breast Cancer Patients",
+        "decision": "not_confirmed",
+        "decision_overridden": false,
+        "clinical_reasoning": "The patient is not confirmed for enrollment due to failing an inclusion criterion and meeting an exclusion criterion. Specifically, the patient's ECOG performance status is 2 (trial requires ECOG 0-1), and the patient has prior and ongoing treatment with trastuzumab deruxtecan, violating exclusion criterion NCT06832202-exclusion-8 prohibiting previous HER2-targeted therapy. Additionally, central confirmation of HER2-low status and RECIST 1.1 measurable disease would have required review. Because definitive non-eligibility criteria are met, the candidate cannot be enrolled.",
+        "patient_explanation": "This clinical trial is testing a combination of an investigational drug called HLX22 along with trastuzumab deruxtecan for people with advanced, hormone receptor-positive, HER2-low breast cancer. Although your cancer type is being studied, this particular trial is unfortunately not a fit for you. The study excludes patients who have already received HER2-targeted treatments like trastuzumab deruxtecan, which you are currently taking. In addition, the study requires a higher daily physical activity level than your current medical records show. Please discuss these findings with your oncology care team, as they make the final decisions regarding your treatment and can guide you toward other clinical trials or therapies that are suitable for you.",
+        "exclusion_criteria": [
+          {
+            "criterion_id": "NCT06832202-exclusion-7",
+            "position": 7,
+            "text": "Patients with other malignant tumors within 3 years before the randomization",
+            "verdict": "does_not_apply",
+            "reason": "No other malignant tumors within the past 3 years are documented in the patient record."
+          },
+          {
+            "criterion_id": "NCT06832202-exclusion-8",
+            "position": 8,
+            "text": "Previous treatment with any HER2-target therapy",
+            "verdict": "applies",
+            "reason": "The patient is currently receiving trastuzumab deruxtecan (T-DXd), which is a HER2-targeted therapy."
+          },
+          {
+            "criterion_id": "NCT06832202-exclusion-9",
+            "position": 9,
+            "text": "Uncontrolled or significant cardiovascular disease or infection",
+            "verdict": "does_not_apply",
+            "reason": "The patient has an LVEF of 61% and no uncontrolled or significant cardiovascular disease or active infection documented."
+          },
+          {
+            "criterion_id": "NCT06832202-exclusion-10",
+            "position": 10,
+            "text": "Lung-specific intercurrent clinically significant illnesses",
+            "verdict": "does_not_apply",
+            "reason": "There is no history or evidence of lung-specific intercurrent clinically significant illnesses documented."
+          },
+          {
+            "criterion_id": "NCT06832202-exclusion-11",
+            "position": 11,
+            "text": "Prior documented interstitial lung disease (ILD)/ pneumonitis that required steroids, current ILD/ pneumonitis, or suspected ILD/ pneumonitis",
+            "verdict": "does_not_apply",
+            "reason": "No prior or current interstitial lung disease (ILD) or pneumonitis is documented."
+          },
+          {
+            "criterion_id": "NCT06832202-exclusion-12",
+            "position": 12,
+            "text": "Patients with spinal cord compression or clinically active central nervous system metastases",
+            "verdict": "does_not_apply",
+            "reason": "The record confirms that brain/CNS metastases are absent (false) and there is no spinal cord compression documented."
+          }
+        ]
+      }
+    ]
+  },
+  "inclusion_pick": {
+    "nct_id": "NCT04986579",
+    "brief_title": "Scalp Cooling in MBC",
+    "reasoning": "NCT04986579 is the top candidate because it is the only trial categorized as 'needs_review' with zero definitively unmet criteria, whereas all other candidates are 'likely_excluded' due to the patient's ECOG score of 2, 4 prior metastatic therapy lines, or receptor subtype mismatches. The patient is a 72-year-old female currently receiving trastuzumab deruxtecan (T-DXd), which is explicitly an eligible regimen for this scalp cooling study. However, qualification is contingent upon resolving several unknowns: whether she is initiating or scheduled for at least 4 planned cycles, if the scalp cooling system can still be initiated, and the verification of baseline hair presence."
+  },
+  "trials": [
+    {
+      "rank": 1,
+      "summary": "This supportive care study is the best fit as it has no unmet criteria and allows her current T-DXd treatment, though timing of scalp cooling initiation and baseline hair presence require verification.",
+      "nct_id": "NCT04986579",
+      "brief_title": "Scalp Cooling in MBC",
+      "overall_status": "RECRUITING",
+      "phase": [
+        "PHASE2"
+      ],
+      "criteria": [
+        {
+          "criterion_id": "NCT04986579-inclusion-0",
+          "position": 0,
+          "text": "Men and women with a diagnosis of metastatic invasive breast cancer with a ECOG PS\u22642",
+          "verdict": "met",
+          "reason": "The patient is a female with stage IV metastatic invasive lobular carcinoma and an ECOG performance status of 2.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04986579-inclusion-1",
+          "position": 1,
+          "text": "Participant is \u2265 18 years old.",
+          "verdict": "met",
+          "reason": "The patient is 72 years old, which is \u2265 18.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04986579-inclusion-2",
+          "position": 2,
+          "text": "Hair present at baseline.",
+          "verdict": "unknown",
+          "reason": "There is no information regarding the presence of hair at baseline in the patient record.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04986579-inclusion-3",
+          "position": 3,
+          "text": "One of the following full dose chemotherapy regimens must be planned for at least 4 cycles: Sacituzumab govitecan (IMMU-132) 10 mg/kg administered intravenously on days 1 and 8 of each 21-day cycle Trastuzumab deruxtecan 5.4 mg/kg administered intravenously once every 3 weeks Eribulin 1.4 mg/m2 administered intravenously on days 1 and 8 of each 21-day cycle",
+          "verdict": "unknown",
+          "reason": "The patient has been on trastuzumab deruxtecan since 2025-05-06, but it is unknown if a planned regimen of at least 4 full-dose cycles is currently being initiated or scheduled.",
+          "retrieved": true,
+          "similarity": 0.7561
+        },
+        {
+          "criterion_id": "NCT04986579-inclusion-4",
+          "position": 4,
+          "text": "The Paxman Scalp Cooling System must be initiated with the first dose of therapy in participants that elect to participate in the scalp cooling group.",
+          "verdict": "unknown",
+          "reason": "The patient is already receiving trastuzumab deruxtecan (started 2025-05-06) and initiation of the Paxman Scalp Cooling System with the first dose is not documented.",
+          "retrieved": false,
+          "similarity": null
+        }
+      ],
+      "semantic": {
+        "score": 0.1512,
+        "n_retrieved": 1,
+        "n_inclusion": 5,
+        "coverage": 0.2,
+        "mean_similarity": 0.7561,
+        "max_similarity": 0.7561
+      },
+      "llm": {
+        "n_met": 2,
+        "n_not_met": 0,
+        "n_unknown": 3,
+        "score": 0.4,
+        "tier": "needs_review"
+      }
+    },
+    {
+      "rank": 2,
+      "summary": "This phase 1 study targets metastatic ER-positive/HER2-negative breast cancer with fewer unmet barriers than other systemic trials, but the patient is excluded by an ECOG performance status of 2.",
+      "nct_id": "NCT05187832",
+      "brief_title": "A Study of AND019 in Women With ER Positive HER2 Negative Advanced or Metastatic Breast Cancer",
+      "overall_status": "RECRUITING",
+      "phase": [
+        "PHASE1"
+      ],
+      "criteria": [
+        {
+          "criterion_id": "NCT05187832-inclusion-0",
+          "position": 0,
+          "text": "Postmenopausal women defined as NCCN guideline at the time of informed consent.",
+          "verdict": "met",
+          "reason": "The patient is a 72-year-old postmenopausal female.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05187832-inclusion-1",
+          "position": 1,
+          "text": "Histological or cytological confirmation of advanced or metastatic ER+/HER2- breast cancer women who failed standard therapy or for which no standard therapy exists.",
+          "verdict": "met",
+          "reason": "The patient has stage IV invasive lobular carcinoma that is ER positive (100%) and HER2-low (negative for amplification/overexpression).",
+          "retrieved": true,
+          "similarity": 0.7564
+        },
+        {
+          "criterion_id": "NCT05187832-inclusion-2",
+          "position": 2,
+          "text": "Prior therapy: No more than 1 line of chemotherapy for advanced breast cancer Recurrence or progression on at least one line of endocrine therapy in the advanced or metastatic disease setting and derived a clinical benefit from the endocrine therapy: Recurred or progressed while being treated with adjuvant endocrine therapy for a duration of at least 24 months, or progressed under endocrine therapy for more than 6 months in the advanced or metastatic setting",
+          "verdict": "met",
+          "reason": "The patient received no chemotherapy lines (only T-DXd and targeted/endocrine therapies) and progressed on letrozole plus palbociclib after nearly 3 years (over 6 months) in the metastatic setting.",
+          "retrieved": true,
+          "similarity": 0.7616
+        },
+        {
+          "criterion_id": "NCT05187832-inclusion-3",
+          "position": 3,
+          "text": "ECOG score 0-1.",
+          "verdict": "not_met",
+          "reason": "The patient's ECOG performance status is 2, which exceeds the required 0-1.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05187832-inclusion-4",
+          "position": 4,
+          "text": "Minimum life expectancy of a least 3 months as determined by the Investigator.",
+          "verdict": "unknown",
+          "reason": "Life expectancy as determined by the investigator is not reported in the record.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05187832-inclusion-5",
+          "position": 5,
+          "text": "Evaluable disease per RECIST 1.1; for patients consent to tissue biopsy, disease suitable for tumor biopsy.",
+          "verdict": "unknown",
+          "reason": "RECIST 1.1 evaluability and suitability for tumor biopsy are not documented.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05187832-inclusion-6",
+          "position": 6,
+          "text": "Sufficient bone marrow reserve and organ function.",
+          "verdict": "met",
+          "reason": "Recent lab results show ANC 1.9 x10^9/L, platelets 154 x10^9/L, hemoglobin 9.6 g/dL, ALT 37 U/L, AST 49 U/L, total bilirubin 1.0 mg/dL, and CrCl 46 mL/min.",
+          "retrieved": false,
+          "similarity": null
+        }
+      ],
+      "semantic": {
+        "score": 0.2169,
+        "n_retrieved": 2,
+        "n_inclusion": 7,
+        "coverage": 0.2857,
+        "mean_similarity": 0.759,
+        "max_similarity": 0.7616
+      },
+      "llm": {
+        "n_met": 4,
+        "n_not_met": 1,
+        "n_unknown": 2,
+        "score": 0.5714,
+        "tier": "likely_excluded"
+      }
+    },
+    {
+      "rank": 3,
+      "summary": "Although relevant for HER2-low metastatic disease on T-DXd, the patient is currently excluded due to requiring an ECOG performance status of 0-1.",
+      "nct_id": "NCT06832202",
+      "brief_title": "A Phase II Study of HLX22 in Combination With Trastuzumab Deruxtecan in HER2-low, Hormone Receptor Positive Locally Advanced or Metastatic Breast Cancer Patients",
+      "overall_status": "RECRUITING",
+      "phase": [
+        "PHASE2"
+      ],
+      "criteria": [
+        {
+          "criterion_id": "NCT06832202-inclusion-0",
+          "position": 0,
+          "text": "Male/female who are at least 18 years of age on the day of signing the informed consent.",
+          "verdict": "met",
+          "reason": "The patient is a 72-year-old female.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT06832202-inclusion-1",
+          "position": 1,
+          "text": "With histologically confirmed diagnosis of HER2-low, Hormone Receptor Positive Locally Advanced or Metastatic Breast Cancer.",
+          "verdict": "met",
+          "reason": "The patient has ER+/PR+ (HR-positive), HER2-low metastatic invasive lobular carcinoma.",
+          "retrieved": true,
+          "similarity": 0.7528
+        },
+        {
+          "criterion_id": "NCT06832202-inclusion-2",
+          "position": 2,
+          "text": "HER2-low defined as IHC 2+/ISH- or IHC 1+ (ISH- or untested) as assessed by a central laboratory on metastatic tumor and was never previously HER2-positive\uff0cand was documented HR+ disease in the metastatic setting",
+          "verdict": "unknown",
+          "reason": "The record notes HER2-low and HR+ disease, but does not provide central laboratory IHC/ISH status or prior HER2-positive history.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT06832202-inclusion-3",
+          "position": 3,
+          "text": "Had measurable disease according to the RECIST v1.1, the target lesion must not be a bone metastatic lesion only.",
+          "verdict": "unknown",
+          "reason": "The record describes metastatic sites (peritoneum, ovary, bone) but does not confirm measurable disease according to RECIST v1.1.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT06832202-inclusion-4",
+          "position": 4,
+          "text": "ECOG PS: 0-1.",
+          "verdict": "not_met",
+          "reason": "The patient's ECOG performance status is 2, which exceeds the required 0-1.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT06832202-inclusion-5",
+          "position": 5,
+          "text": "Expected survival \u2265 6 months.",
+          "verdict": "unknown",
+          "reason": "Expected survival is not documented in the patient record.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT06832202-inclusion-6",
+          "position": 6,
+          "text": "Had adequate organ function",
+          "verdict": "met",
+          "reason": "Recent laboratory tests show adequate ANC (1.9), platelets (154), bilirubin (1.0), AST (49), ALT (37), and LVEF is 61%.",
+          "retrieved": false,
+          "similarity": null
+        }
+      ],
+      "semantic": {
+        "score": 0.1075,
+        "n_retrieved": 1,
+        "n_inclusion": 7,
+        "coverage": 0.1429,
+        "mean_similarity": 0.7528,
+        "max_similarity": 0.7528
+      },
+      "llm": {
+        "n_met": 3,
+        "n_not_met": 1,
+        "n_unknown": 3,
+        "score": 0.4286,
+        "tier": "likely_excluded"
+      }
+    },
+    {
+      "rank": 4,
+      "summary": "This trial matches ER+/HER2- biology well semantically but explicitly excludes patients who have received more than 3 prior systemic lines and requires ECOG 0-1.",
+      "nct_id": "NCT04606446",
+      "brief_title": "Study of PF-07248144 in Advanced or Metastatic Solid Tumors",
+      "overall_status": "RECRUITING",
+      "phase": [
+        "PHASE2"
+      ],
+      "criteria": [
+        {
+          "criterion_id": "NCT04606446-inclusion-0",
+          "position": 0,
+          "text": "Disease Characteristics - Breast, Prostate, and Lung Cancer",
+          "verdict": "unknown",
+          "reason": "This is a disease category heading and not a checkable condition.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-1",
+          "position": 1,
+          "text": "Part 1A (Monotherapy Dose Escalation) Histological or cytological diagnosis of locally advanced or metastatic ER+HER2- breast cancer, CRPC, or NSCLC that is intolerant or resistant to standard therapy or for which no standard therapy is available.",
+          "verdict": "met",
+          "reason": "The patient has metastatic ER-positive breast cancer that progressed on or was intolerant to multiple prior standard therapies.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-2",
+          "position": 2,
+          "text": "Part 1B, Part 1C, Part 1D and Part 1E (Combination Dose Escalation) Histological or cytological diagnosis of locally advanced or metastatic ER+HER2- breast cancer. Participants must have progressed after at least 1 prior line of treatment with an endocrine therapy and CDK4/6 inhibitor in the advanced or metastatic setting.",
+          "verdict": "met",
+          "reason": "The patient has metastatic ER-positive breast cancer and progressed after first-line metastatic letrozole plus palbociclib (CDK4/6 inhibitor).",
+          "retrieved": true,
+          "similarity": 0.7656
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-3",
+          "position": 3,
+          "text": "Part 2A (ER+HER2- breast cancer 2L+, monotherapy) Histological or cytological diagnosis of locally advanced or metastatic ER+HER2- breast cancer. Participants must have progressed after at least 1 prior line of CDK4/6 inhibitor and 1 line of endocrine therapy.",
+          "verdict": "met",
+          "reason": "The patient has metastatic ER-positive breast cancer and progressed after prior CDK4/6 inhibitor and endocrine therapy lines.",
+          "retrieved": true,
+          "similarity": 0.7699
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-4",
+          "position": 4,
+          "text": "Part 2B (ER+HER2- breast cancer 2-4L, combination with fulvestrant) Histological or cytological diagnosis of advanced or metastatic ER+HER2- breast cancer. Participants must have progressive disease after at least 1 prior line of a CDK4/6 inhibitor and at least 1 prior line of endocrine therapy.. Participants must not have received more than 3 prior lines of systemic therapies including up to 1 line of cytotoxic chemotherapy for visceral disease in advanced or metastatic setting; Participants may have but are not required to have prior treatment with fulvestrant.",
+          "verdict": "not_met",
+          "reason": "The patient has received 4 lines of systemic therapy in the metastatic setting, exceeding the maximum limit of 3 prior lines.",
+          "retrieved": true,
+          "similarity": 0.77
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-5",
+          "position": 5,
+          "text": "Part 2D (ER+HER2- breast cancer 2-4L, combination with PF-07220060 (CDK4i) and fulvestrant): Histological or cytological diagnosis of advanced or metastatic ER+HER2- breast cancer. Participants must have progressive disease after at least 1 prior line of a CDK4/6 inhibitor and at least 1 prior line of endocrine therapy.",
+          "verdict": "met",
+          "reason": "The patient has metastatic ER-positive breast cancer and had progressive disease after prior endocrine therapy and CDK4/6 inhibitor.",
+          "retrieved": true,
+          "similarity": 0.766
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-6",
+          "position": 6,
+          "text": "Participants must have not received more than 3 lines of systemic therapies including up to 1 line of cytotoxic chemotherapy for visceral disease in advanced or metastatic setting; Participants may have but are not required to have prior treatment with fulvestrant.",
+          "verdict": "not_met",
+          "reason": "The patient has received 4 lines of systemic therapy in the metastatic setting, which is more than the allowed 3 lines.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-7",
+          "position": 7,
+          "text": "Part 2E (ER+HER2- breast cancer 2-4L, combination with vepdegestrant): Histological or cytological diagnosis of advanced or metastatic ER+HER2- breast cancer. Participants must have progressive disease after at least 1 prior line of a CDK4/6 inhibitor and at least 1 prior line of endocrine therapy; Participants must have not received more than 3 lines of systemic therapies including up to 1 line of cytotoxic chemotherapy for visceral disease in advanced or metastatic setting; Participants may have received fulvestrant",
+          "verdict": "not_met",
+          "reason": "The patient has received 4 lines of systemic therapy in the metastatic setting, which exceeds the limit of not more than 3 lines.",
+          "retrieved": true,
+          "similarity": 0.7764
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-8",
+          "position": 8,
+          "text": "Participants with ER+HER2- advanced or metastatic breast cancer must have documentation of ER-positive tumor (\u22651% positive stained cells) based on most recent tumor biopsy utilizing an assay consistent with local standards.",
+          "verdict": "met",
+          "reason": "The patient's tumor is ER positive (100%), which meets the requirement of \u22651% positive stained cells.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-9",
+          "position": 9,
+          "text": "Participants with ER+HER2- advanced or metastatic breast cancer must have documentation of HER2-negative tumor: HER2-negative tumor is determined as immunohistochemistry score 0/1+ or negative by in situ hybridization (FISH/CISH/SISH/DISH) defined as a HER2/CEP17 ratio <2 or for single probe assessment a HER2 copy number <4.",
+          "verdict": "unknown",
+          "reason": "HER2 status is reported as 'low' without specific immunohistochemistry score (0 vs 1+ vs 2+) or ISH results to verify meeting the exact HER2-negative criteria.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-10",
+          "position": 10,
+          "text": "Female participants with ER+HER2- advanced or metastatic breast cancer considered to be of childbearing potential (or have tubal ligations only) must be willing to undergo medically induced menopause by treatment with the approved LHRH agonist such as goserelin, leuprolide or equivalent agents to induce chemical menopause.",
+          "verdict": "not_met",
+          "reason": "The patient is a postmenopausal female of non-childbearing potential, so this criterion for patients of childbearing potential is not applicable.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-11",
+          "position": 11,
+          "text": "Female participants with ER+HER2- advanced or metastatic breast cancer of nonchildbearing potential must meet at least 1 criteria of achieving postmenopausal status.",
+          "verdict": "met",
+          "reason": "The patient is documented as postmenopausal and age 72.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-12",
+          "position": 12,
+          "text": "Participants must have at least 1 measurable lesion as defined by RECIST version 1.1 that has not been previously irradiated.",
+          "verdict": "unknown",
+          "reason": "The record does not provide lesion dimensions to confirm at least 1 RECIST 1.1 measurable lesion.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-13",
+          "position": 13,
+          "text": "Eastern Cooperative Oncology Group (ECOG) Performance Status PS 0 or 1",
+          "verdict": "not_met",
+          "reason": "The patient's ECOG performance status is 2, which does not meet the requirement of 0 or 1.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-14",
+          "position": 14,
+          "text": "Female or male patients aged \u2265 18 years (Japan \u2265 20 years) (South Korea \u2265 19 years).",
+          "verdict": "met",
+          "reason": "The patient is a 72-year-old female.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-15",
+          "position": 15,
+          "text": "Adequate renal, liver, and bone marrow function.",
+          "verdict": "met",
+          "reason": "Recent laboratory tests show ANC 1.9, platelets 154, total bilirubin 1.0, ALT 37, AST 49, and creatinine clearance 46 mL/min.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04606446-inclusion-16",
+          "position": 16,
+          "text": "Resolved acute effects of any prior therapy to baseline severity or CTCAE Grade 1 except for adverse events (AEs) not constituting a safety risk by investigator judgment.",
+          "verdict": "unknown",
+          "reason": "The record does not describe the resolution status or CTCAE grade of acute toxicities from prior therapies.",
+          "retrieved": false,
+          "similarity": null
+        }
+      ],
+      "semantic": {
+        "score": 0.2263,
+        "n_retrieved": 5,
+        "n_inclusion": 17,
+        "coverage": 0.2941,
+        "mean_similarity": 0.7696,
+        "max_similarity": 0.7764
+      },
+      "llm": {
+        "n_met": 8,
+        "n_not_met": 5,
+        "n_unknown": 4,
+        "score": 0.4706,
+        "tier": "likely_excluded"
+      }
+    },
+    {
+      "rank": 5,
+      "summary": "A CAR-T trial matching her cancer type, but she does not meet the requisite inclusion threshold of at least two prior lines of chemotherapy.",
+      "nct_id": "NCT04020575",
+      "brief_title": "Autologous huMNC2-CAR44 or huMNC2-CAR22 T Cells for Breast Cancer Targeting Cleaved Form of MUC1 (MUC1*)",
+      "overall_status": "RECRUITING",
+      "phase": [
+        "PHASE1"
+      ],
+      "criteria": [
+        {
+          "criterion_id": "NCT04020575-inclusion-0",
+          "position": 0,
+          "text": "Confirmation of diagnosis of breast cancer by pathology review of initial or subsequent biopsy or other pathologic material at the City of Hope Pathology department. ER, PR, and HER2 status known and documented per ASCO/CAP guidelines. For dose expansion cohorts, tumors with ER and/or PR \u22651% will be considered hormone receptor positive. Tumors with ER and PR <1% will be considered hormone receptor negative. HER2 status will be determined by IHC or FISH per ASCO/CAP guidelines. Patients will be allocated to expansion cohorts according to guidelines in table below. Dose expansion cohorts Expansion Cohort Hormone Receptor status HER2 status Luminal ER and/or PR >/=1% positive Negative by IHC or FISH HER2 positive Any ER or PR status Positive by IHC or FISH Triple Negative ER and PR <1% Negative by IHC or FISH",
+          "verdict": "unknown",
+          "reason": "Confirmation of diagnosis of breast cancer by pathology review at the City of Hope Pathology department is not documented.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04020575-inclusion-1",
+          "position": 1,
+          "text": "Patients must have received standard metastatic systemic therapy per NCCN guidelines or institutional practice which are known to confer benefit. No maximum on number of prior systemic treatment regimens. Patients with hormone receptor positive disease must have received at least 3 prior endocrine therapies and at least 2 prior lines of chemotherapy in the metastatic setting. Patients with HER2 positive breast cancer must have received at least 3 prior HER2- directed therapies (trastuzumab, pertuzumab, TDM-1 or others) in the metastatic setting. Patients with triple negative disease must have received at least 2 prior lines of chemotherapy in the metastatic setting.",
+          "verdict": "not_met",
+          "reason": "The patient has hormone receptor positive disease but has not received at least 2 prior lines of chemotherapy in the metastatic setting (only one antibody-drug conjugate line, T-DXd).",
+          "retrieved": true,
+          "similarity": 0.7627
+        },
+        {
+          "criterion_id": "NCT04020575-inclusion-2",
+          "position": 2,
+          "text": "MUC1* membrane expression \u226530% by immunohistochemistry on a tumor specimen obtained at screening or previous tumor specimen that is less than 6-months old (see Appendix I for examples of MUC1* expression patterns).",
+          "verdict": "unknown",
+          "reason": "MUC1* membrane expression is not documented in the patient record.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04020575-inclusion-3",
+          "position": 3,
+          "text": "Patients must be 18 years of age or older, of any gender, race or ethnicity.",
+          "verdict": "met",
+          "reason": "The patient is 72 years of age.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04020575-inclusion-4",
+          "position": 4,
+          "text": "Patients must be capable of understanding and providing a written informed consent.",
+          "verdict": "unknown",
+          "reason": "Capability of understanding and providing written informed consent is not documented.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04020575-inclusion-5",
+          "position": 5,
+          "text": "Patients must have a Karnofsky performance status of \u226560%.",
+          "verdict": "met",
+          "reason": "The patient has an ECOG performance status of 2, which corresponds to a Karnofsky performance status of 60%.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04020575-inclusion-6",
+          "position": 6,
+          "text": "Patients must have measurable disease by at least one of the criteria below: Extra skeletal disease that can be accurately measured by CT or MRI per RECIST 1.1, Skeletal or bone-only metastases measurable by FDG PET imaging.",
+          "verdict": "unknown",
+          "reason": "The record mentions metastatic sites in bone, peritoneum, and ovary, but RECIST 1.1 or FDG PET measurability is not explicitly documented.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04020575-inclusion-7",
+          "position": 7,
+          "text": "Negative serum pregnancy test within 14 days of planned leukapheresis and within 28 days of lymphodepleting chemotherapy for women of childbearing potential, defined as those who have not been surgically sterilized or who have not been free of menses for at least 1 year.",
+          "verdict": "met",
+          "reason": "The patient is postmenopausal and therefore not a woman of childbearing potential.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04020575-inclusion-8",
+          "position": 8,
+          "text": "Fertile male and female patients must be willing to use an effective contraceptive method before, during, and for at least 4 months after the huMNC2-CAR T cell infusion.",
+          "verdict": "met",
+          "reason": "The patient is postmenopausal and not fertile.",
+          "retrieved": false,
+          "similarity": null
+        }
+      ],
+      "semantic": {
+        "score": 0.0847,
+        "n_retrieved": 1,
+        "n_inclusion": 9,
+        "coverage": 0.1111,
+        "mean_similarity": 0.7627,
+        "max_similarity": 0.7627
+      },
+      "llm": {
+        "n_met": 4,
+        "n_not_met": 1,
+        "n_unknown": 4,
+        "score": 0.4444,
+        "tier": "likely_excluded"
+      }
+    },
+    {
+      "rank": 6,
+      "summary": "This screening study is excluded because it specifically requires stage IV triple-negative or HER2-positive breast cancer, whereas the patient has HR-positive, HER2-low disease.",
+      "nct_id": "NCT05115474",
+      "brief_title": "Study of Screening Brain MRIs in Stage IV Breast Cancer",
+      "overall_status": "RECRUITING",
+      "phase": [
+        "PHASE2"
+      ],
+      "criteria": [
+        {
+          "criterion_id": "NCT05115474-inclusion-0",
+          "position": 0,
+          "text": "Histologic diagnosis of breast cancer with documentation of ER/PR/HER2 status",
+          "verdict": "met",
+          "reason": "The patient has invasive lobular carcinoma with documented ER positive (100%), PR positive (20%), and HER2 low status.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05115474-inclusion-1",
+          "position": 1,
+          "text": "Radiographic evidence of stage IV extracranial diease having progressed past first line therapy in HR+/HER2- patients",
+          "verdict": "met",
+          "reason": "The patient has stage IV HR+/HER2- (low) disease with extracranial metastases (bone, peritoneum, ovary) and has progressed past first-line letrozole plus palbociclib.",
+          "retrieved": true,
+          "similarity": 0.7635
+        },
+        {
+          "criterion_id": "NCT05115474-inclusion-2",
+          "position": 2,
+          "text": "Radiographic evidence of stage IV extracranial disease in TN and HER2+ patients",
+          "verdict": "not_met",
+          "reason": "The patient has HR-positive, HER2-low breast cancer, not triple-negative (TN) or HER2-positive disease.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05115474-inclusion-3",
+          "position": 3,
+          "text": "Age \u2265 18",
+          "verdict": "met",
+          "reason": "The patient is 72 years old, which is \u2265 18.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05115474-inclusion-4",
+          "position": 4,
+          "text": "Life expectancy \u2265 6 months",
+          "verdict": "unknown",
+          "reason": "Life expectancy is not documented in the patient record.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05115474-inclusion-5",
+          "position": 5,
+          "text": "Eastern Cooperative Oncology Group performance status 0 to 2",
+          "verdict": "met",
+          "reason": "The patient's ECOG performance status is 2.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05115474-inclusion-6",
+          "position": 6,
+          "text": "Patients must be able to understand and the willingness to sign an informed consent for study procedures",
+          "verdict": "unknown",
+          "reason": "Ability to understand and willingness to sign informed consent is not documented.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05115474-inclusion-7",
+          "position": 7,
+          "text": "Stated willingness to comply with all study procedures and availability for the duration of the study",
+          "verdict": "unknown",
+          "reason": "Stated willingness to comply with study procedures and availability is not documented.",
+          "retrieved": false,
+          "similarity": null
+        }
+      ],
+      "semantic": {
+        "score": 0.0954,
+        "n_retrieved": 1,
+        "n_inclusion": 8,
+        "coverage": 0.125,
+        "mean_similarity": 0.7635,
+        "max_similarity": 0.7635
+      },
+      "llm": {
+        "n_met": 4,
+        "n_not_met": 1,
+        "n_unknown": 3,
+        "score": 0.5,
+        "tier": "likely_excluded"
+      }
+    },
+    {
+      "rank": 7,
+      "summary": "The patient is excluded from this trial because it requires triple-negative breast cancer and germline PALB2 mutation carriers.",
+      "nct_id": "NCT05232006",
+      "brief_title": "PARP-inhibitor on Advanced Metastatic Breast Cancer in Germline PALB2 Mutations Carriers",
+      "overall_status": "NOT_YET_RECRUITING",
+      "phase": [
+        "PHASE2"
+      ],
+      "criteria": [
+        {
+          "criterion_id": "NCT05232006-inclusion-0",
+          "position": 0,
+          "text": "Adult patients over 18 years",
+          "verdict": "met",
+          "reason": "The patient is 72 years old, which is over 18 years.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05232006-inclusion-1",
+          "position": 1,
+          "text": "PALB2 germline heterozygous mutation carrier, wild type BRCA1\\&2 (breast cancer 1\\&2) affected with metastatic breast cancer in first metastatic treatment line or beyond",
+          "verdict": "unknown",
+          "reason": "PALB2 germline mutation status is not documented, and germline BRCA1/2 status is not tested.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05232006-inclusion-2",
+          "position": 2,
+          "text": "Histologically or cytologically confirmed breast cancer with evidence of metastatic disease.",
+          "verdict": "met",
+          "reason": "The patient has histologically confirmed invasive lobular breast carcinoma with stage IV metastatic disease.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05232006-inclusion-3",
+          "position": 3,
+          "text": "Triple Negative breast cancer; Patients affected with triple negative cancers should have received anthracyclines and taxanes in neo/adjuvant therapy.",
+          "verdict": "not_met",
+          "reason": "The patient does not have triple-negative breast cancer; she has ER-positive and PR-positive breast cancer.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05232006-inclusion-4",
+          "position": 4,
+          "text": "Or patients with Hormonal receptor positive (HR+)/ Human epidermal growth factor receptor 2 negative (HER2-) breast cancer, with treatment failure after a second line of therapy; Estrogen Receptor/ProgesteroneReceptor breast cancer positive patients must have received and progressed on currently recommended therapies in this indication (endocrine therapy, CDK4/6 inhibitors (adjuvant or metastatic)), or have a disease form that the treating physician believes to be inappropriate for recommended therapies in this indication.",
+          "verdict": "met",
+          "reason": "The patient has HR-positive/HER2-low breast cancer and has progressed through multiple lines including endocrine therapy and a CDK4/6 inhibitor.",
+          "retrieved": true,
+          "similarity": 0.7802
+        },
+        {
+          "criterion_id": "NCT05232006-inclusion-5",
+          "position": 5,
+          "text": "Prior therapy with an anthracycline and a taxane in an adjuvant setting.",
+          "verdict": "unknown",
+          "reason": "The patient's treatment history starts in the metastatic setting and does not document receipt of adjuvant anthracycline and taxane therapy.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05232006-inclusion-6",
+          "position": 6,
+          "text": "Prior platinum allowed as long as no breast cancer progression occurred on treatment or if given in adjuvant/neoadjuvant setting, at least 12 months elapsed from last dose to study entry.",
+          "verdict": "met",
+          "reason": "The patient has no record of prior platinum therapy.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05232006-inclusion-7",
+          "position": 7,
+          "text": "Eastern Cooperative Oncology Group (ECOG) performance status 0-2.",
+          "verdict": "met",
+          "reason": "The patient has an ECOG performance status of 2.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05232006-inclusion-8",
+          "position": 8,
+          "text": "Adequate bone marrow, kidney and liver function.",
+          "verdict": "met",
+          "reason": "Recent laboratory tests show adequate counts (ANC 1.9, platelets 154, total bilirubin 1.0, ALT 37, AST 49, CrCl 46 mL/min).",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05232006-inclusion-9",
+          "position": 9,
+          "text": "Patients without visceral crisis",
+          "verdict": "unknown",
+          "reason": "The record documents peritoneal and ovarian metastases with ascites, but does not explicitly confirm the absence of a visceral crisis.",
+          "retrieved": false,
+          "similarity": null
+        }
+      ],
+      "semantic": {
+        "score": 0.078,
+        "n_retrieved": 1,
+        "n_inclusion": 10,
+        "coverage": 0.1,
+        "mean_similarity": 0.7802,
+        "max_similarity": 0.7802
+      },
+      "llm": {
+        "n_met": 6,
+        "n_not_met": 1,
+        "n_unknown": 3,
+        "score": 0.6,
+        "tier": "likely_excluded"
+      }
+    },
+    {
+      "rank": 8,
+      "summary": "This device study requires candidates to be undergoing primary breast surgery and have an ECOG performance status under 2, neither of which applies.",
+      "nct_id": "NCT05291507",
+      "brief_title": "Feasibility Evaluation of the Muse Magnetic Resonance Guided Focused Ultrasound System",
+      "overall_status": "RECRUITING",
+      "phase": [
+        "EARLY_PHASE1"
+      ],
+      "criteria": [
+        {
+          "criterion_id": "NCT05291507-inclusion-0",
+          "position": 0,
+          "text": "Subject is able to speak and understand English.",
+          "verdict": "unknown",
+          "reason": "The patient record does not contain information regarding English language fluency.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05291507-inclusion-1",
+          "position": 1,
+          "text": "Female subjects 18 years of age or older with invasive breast cancer undergoing surgery",
+          "verdict": "unknown",
+          "reason": "The patient is a 72-year-old female with invasive lobular carcinoma, but there is no indication she is undergoing surgery.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05291507-inclusion-2",
+          "position": 2,
+          "text": "ECOG < 2.",
+          "verdict": "not_met",
+          "reason": "The patient's ECOG performance status is 2, which is not less than 2.",
+          "retrieved": true,
+          "similarity": 0.7518
+        },
+        {
+          "criterion_id": "NCT05291507-inclusion-3",
+          "position": 3,
+          "text": "ASA (American Society of Anesthesiologists) Physical Status Classification Scale assessment of I-II.",
+          "verdict": "unknown",
+          "reason": "The patient record does not report an ASA Physical Status Classification assessment.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05291507-inclusion-4",
+          "position": 4,
+          "text": "Adequate breast size for MUSE device assessed by physician prior to study enrollment.",
+          "verdict": "unknown",
+          "reason": "Adequate breast size assessment for the MUSE device is not documented.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05291507-inclusion-5",
+          "position": 5,
+          "text": "Able to provide informed consent and willing to sign an approved consent form that conforms to federal and institutional guidelines.",
+          "verdict": "unknown",
+          "reason": "Ability to provide informed consent is not explicitly stated in the record.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05291507-inclusion-6",
+          "position": 6,
+          "text": "Adequate Renal Function defined as an eGFR > 30 mL/min/1.73.",
+          "verdict": "met",
+          "reason": "The patient has a creatinine clearance of 46 mL/min, meeting the renal function threshold.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05291507-inclusion-7",
+          "position": 7,
+          "text": "Female subjects of childbearing potential must agree to use a highly effective method of contraception as described in Section 5.4.1.",
+          "verdict": "met",
+          "reason": "The patient is not of childbearing potential as she is postmenopausal.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT05291507-inclusion-8",
+          "position": 8,
+          "text": "Negative pregnancy test or evidence of post-menopausal status or evidence of permanent surgical sterilization (i.e. bilateral oophorectomy, bilateral salpingectomy, or hysterectomy). The post-menopausal status will be defined as having been amenorrhoeic for 12 months without an alternative medical cause. The following age-specific requirements apply: Women < 50 years of age: ---Amenorrhoeic for \u2265 12 months following cessation of exogenous hormonal treatments; and ----Luteinizing hormone and follicle-stimulating hormone levels in the post-menopausal range for the institution. Women \u2265 50 years of age: Amenorrhoeic for 12 months or more following cessation of all exogenous hormonal treatments; or Had radiation-induced menopause with last menses >1 year ago; or Had chemotherapy-induced menopause with last menses >1 year ago.",
+          "verdict": "met",
+          "reason": "The patient is 72 years old and documented as postmenopausal.",
+          "retrieved": false,
+          "similarity": null
+        }
+      ],
+      "semantic": {
+        "score": 0.0835,
+        "n_retrieved": 1,
+        "n_inclusion": 9,
+        "coverage": 0.1111,
+        "mean_similarity": 0.7518,
+        "max_similarity": 0.7518
+      },
+      "llm": {
+        "n_met": 3,
+        "n_not_met": 1,
+        "n_unknown": 5,
+        "score": 0.3333,
+        "tier": "likely_excluded"
+      }
+    },
+    {
+      "rank": 9,
+      "summary": "The patient fails multiple criteria, including ECOG score (requires 0-1), prior line requirements (minimum 2 lines of chemotherapy), and creatinine clearance thresholds (requires \u226560 mL/min vs 46 mL/min).",
+      "nct_id": "NCT07825753",
+      "brief_title": "Protein-Matched ADC or PDC Umbrella Trial in Advanced Pancreatic and Breast Cancer",
+      "overall_status": "NOT_YET_RECRUITING",
+      "phase": [
+        "PHASE2"
+      ],
+      "criteria": [
+        {
+          "criterion_id": "NCT07825753-inclusion-0",
+          "position": 0,
+          "text": "Male or female patients aged \u226518 years and \u226475 years at the time of informed consent.",
+          "verdict": "met",
+          "reason": "The patient is 72 years old, which is between 18 and 75 years.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT07825753-inclusion-1",
+          "position": 1,
+          "text": "Eastern Cooperative Oncology Group (ECOG) performance status of 0 or 1.",
+          "verdict": "not_met",
+          "reason": "The patient's ECOG performance status is 2, not 0 or 1.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT07825753-inclusion-2",
+          "position": 2,
+          "text": "Life expectancy of \u22653 months, as assessed by the investigator.",
+          "verdict": "unknown",
+          "reason": "Life expectancy is not documented in the patient record.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT07825753-inclusion-3",
+          "position": 3,
+          "text": "Histologically confirmed recurrent (unresectable) or metastatic advanced pancreatic cancer or breast cancer.",
+          "verdict": "met",
+          "reason": "The patient has histologically confirmed stage IV metastatic invasive lobular carcinoma of the breast.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT07825753-inclusion-4",
+          "position": 4,
+          "text": "Radiographic or objective evidence of disease progression during or following the last systemic therapy administered prior to the first dose of study treatment.",
+          "verdict": "unknown",
+          "reason": "The patient is currently on line 4 (trastuzumab deruxtecan) with no documented progression or end date.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT07825753-inclusion-5",
+          "position": 5,
+          "text": "Documented failure of standard-of-care therapy in the recurrent/metastatic setting, with receipt of at least 2 prior lines of chemotherapy. If disease recurrence occurs within 6 months after completion of (neo)adjuvant chemotherapy, the adjuvant chemotherapy regimen shall be counted as 1 line of prior chemotherapy. Additionally: For patients with hormone receptor-positive (estrogen receptor [ER]-positive and/or progesterone receptor [PR]-positive) and HER2-negative tumors: progression after at least 1 line of endocrine therapy, with the investigator's determination that the patient is unlikely to benefit from further endocrine therapy. Primary endocrine resistance in the adjuvant setting shall be counted as 1 line (disease recurrence within 24 months after completion of adjuvant endocrine therapy is considered 1 line). Prior treatment with CDK4/6 inhibitors is permitted. For patients with HER2-positive advanced breast cancer: receipt of at least 2 prior lines of anti-HER2 therapy.",
+          "verdict": "not_met",
+          "reason": "The patient has received prior endocrine therapies and T-DXd, but has not received at least 2 prior lines of chemotherapy.",
+          "retrieved": true,
+          "similarity": 0.7732
+        },
+        {
+          "criterion_id": "NCT07825753-inclusion-6",
+          "position": 6,
+          "text": "At least 1 extracranial measurable lesion as defined by Response Evaluation Criteria in Solid Tumors (RECIST) version 1.1.",
+          "verdict": "unknown",
+          "reason": "The record does not indicate whether any metastatic site qualifies as a RECIST 1.1 measurable lesion.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT07825753-inclusion-7",
+          "position": 7,
+          "text": "Adequate organ and bone marrow function, as demonstrated by the following laboratory values obtained within 14 days prior to the first dose of study treatment: Hemoglobin \u226590 g/L (without transfusion within 14 days prior to screening). Absolute neutrophil count (ANC) \u22651.5 \u00d7 10\u2079/L. Platelet count \u226590 \u00d7 10\u2079/L. Total bilirubin \u22641.5 \u00d7 upper limit of normal (ULN). Alanine aminotransferase (ALT) and aspartate aminotransferase (AST) \u22642.5 \u00d7 ULN; if hepatic metastases are present, ALT and AST \u22645 \u00d7 ULN. Serum creatinine \u22641.5 \u00d7 ULN, or creatinine clearance \u226560 mL/min as calculated by the Cockcroft-Gault formula. International normalized ratio (INR)/prothrombin time (PT) and activated partial thromboplastin time (aPTT) \u22641.5 \u00d7 ULN. Left ventricular ejection fraction (LVEF) \u226550% as assessed by echocardiography or multigated acquisition (MUGA) scan; QTcF <470 ms for female patients.",
+          "verdict": "not_met",
+          "reason": "Creatinine clearance is 46 mL/min (less than the required \u226560 mL/min) and coagulation parameters (INR/PT/aPTT) and QTcF are not reported.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT07825753-inclusion-8",
+          "position": 8,
+          "text": "Women of childbearing potential (WOCBP) must agree to use highly effective contraceptive measures from the start of screening through 7 months after the last dose of study treatment, and must agree not to breastfeed. A negative serum pregnancy test is required within 7 days prior to the first dose of study treatment.",
+          "verdict": "met",
+          "reason": "The patient is postmenopausal, so childbearing potential requirements are not applicable.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT07825753-inclusion-9",
+          "position": 9,
+          "text": "Voluntary written informed consent signed prior to any study-specific procedures, with the expectation of good compliance and willingness to adhere to all protocol-specified study requirements.",
+          "verdict": "unknown",
+          "reason": "Signed informed consent is not documented in the record.",
+          "retrieved": false,
+          "similarity": null
+        }
+      ],
+      "semantic": {
+        "score": 0.0773,
+        "n_retrieved": 1,
+        "n_inclusion": 10,
+        "coverage": 0.1,
+        "mean_similarity": 0.7732,
+        "max_similarity": 0.7732
+      },
+      "llm": {
+        "n_met": 3,
+        "n_not_met": 3,
+        "n_unknown": 4,
+        "score": 0.3,
+        "tier": "likely_excluded"
+      }
+    },
+    {
+      "rank": 10,
+      "summary": "This trial investigates upfront CDK4/6 inhibitor resistance and excludes patients who have received any prior systemic therapy for metastatic disease.",
+      "nct_id": "NCT04660435",
+      "brief_title": "To Identify Primary Resistance to CDK4/6 Inhibitors in Breast Cancer",
+      "overall_status": "RECRUITING",
+      "phase": null,
+      "criteria": [
+        {
+          "criterion_id": "NCT04660435-inclusion-0",
+          "position": 0,
+          "text": "Women aged 18 years or older, with a diagnosis of metastatic breast cancer",
+          "verdict": "met",
+          "reason": "The patient is a 72-year-old female diagnosed with stage IV (metastatic) invasive lobular carcinoma.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04660435-inclusion-1",
+          "position": 1,
+          "text": "ER-positive and HER2-negative disease as assessed locally either on primary tumor tissue or on a biopsy of a metastasis",
+          "verdict": "met",
+          "reason": "The patient's tumor is ER-positive (100%) and HER2-low (which is HER2-negative by conventional classification).",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04660435-inclusion-2",
+          "position": 2,
+          "text": "The patient has not received any prior systemic therapy for metastatic breast cancer (may have received prior hormonal therapy or chemotherapy in the neo/adjuvant setting)",
+          "verdict": "not_met",
+          "reason": "The patient has received four prior lines of systemic therapy for metastatic breast cancer, including letrozole plus palbociclib.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04660435-inclusion-3",
+          "position": 3,
+          "text": "The patient is candidate to receive first-line therapy with an aromatase inhibitor (AI) and a CDK4/6 inhibitor per local clinical practice",
+          "verdict": "not_met",
+          "reason": "The patient is not a candidate for first-line AI plus CDK4/6 inhibitor therapy as she previously progressed on letrozole plus palbociclib and is currently receiving fourth-line therapy.",
+          "retrieved": true,
+          "similarity": 0.7601
+        },
+        {
+          "criterion_id": "NCT04660435-inclusion-4",
+          "position": 4,
+          "text": "The patient must have evaluable disease according to RECIST 1.1 (either measurable or non-measurable). Note: Patients with bone-only disease will be allowed in a specific sub-cohort, which will comprise 10% of the total sample size.",
+          "verdict": "met",
+          "reason": "The patient has evaluable non-measurable or measurable metastatic sites including peritoneal nodularity and ovarian metastases.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04660435-inclusion-5",
+          "position": 5,
+          "text": "Hystologic material from one formalin-fixed, paraffin-embedded (FFPE) tumor block from a diagnostic core or excisional biopsy of a metastatic lesion, taken before study entry must be provided (patients with bone-only disease will be accepted into the trial without a biopsy of the metastatic site). Hystologic material from an additional biopsy (core or excisional) taken at time of disease progression on the study treatment must also be provided, if clinically feasible. When available, hystologic material from an FFPE tumor block from the primary breast cancer must also be submitted.",
+          "verdict": "unknown",
+          "reason": "The record does not indicate whether an FFPE tumor block from the metastatic lesion or primary tumor is available and will be provided.",
+          "retrieved": false,
+          "similarity": null
+        },
+        {
+          "criterion_id": "NCT04660435-inclusion-6",
+          "position": 6,
+          "text": "The patient agrees to provide blood samples. at the trial specified time points",
+          "verdict": "unknown",
+          "reason": "The record does not indicate whether the patient agrees to provide trial-specified blood samples.",
+          "retrieved": false,
+          "similarity": null
+        }
+      ],
+      "semantic": {
+        "score": 0.1086,
+        "n_retrieved": 1,
+        "n_inclusion": 7,
+        "coverage": 0.1429,
+        "mean_similarity": 0.7601,
+        "max_similarity": 0.7601
+      },
+      "llm": {
+        "n_met": 3,
+        "n_not_met": 2,
+        "n_unknown": 2,
+        "score": 0.4286,
+        "tier": "likely_excluded"
+      }
+    }
+  ],
+  "timings_s": {
+    "retrieve": 1.03,
+    "semantic": 0.43,
+    "inclusion_check": 14.66,
+    "best_pick": 6.16,
+    "confirmation": 29.61
+  }
+}
