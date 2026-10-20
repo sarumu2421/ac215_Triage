@@ -181,14 +181,14 @@ uv run pytest -v
 | `src/api/trials_api.py` | `GET /trials`, `GET /trials/{nct_id}`, serving keyword tags and Qwen results |
 
 ## Known limitations
-- Accuracy hasn't been measured yet. The evaluation set is in progress.
+- Accuracy hasn't been measured yet. The evaluation set has a first round of labels (`eval_v1`), but it hasn't been scored yet.
 - The LLM step runs locally with `uv run`. It isn't yet part of `docker compose` or `main.py`.
 - Exceptions inside criteria ("prior malignancy, excluding cured carcinoma in situ") aren't represented.
 - The criterion splitter's errors carry into the LLM step, because the LLM sees one already-split criterion.
 - About 5 s per criterion on a laptop, so the full corpus (~50k criteria) needs a GPU VM.
 
 ## Next iteration
-1. **Evaluation set:** about 50 hand-labeled criteria across several trials, chosen to include hard cases. Score keyword tagger vs Qwen v1 vs v2 per type (precision, recall, F1).
+1. **Finish the evaluation set:** 50 criteria with first-pass labels from two team members, versioned with DVC (`eval_v1`). Next, agree on the unclear cases (rules in `LABELING.md`) and save the final labels as `eval_v2`. Then score keyword tagger vs Qwen v1 vs v2 per type (precision, recall, F1), with the random and hard sets reported separately.
 2. **Larger model:** Qwen2.5-7B-Instruct on the team's GCP VM, same prompt and eval set.
 3. **Fine-tuning:** the same base model with LoRA, measured against this baseline on the same eval set.
 4. **Eligibility step:** given a (synthetic) patient, judge each criterion as met / not met / unknown with a short rationale. This is where TF-recommended LLM matching and rationales come in.
