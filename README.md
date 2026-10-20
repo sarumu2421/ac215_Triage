@@ -18,7 +18,8 @@ ac215_Triage/
 ├── .dvc/                   # DVC settings: remote = gs://ac215-triage-data/dvc_store (see Data versioning)
 ├── data/                   # versioned datasets: only the *.dvc pointer files are in git
 │   ├── ctgov.dvc           #   -> data/ctgov/: ClinicalTrials.gov trial snapshot
-│   └── patients.dvc        #   -> data/patients/: synthetic patients
+│   ├── patients.dvc        #   -> data/patients/: synthetic patients
+│   └── eval.dvc            #   -> data/eval/: hand-labeled criterion eval set
 ├── docs/                   # baseline writeup (ms2-baseline.md) + evidence/ (logs, screenshots, wireframes)
 └── src/
     ├── api/                # FastAPI service (port 8000)
@@ -236,7 +237,7 @@ Notes:
 
 ## Data versioning
 
-Datasets are versioned with **DVC** and stored in the GCS bucket `gs://ac215-triage-data/dvc_store`, following the course's data-versioning tutorial. Git holds only small pointer files (`data/*.dvc`, each with the dataset's content hash), and a git tag (`dataset_v1`, ...) names each version. The data itself is never committed: `.gitignore` excludes `data/ctgov/`, `data/patients/` and `data/eval/*.csv`.
+Datasets are versioned with **DVC** and stored in the GCS bucket `gs://ac215-triage-data/dvc_store`, following the course's data-versioning tutorial. Git holds only small pointer files (`data/*.dvc`, each with the dataset's content hash), and a git tag (`dataset_v1`, ...) names each version. The data itself is never committed: `.gitignore` excludes `data/ctgov/`, `data/patients/` and `data/eval/`.
 
 Why it matters here: ClinicalTrials.gov changes daily, so the same search returns different trials over time. The pipeline loads trials from a saved, versioned snapshot instead of calling CT.gov live, so every result can be traced to the exact data it came from.
 
@@ -246,6 +247,8 @@ Why it matters here: ClinicalTrials.gov changes daily, so the same search return
 |---|---|---|---|
 | Trial snapshot | `data/ctgov/` (`data/ctgov.dvc`) | `src/ingester/snapshot_trials.py` | `trials.jsonl.gz` (every open breast cancer trial, full CT.gov JSON) + `manifest.json` (snapshot ID, CT.gov's data date, query, trial count, sha256) |
 | Synthetic patients | `data/patients/` (`data/patients.dvc`) | LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) | `chatgpt_patients.json`, 100 patients |
+| Eval set | `data/eval/` (`data/eval.dvc`) | Hand-labeled by the team | `criterion_labels.csv`, 50 criteria labeled for 5 types, plus each labeler's notes |
+
 
 Current version: **`dataset_v1`** = trial snapshot `ctgov-2026-10-16` (3,264 trials, CT.gov data as of 2026-10-16).
 
