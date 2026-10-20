@@ -12,7 +12,7 @@ docker-volumes/
 # `git add .` can't commit the data before then
 /data/ctgov/
 /data/patients/
-/data/eval/*.csv
+/data/eval/
 
 # python
 __pycache__/
