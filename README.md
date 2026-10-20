@@ -18,7 +18,8 @@ ac215_Triage/
 ├── .dvc/                   # DVC settings: remote = gs://ac215-triage-data/dvc_store (see Data versioning)
 ├── data/                   # versioned datasets: only the *.dvc pointer files are in git
 │   ├── ctgov.dvc           #   -> data/ctgov/: ClinicalTrials.gov trial snapshot
-│   └── patients.dvc        #   -> data/patients/: synthetic patients
+│   ├── patients.dvc        #   -> data/patients/: synthetic patients
+│   └── eval.dvc            #   -> data/eval/: hand-labeled criterion eval set
 ├── docs/                   # baseline writeup (ms2-baseline.md) + evidence/ (logs, screenshots, wireframes)
 └── src/
     ├── api/                # FastAPI service (port 8000)
@@ -236,7 +237,7 @@ Notes:
 
 ## Data versioning
 
-Datasets are versioned with **DVC** and stored in the GCS bucket `gs://ac215-triage-data/dvc_store`, following the course's data-versioning tutorial. Git holds only small pointer files (`data/*.dvc`, each with the dataset's content hash), and a git tag (`dataset_v1`, ...) names each version. The data itself is never committed: `.gitignore` excludes `data/ctgov/`, `data/patients/` and `data/eval/*.csv`.
+Datasets are versioned with **DVC** and stored in the GCS bucket `gs://ac215-triage-data/dvc_store`, following the course's data-versioning tutorial. Git holds only small pointer files (`data/*.dvc`, each with the dataset's content hash), and a git tag (`dataset_v1`, ...) names each version. The data itself is never committed: `.gitignore` excludes `data/ctgov/`, `data/patients/` and `data/eval/`.
 
 Why it matters here: ClinicalTrials.gov changes daily, so the same search returns different trials over time. The pipeline loads trials from a saved, versioned snapshot instead of calling CT.gov live, so every result can be traced to the exact data it came from.
 
@@ -246,8 +247,11 @@ Why it matters here: ClinicalTrials.gov changes daily, so the same search return
 |---|---|---|---|
 | Trial snapshot | `data/ctgov/` (`data/ctgov.dvc`) | `src/ingester/snapshot_trials.py` | `trials.jsonl.gz` (every open breast cancer trial, full CT.gov JSON) + `manifest.json` (snapshot ID, CT.gov's data date, query, trial count, sha256) |
 | Synthetic patients | `data/patients/` (`data/patients.dvc`) | LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) | `chatgpt_patients.json`, 100 patients |
+| Criterion eval set | `data/eval/` (`data/eval.dvc`) | `src/ingester/eval/make_eval_set.py` picks the criteria; two team members labeled them by hand (guide: `src/ingester/eval/LABELING.md`) | `criterion_labels.csv`: 50 criteria (40 random, 1 per trial, + 10 hard cases), each with 0/1 labels for `negation`, `temporal`, `numeric`, `demographic`, `administrative` and each labeler's notes. The answer key the keyword tagger and Qwen are scored against |
 
-Current version: **`dataset_v1`** = trial snapshot `ctgov-2026-10-16` (3,264 trials, CT.gov data as of 2026-10-16).
+Current versions:
+- **`dataset_v1`** = trial snapshot `ctgov-2026-10-16` (3,264 trials, CT.gov data as of 2026-10-16).
+- **`eval_v1`** = the first labeled eval set (50 criteria). `make_eval_set.py --force` would overwrite the CSV and can pick different criteria from newer CT.gov data, so this DVC version is the official eval set.
 
 ### Which data version each container uses
 
@@ -259,6 +263,8 @@ Current version: **`dataset_v1`** = trial snapshot `ctgov-2026-10-16` (3,264 tri
 | `patients` | `data/patients/chatgpt_patients.json` (mounted at `/versioned-data`, `PATIENTS_FILE`) | `patients` table | The DVC version of `data/patients.dvc` in the checked-out commit |
 | `api` | all tables above | — | Serves `LLM_MODEL` / `LLM_PROMPT_VERSION` results; matching uses `MATCH_MODEL` |
 | `data-versioning` | `data/` | GCS bucket, `data/*.dvc` | — (it is the versioning tool) |
+
+No container reads the eval set yet; the scoring step (next iteration, `docs/ms2-baseline.md`) will read `data/eval/criterion_labels.csv` and report which eval version it scored against.
 
 The derived tables (`criteria`, `llm_criteria`, `criterion_embeddings`) are not versioned separately: they are recomputed from a dataset version + the code, and each row records the model (and prompt version) that made it.
 
@@ -290,12 +296,15 @@ git push --atomic origin <branch> dataset_v2
 docker compose run --rm -e MAX_TRIALS=all ingester
 ```
 
+The eval set works the same way: edit `data/eval/criterion_labels.csv` (exported from the team's Google Sheet as CSV), then `dvc add data/eval`, `dvc push`, commit `data/eval.dvc` and tag the next version (`eval_v2`).
+
 The same snapshot always produces byte-identical files (trials sorted, fixed gzip timestamp), so re-running step 1 on the same CT.gov data doesn't create a fake new version.
 
 ### Go back to a version
 
 ```bash
 git checkout dataset_v1 -- data/ctgov.dvc     # the pointer file(s) as of that tag (dataset_v1 predates data/patients.dvc)
+git checkout eval_v1 -- data/eval.dvc         # same for the eval set
 docker compose run --rm data-versioning dvc pull
 ```
 
