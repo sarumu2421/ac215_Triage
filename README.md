@@ -13,7 +13,6 @@ ac215_Triage/
 ├── docker-compose.yaml     # all services, networking, env wiring
 ├── .env.example            # template for .env (copy and fill in)
 ├── .env                    # your local config (git-ignored)
-├── secrets/                # GCP service-account key (git-ignored)
 ├── docker-volumes/         # local container data (git-ignored): hf-cache/ = Qwen model cache for llm-parser
 ├── .dvc/                   # DVC settings: remote = gs://ac215-triage-data/dvc_store (see Data versioning)
 ├── data/                   # versioned datasets: only the *.dvc pointer files are in git
@@ -28,6 +27,17 @@ ac215_Triage/
     └── frontend/           # React + Vite app (port 3000)
 ```
 
+The GCP service-account key is kept **outside the repo**, in a `secrets/` folder next to `ac215_Triage/`, so it can't be committed by accident:
+
+```
+<parent folder>/
+├── secrets/                # GCP service-account key (not in the repo)
+│   └── <your-key>.json
+└── ac215_Triage/           # this repo
+```
+
+`docker-compose.yaml` mounts it into the containers from `../secrets`.
+
 ---
 
 ## Prerequisites
@@ -41,10 +51,10 @@ ac215_Triage/
 
 ## First-time setup
 
-1. **Add the GCP key.** Put the service-account JSON in `secrets/`:
+1. **Add the GCP key.** Create a `secrets/` folder **next to** `ac215_Triage/` (not inside it) and put the service-account JSON there:
 
    ```
-   secrets/<your-key>.json
+   ../secrets/<your-key>.json      # relative to ac215_Triage/
    ```
 
    Any filename works. Point `GOOGLE_APPLICATION_CREDENTIALS` in `.env` at it (step 2). Every service, including the `cloud-postgres` proxy, reads the key from that variable.
@@ -186,7 +196,7 @@ gcloud sql instances describe trial-matcher-postgres --project ac215-triage --fo
 
 Notes:
 
-- `docker compose` connects with the service-account key in `secrets/`, not your `gcloud` login. `gcloud` is only needed to turn the instance on and off.
+- `docker compose` connects with the service-account key in `../secrets/`, not your `gcloud` login. `gcloud` is only needed to turn the instance on and off.
 - Steps 2, 2b, 3 and 3b are safe to re-run or interrupt. The patient loader loads the whole file in one transaction, so either every patient loads or none do. The ingester saves each trial separately. `llm-parser` saves after every criterion and `embedder` after every batch, and both skip criteria that are already done, so they continue where they stopped.
 - Run step 2 after any change to `schema.sql`. The API errors on a database that is missing new columns or tables.
 - `docker compose down` only stops local containers. The instance keeps running (and billing) until step 5's `NEVER` command.
@@ -270,7 +280,7 @@ Evidence (DVC push, bucket contents, restore from the bucket, loading the snapsh
 ### `cloud-postgres`: Cloud SQL Auth Proxy
 
 - Image: `gcr.io/cloud-sql-connectors/cloud-sql-proxy:2-alpine`. The `-alpine` variant is used because the healthcheck needs `wget`.
-- Connects to the Cloud SQL instance in `$CLOUD_SQL_CONNECTION_NAME` using the key in `./secrets` (mounted read-only).
+- Connects to the Cloud SQL instance in `$CLOUD_SQL_CONNECTION_NAME` using the key in `../secrets` (mounted read-only).
 - Listens on `0.0.0.0`, so other containers reach the database at `cloud-postgres:5432`.
 - Healthcheck: the proxy's built-in `/readiness` endpoint on port 9090. Every service that uses the database (`api`, `ingester`, `llm-parser`, `embedder`, `patients`) waits for it to be healthy before starting.
 
@@ -305,7 +315,7 @@ Evidence (DVC push, bucket contents, restore from the bucket, loading the snapsh
   ```
   When the API is serving requests, the same progress logs show in `docker compose logs -f api`.
 - All routes are listed at http://localhost:8000/docs.
-- Mounts: `./secrets → /secrets`, `./src/api → /app`. Code edits show up in the container without rebuilding. Add `DEV=1` for auto-reload.
+- Mounts: `../secrets → /secrets`, `./src/api → /app`. Code edits show up in the container without rebuilding. Add `DEV=1` for auto-reload.
 - Healthcheck: calls `/health` from inside the container.
 - Dependencies: `fastapi`, `uvicorn[standard]`, `psycopg[binary]`, `google-auth[requests]`, `google-genai`. Dev: `pytest`, `pgserver`, `httpx`.
 
@@ -319,14 +329,14 @@ Evidence (DVC push, bucket contents, restore from the bucket, loading the snapsh
   - `load_db.py`: applies `schema.sql` and loads a trial into Postgres (`python load_db.py <NCT_ID>`); stores phase, brief summary, conditions and `snapshot_id` per trial
   - `stress_test.py`: runs the splitter over ~200 trials and flags suspicious splits
 - `main.py` (the default command) loads trials from the snapshot in `data/ctgov/` (checking its sha256 first), records the snapshot in the `snapshots` table and stamps each trial with its `snapshot_id`. `MAX_TRIALS` sets how many: default 10, `all` for every trial (the snapshot is sorted by NCT ID, so a limit loads the same trials every run). With no snapshot, it falls back to fetching live from CT.gov (`snapshot_id` null). Each run also applies `schema.sql`, which adds new columns and tables (e.g. `trials.phase`, `snapshots`, `llm_criteria`) to an existing database.
-- Mounts: `./secrets → /secrets`, `./src/ingester → /app`, `./docker-volumes/data → /data` (not used by the current code), `./data → /versioned-data` (`SNAPSHOT_DIR=/versioned-data/ctgov`).
+- Mounts: `../secrets → /secrets`, `./src/ingester → /app`, `./docker-volumes/data → /data` (not used by the current code), `./data → /versioned-data` (`SNAPSHOT_DIR=/versioned-data/ctgov`).
 - Dependencies: `requests`, `psycopg[binary]`, `google-genai` (Gemini on Vertex AI, for `embedder`). Dev: `pytest`, `pgserver`.
 
 ### `llm-parser`: Qwen criterion parsing
 
 - Same code and Dockerfile as `ingester`. It is built as its own image (`triage-llm-parser`) with the build arg `UV_SYNC_ARGS="--group llm"`, which adds `torch` and `transformers`. The plain ingester image stays small.
 - Default command: `python llm_parse.py`. It parses every criterion in the DB that has no result for the current model and prompt version, and skips the rest.
-- Mounts: `./secrets → /secrets`, `./src/ingester → /app` and `./docker-volumes/hf-cache → /home/app/.cache/huggingface`. The ~3 GB Qwen download happens only on the first run.
+- Mounts: `../secrets → /secrets`, `./src/ingester → /app` and `./docker-volumes/hf-cache → /home/app/.cache/huggingface`. The ~3 GB Qwen download happens only on the first run.
 - Docker on a Mac has no GPU access, so the model runs on CPU in float32. That is much slower than running it natively with `mps` (see `docs/ms2-baseline.md`).
 
 ### `embedder`: criterion embeddings (RAG step 1)
@@ -346,13 +356,13 @@ Evidence (DVC push, bucket contents, restore from the bucket, loading the snapsh
 - `load_patients.py` (the default command) applies `src/patients/schema.sql` and upserts every patient into the `patients` table. Re-running updates existing rows instead of duplicating them. To load a different file in the same format: `docker compose run --rm patients python load_patients.py <file>.json`.
 - `patients` table: the fields matching filters on most (age, stage, ER/PR/HER2, ECOG, LVEF, ...) are their own columns. Nested data (treatment history, labs, metastases, surgeries, radiation) is `jsonb`. The full original record is also kept in `record`.
 - Same Dockerfile template as `ingester` (Python + uv). Dependencies: `psycopg[binary]`. Dev: `pytest`, `pgserver`.
-- Mounts: `./secrets → /secrets`, `./src/patients → /app`, `./data → /versioned-data` (read-only; `PATIENTS_FILE=/versioned-data/patients/chatgpt_patients.json`).
+- Mounts: `../secrets → /secrets`, `./src/patients → /app`, `./data → /versioned-data` (read-only; `PATIENTS_FILE=/versioned-data/patients/chatgpt_patients.json`).
 
 ### `data-versioning`: DVC
 
 - Runs DVC for the datasets in `data/` (adapted from the course's data-versioning tutorial). `docker compose run --rm data-versioning` opens a shell; `docker compose run --rm data-versioning dvc <command>` runs one command (`dvc pull`, `dvc add`, `dvc push`, `dvc status -c`). Git commits and tags are made on your machine, outside the container.
 - Profile `tools`: never starts with `docker compose up`, only with `docker compose run`.
-- Mounts the whole repo at `/app` (DVC writes `.dvc` pointer files and needs `.git`), `./secrets → /secrets` (read-only) and `~/.config/gcloud` (read-only).
+- Mounts the whole repo at `/app` (DVC writes `.dvc` pointer files and needs `.git`), `../secrets → /secrets` (read-only) and `~/.config/gcloud` (read-only).
 - Credentials: the service-account key from `GOOGLE_APPLICATION_CREDENTIALS` if set, otherwise your `gcloud auth application-default login`. The startup message says which one it uses. The service account has Storage Admin on the bucket.
 - Unlike the tutorial, no `gcsfuse` / `--privileged`: the tutorial's images start in the bucket, ours are created locally, so DVC uploads them directly.
 - Dependencies: `dvc`, `dvc-gs`.
@@ -429,7 +439,7 @@ exec <default command>
 - **Startup order:** `depends_on` with `condition: service_healthy`, so nothing connects to the DB before the proxy is ready. `api` also depends on `ingester` with `condition: service_completed_successfully` and `required: false`. That dependency applies only when the jobs profile is active and is ignored otherwise.
 - **Healthchecks:** `cloud-postgres` and `api` have one (`frontend` doesn't), with `start_interval: 2s` for fast readiness during startup and `interval: 30s` after that.
 - **Config:** values come from `.env`. Optional ones use `${VAR:-default}`.
-- **Mounts:** `./secrets` is shared by every service that needs GCP. Source code is bind-mounted for live editing. `./docker-volumes/hf-cache` keeps the Qwen download for `llm-parser`.
+- **Mounts:** `../secrets` (next to the repo) is shared by every service that needs GCP. Source code is bind-mounted for live editing. `./docker-volumes/hf-cache` keeps the Qwen download for `llm-parser`.
 
 ---
 
@@ -504,7 +514,7 @@ cd src/patients && uv run --python 3.12 pytest
 
 ## Troubleshooting
 
-- **`cloud-postgres` stays unhealthy:** check that the instance is on (`RUNNABLE`), check `CLOUD_SQL_CONNECTION_NAME`, and check that `GOOGLE_APPLICATION_CREDENTIALS` matches the key's filename in `secrets/` (`/secrets/<filename>`). Run `docker compose logs cloud-postgres`. If the logs say "ready for new connections" but the container is still unhealthy, make sure the healthcheck uses `127.0.0.1`, not `localhost`. In the alpine image `localhost` resolves to IPv6 `::1`, which the proxy's health server doesn't listen on.
+- **`cloud-postgres` stays unhealthy:** check that the instance is on (`RUNNABLE`), check `CLOUD_SQL_CONNECTION_NAME`, and check that `GOOGLE_APPLICATION_CREDENTIALS` matches the key's filename in `../secrets/` (`/secrets/<filename>`). Run `docker compose logs cloud-postgres`. If the logs say "ready for new connections" but the container is still unhealthy, make sure the healthcheck uses `127.0.0.1`, not `localhost`. In the alpine image `localhost` resolves to IPv6 `::1`, which the proxy's health server doesn't listen on.
 - **`gcloud`: "no instance found … or you are not authorized":** `gcloud` is logged in as an account without access to the project. Run `gcloud auth list` to check, then `gcloud auth login` with your course account. Switch back later with `gcloud config set account <email>`.
 - **`gcloud`: "must be set to a valid project ID":** the project ID has quote marks around it, e.g. when copied from `.env` (`GCP_PROJECT="ac215-triage"`). Pass it without quotes: `--project ac215-triage`.
 - **`embedder`: `403 PERMISSION_DENIED … aiplatform.endpoints.predict`:** the service account is missing the **Agent Platform User** role, or it was just added; new roles can take a minute or two to take effect.
