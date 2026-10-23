@@ -24,7 +24,7 @@ services:
             - "--health-check"
             - "$CLOUD_SQL_CONNECTION_NAME"
         volumes:
-            - ./secrets:/secrets:ro
+            - ../secrets:/secrets:ro
         healthcheck:
             # proxy's built-in readiness endpoint (only reachable inside the container).
             # 127.0.0.1, not localhost: in alpine localhost resolves to ::1 (IPv6), but the
@@ -43,7 +43,7 @@ services:
         container_name: triage-ingester
         profiles: ["jobs"]
         volumes:
-            - ./secrets:/secrets
+            - ../secrets:/secrets
             - ./src/ingester:/app
             - ./docker-volumes/data:/data
             # versioned datasets (DVC): snapshot_trials.py writes data/ctgov, main.py loads from it
@@ -74,7 +74,7 @@ services:
         profiles: ["jobs"]
         command: ["python", "llm_parse.py"]
         volumes:
-            - ./secrets:/secrets
+            - ../secrets:/secrets
             - ./src/ingester:/app
             # hugging face model cache, so the ~3 GB Qwen download happens once
             - ./docker-volumes/hf-cache:/home/app/.cache/huggingface
@@ -102,7 +102,7 @@ services:
         profiles: ["jobs"]
         command: ["python", "embed_criteria.py"]
         volumes:
-            - ./secrets:/secrets
+            - ../secrets:/secrets
             - ./src/ingester:/app
         environment:
             GOOGLE_APPLICATION_CREDENTIALS: $GOOGLE_APPLICATION_CREDENTIALS
@@ -130,7 +130,7 @@ services:
         container_name: triage-patients
         profiles: ["jobs"]
         volumes:
-            - ./secrets:/secrets
+            - ../secrets:/secrets
             - ./src/patients:/app
             # versioned datasets (DVC): the patients file is in data/patients
             - ./data:/versioned-data:ro
@@ -153,7 +153,7 @@ services:
         ports:
             - 8000:8000
         volumes:
-            - ./secrets:/secrets
+            - ../secrets:/secrets
             - ./src/api:/app
         environment:
             GOOGLE_APPLICATION_CREDENTIALS: $GOOGLE_APPLICATION_CREDENTIALS
@@ -194,7 +194,7 @@ services:
         volumes:
             # the whole repo: DVC writes .dvc pointer files + data/.gitignore next to the data
             - .:/app
-            - ./secrets:/secrets:ro
+            - ../secrets:/secrets:ro
             # your `gcloud auth application-default login`, used when there's no key in secrets/
             - ${HOME}/.config/gcloud:/home/app/.config/gcloud:ro
         environment:
