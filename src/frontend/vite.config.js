@@ -12,7 +12,9 @@ export default defineConfig({
     host: true, // listen on 0.0.0.0 so the port is reachable from outside the container
     port: 3000,
     proxy: {
-      "/api": { target: API_URL, rewrite: (path) => path.replace(/^\/api/, "") },
+      // changeOrigin: send the api's own host header - cloud run routes by host, so
+      // without it a request to https://<api>.run.app gets a 404
+      "/api": { target: API_URL, changeOrigin: true, rewrite: (path) => path.replace(/^\/api/, "") },
     },
   },
 });
