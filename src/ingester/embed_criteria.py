@@ -9,6 +9,7 @@
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 
 from google import genai
@@ -26,6 +27,9 @@ LOCATION = os.environ.get("VERTEX_LOCATION", "global")
 SECTIONS = ["inclusion"]
 SAVE_EVERY = 50  # commit to the db every 50 criteria, so a crash keeps finished work
 MAX_RETRIES = 5  # per text, on rate-limit (429) errors only
+# embed calls at once - vertex only takes one text per request, so this is where the speed
+# comes from. too many -> more 429s (each retried in embed_text)
+MAX_PARALLEL = 8
 
 
 def document_text(text):
@@ -113,11 +117,14 @@ def save_embeddings(conn, rows, vectors):
 def embed_all(conn, client, nct_id=None):
     todo = criteria_to_embed(conn, nct_id)
     done = 0
-    for batch in batches(todo):
-        vectors = [embed_text(client, r["text"]) for r in batch]
-        save_embeddings(conn, batch, vectors)
-        done += len(batch)
-        print(f"embedded {done}/{len(todo)}")
+    # each batch's calls run in parallel; map keeps the order, so vectors line up w rows.
+    # db writes stay on this thread
+    with ThreadPoolExecutor(max_workers=MAX_PARALLEL) as pool:
+        for batch in batches(todo):
+            vectors = list(pool.map(lambda r: embed_text(client, r["text"]), batch))
+            save_embeddings(conn, batch, vectors)
+            done += len(batch)
+            print(f"embedded {done}/{len(todo)}")
     return done
 
 

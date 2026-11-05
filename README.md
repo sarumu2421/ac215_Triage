@@ -566,3 +566,126 @@ cd src/patients && uv run --python 3.12 pytest
 - **`/health` returns 503:** the response body says whether the DB or the GCP check failed. Check `DB_PASSWORD`, `DB_NAME`, and `GCP_PROJECT`.
 - **Build fails at `uv sync --locked`:** `uv.lock` is out of date. Run `uv lock` in that service directory.
 - **Code changes not picked up by the API:** run with `-e DEV=1`, or restart with `docker compose restart api`.
+
+---
+
+## Deploying to Cloud Run
+
+The `api` and `frontend` containers run on Cloud Run in `us-east1`, next to the Cloud SQL instance. Their images are stored in Artifact Registry (`triage-artifact-repo`, in `us-central1`). The jobs (`ingester`, `llm-parser`, `embedder`, `patients`) aren't deployed; run them from your machine as described in [Loading trial data into Cloud SQL](#loading-trial-data-into-cloud-sql-shared-database).
+
+- **Cloud SQL:** the API connects through Cloud Run's built-in Cloud SQL connection (`--add-cloudsql-instances`), so there's no `cloud-postgres` proxy container. `DB_HOST=/cloudsql/<connection name>` points `psycopg` at that connection's socket.
+- **Login:** the API runs as the `triage-service-acc` service account. It needs the **Cloud SQL Client**, **Vertex AI User** and **Secret Manager Secret Accessor** roles. The JSON key in `../secrets/` isn't used on Cloud Run.
+- **Password:** read from the `DB_PASSWORD` secret in Secret Manager.
+- **Frontend:** runs the Vite dev server. It forwards `/api/...` to the API's Cloud Run URL (`API_URL`). `changeOrigin: true` in `vite.config.js` is required: Cloud Run routes by hostname, so without it the API calls get a 404.
+
+### Which service to redeploy
+
+Redeploy only the service whose code changed. Each one is built, pushed and deployed on its own.
+
+| What changed | What to do |
+|---|---|
+| `src/api/` (code, `pyproject.toml`, `uv.lock`) | Rebuild, push and deploy `api` |
+| `src/frontend/` (code, `package.json`, `vite.config.js`) | Rebuild, push and deploy `frontend` |
+| Only a setting (env var, secret, memory, max instances) | `gcloud run services update`, no rebuild (see below) |
+| Database contents (trials, criteria, embeddings, patients) | Nothing to redeploy: run the job locally against Cloud SQL |
+| `src/ingester/`, `src/patients/`, `src/data-versioning/` | Nothing to redeploy: these don't run on Cloud Run |
+
+Pushing an image to Artifact Registry doesn't update Cloud Run by itself. You also have to run `gcloud run deploy` with the new tag.
+
+### Variables
+
+Set these in your shell first. Use a new tag for every push (`v2`, `v3`, …) so it's always clear which version is running. Check the latest tag with the `list` command at the end.
+
+```bash
+PROJECT=ac215-triage
+REGION=us-east1
+REGISTRY=us-central1-docker.pkg.dev/$PROJECT/triage-artifact-repo
+SQL_CONN=ac215-triage:us-east1:trial-matcher-postgres
+SA=triage-service-acc@$PROJECT.iam.gserviceaccount.com
+TAG=v2   # the new version you're pushing
+
+gcloud config set project $PROJECT
+gcloud auth configure-docker us-central1-docker.pkg.dev   # once per machine, lets docker push to the registry
+```
+
+### Redeploy the API
+
+Always build with `--platform linux/amd64`. On an Apple Silicon Mac, a default build is arm64, and Cloud Run fails to start it ("exec format error").
+
+```bash
+docker build --platform linux/amd64 -t $REGISTRY/api:$TAG src/api
+docker push $REGISTRY/api:$TAG
+
+gcloud run deploy triage-api \
+  --image=$REGISTRY/api:$TAG \
+  --region=$REGION \
+  --port=8000 \
+  --service-account=$SA \
+  --add-cloudsql-instances=$SQL_CONN \
+  --set-env-vars="DB_HOST=/cloudsql/$SQL_CONN,DB_USER=postgres,DB_NAME=trials,GCP_PROJECT=$PROJECT,VERTEX_LOCATION=global" \
+  --set-secrets="DB_PASSWORD=DB_PASSWORD:latest" \
+  --memory=1Gi \
+  --timeout=300 \
+  --max-instances=2 \
+  --allow-unauthenticated
+
+# check it: 503 means the database or GCP check failed (is the Cloud SQL instance on?)
+API_URL=$(gcloud run services describe triage-api --region=$REGION --format='value(status.url)')
+curl $API_URL/health
+```
+
+The API's URL stays the same across redeploys, so the frontend doesn't need redeploying after an API change.
+
+### Redeploy the frontend
+
+```bash
+API_URL=$(gcloud run services describe triage-api --region=$REGION --format='value(status.url)')
+
+docker build --platform linux/amd64 -t $REGISTRY/frontend:$TAG src/frontend
+docker push $REGISTRY/frontend:$TAG
+
+gcloud run deploy triage-frontend \
+  --image=$REGISTRY/frontend:$TAG \
+  --region=$REGION \
+  --port=3000 \
+  --set-env-vars="API_URL=$API_URL" \
+  --memory=1Gi \
+  --max-instances=2 \
+  --allow-unauthenticated
+
+# the frontend's URL (open in a browser)
+gcloud run services describe triage-frontend --region=$REGION --format='value(status.url)'
+```
+
+### Change a setting without rebuilding
+
+```bash
+# e.g. a different Gemini model for matching
+gcloud run services update triage-api --region=$REGION --update-env-vars=MATCH_MODEL=<model>
+
+# new DB password: add a version to the secret, then restart the API so it reads it
+grep '^DB_PASSWORD=' .env | cut -d= -f2- | tr -d '"\n' | gcloud secrets versions add DB_PASSWORD --data-file=-
+gcloud run services update triage-api --region=$REGION --update-secrets=DB_PASSWORD=DB_PASSWORD:latest
+```
+
+### Logs, versions and rollback
+
+```bash
+# logs
+gcloud run services logs read triage-api --region=$REGION --limit=50
+gcloud run services logs read triage-frontend --region=$REGION --limit=50
+
+# image tags in Artifact Registry
+gcloud artifacts docker images list $REGISTRY --include-tags
+
+# roll back: deploy the previous tag (same command as above, with TAG=<old tag>), or send all
+# traffic to an earlier revision
+gcloud run revisions list --service=triage-api --region=$REGION
+gcloud run services update-traffic triage-api --region=$REGION --to-revisions=<revision>=100
+```
+
+### Cost
+
+- **Cloud Run:** scales to zero when idle, so it costs nothing between requests. `--max-instances=2` caps how many copies can run at once. That limits how fast a burst of requests to the public URL can run up the Gemini bill, but doesn't stop it.
+- **Cloud SQL:** bills all the time while it's on, even when nothing connects. This is most of the cost. Stop it when you're done; see [Loading trial data into Cloud SQL](#loading-trial-data-into-cloud-sql-shared-database). While it's stopped, the deployed API's `/health` returns 503 and matching fails.
+- **Artifact Registry:** billed for image storage. Delete old tags you no longer need.
