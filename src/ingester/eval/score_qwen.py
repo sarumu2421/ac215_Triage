@@ -3,9 +3,11 @@
 # scored separately on dev (the 50 we wrote the rules from) and test (the new 100, the honest score)
 # each predictions file is a csv w criterion_id + the 5 type columns (1 = tagged, blank/0 = not)
 # prints a table per file per split + appends every row to eval/scores.csv
+# w --wandb, also logs each predictions file as one run to weights & biases
 
-# to run (from src/ingester): uv run python eval/score_qwen.py qwen_v2.csv qwen_v3.csv qwen_v4.csv
-#   ^ REPLACE qwen_v2.csv etc. w the paths to our saved qwen prediction csvs
+# to run (from src/ingester): uv run python eval/score_qwen.py eval/predictions/qwen_v2.csv eval/predictions/qwen_v3.csv eval/predictions/qwen_v4.csv
+# w w&b: uv run --env-file ../../.env --group eval python eval/score_qwen.py qwen_v2.csv qwen_v3.csv qwen_v4.csv --wandb
+#   (needs WANDB_API_KEY in the repo's .env,  --env-file loads it)
 
 import csv
 import os
@@ -28,6 +30,10 @@ SCORES = os.path.join(HERE, "scores.csv")
 SCORE_COLS = ["scored_at", "predictions", "split", "n", "type", "tp", "fp", "fn", "precision", "recall", "f1"]
 
 TYPES = ["negation", "temporal", "numeric", "demographic", "administrative"]
+
+#where --wandb runs go (team + project on wandb.ai)
+WANDB_ENTITY = "sarumu2421-harvard-university"
+WANDB_PROJECT = "ac215-triage"
 
 #load a csv into a dict: criterion_id -> that row (a dict of column -> value)
 def read_csv(path):
@@ -96,8 +102,20 @@ def save_rows(rows):
             w.writerow({k: round(v, 4) if isinstance(v, float) else v for k, v in r.items()})
 
 
+#score() rows -> flat w&b metric names, e.g. "test/negation/f1", "dev/macro/precision"
+def wandb_metrics(split, rows):
+    return {f"{split}/{r['type']}/{m}": r[m]
+            for r in rows for m in ["tp", "fp", "fn", "precision", "recall", "f1"]
+            if r[m] != ""} #macro has no tp/fp/fn
+
+
 if __name__ == "__main__":
     scored_at = datetime.now().isoformat(timespec="seconds") #same stamp for every row of this run
+
+    use_wandb = "--wandb" in sys.argv
+    pred_paths = [a for a in sys.argv[1:] if a != "--wandb"]
+    if use_wandb:
+        import wandb 
 
     labels_by_split = {}
     for split, path in SPLITS.items():
@@ -112,8 +130,9 @@ if __name__ == "__main__":
         labels_by_split[split] = labels
 
     #score each predictions file (v2, v3, v4, etc) one after another, on each split
-    for path in sys.argv[1:]:
+    for path in pred_paths:
         preds = read_csv(path)
+        metrics = {} #every split's scores for this file, logged to w&b together
         for split, labels in labels_by_split.items():
             #skip split if qwen's csv is missing any of its labeled criteria
             missing = [cid for cid in labels if cid not in preds]
@@ -126,5 +145,19 @@ if __name__ == "__main__":
             print_table(rows)
             save_rows([{"scored_at": scored_at, "predictions": os.path.basename(path), "split": split,
                         "n": len(labels), **r} for r in rows])
+            metrics.update(wandb_metrics(split, rows))
+
+        #one w&b run per predictions file, e.g. "qwen_v2". model + prompt version come from the csv
+        if use_wandb and metrics:
+            first = next(iter(preds.values()))
+            run = wandb.init(
+                entity=WANDB_ENTITY,
+                project=WANDB_PROJECT,
+                name=os.path.splitext(os.path.basename(path))[0],
+                config={"model": first.get("model", ""),
+                        "prompt_version": first.get("prompt_version", "")},
+            )
+            run.log(metrics)
+            run.finish() #close it so the next file gets its own run
 
     print(f"\nsaved to {SCORES}")
