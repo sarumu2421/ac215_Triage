@@ -1,0 +1,2786 @@
+criterion_id,split,negation,temporal,numeric,demographic,administrative,valid_json,model,prompt_version,raw_output
+NCT04065321-exclusion-7,dev,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic""],
+  ""items"": [
+    {
+      ""concept"": ""pregnancy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""lactation"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06184750-exclusion-18,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""Warfarin"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT03577197-inclusion-2,dev,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""participating hospital"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""in the Netherlands""
+    }
+  ]
+}"
+NCT05296564-exclusion-24,dev,0,0,1,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""LVEF"",
+      ""negated"": false,
+      ""threshold"": ""<= 40%"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07695948-inclusion-4,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""acupuncture"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05673304-inclusion-1,dev,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""neoadjuvant chemotherapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07341867-inclusion-2,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""Duffy null phenotype"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""previous testing"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06522568-unspecified-2,dev,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""upcoming appointment"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within 4 weeks""
+    }
+  ]
+}
+```"
+NCT05490433-inclusion-0,dev,0,0,1,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""adult female"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": ""≥ 19 years"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""scheduled to undergo therapeutic mastectomy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""desire immediate breast reconstruction (IBR)"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT03897270-exclusion-5,dev,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic""],
+  ""items"": [
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""not adult""
+    }
+  ]
+}
+```"
+NCT05652569-exclusion-5,dev,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""physical handicap"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""mental handicap"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""severe comorbidity"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07643584-exclusion-23,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""HER2 status"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07159451-exclusion-21,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"{""types"": [""negation""], ""items"": [{""concept"": ""person deprived of their liberty"", ""negated"": true, ""threshold"": null, ""time_window"": null}]}"
+NCT07541079-inclusion-8,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""Grade 2 or 3 adverse events"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07136974-exclusion-13,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""history of immunodeficiency disorders"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""other acquired/congenital immune deficiencies"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""organ transplantation"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05505357-inclusion-5,dev,0,0,1,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""initial tumor size"",
+      ""negated"": false,
+      ""threshold"": ""<= 5cm"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""cN stage"",
+      ""negated"": false,
+      ""threshold"": ""≤ C0-2"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07579286-inclusion-6,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""patients"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""after surgical treatment"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""in the scope of breast resection"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""sentinel lymph node biopsy (SLNB)"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""without axillary surgery"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07788222-inclusion-12,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""major surgery"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""≥ 4 weeks""
+    },
+    {
+      ""concept"": ""radiation therapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""≥ 4 weeks""
+    },
+    {
+      ""concept"": ""stereotactic radiotherapy for palliative purposes"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""≥ 2 weeks""
+    }
+  ]
+}
+```"
+NCT07861139-exclusion-11,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""anti-HER2 therapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""antibody"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""protein drug"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07093775-inclusion-2,dev,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""available clinicopathologic data"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""21-gene Oncotype DX assay results"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06889610-exclusion-25,dev,,,,,,0,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation"", ""demographic"", ""administrative""],
+  ""items"": [
+    {
+      ""concept"": ""melanoma"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""pembrolizumab/toripalimab treatment"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""uncontrolled hypertension"",
+      ""negated"": false,
+      ""threshold"": ""systolic blood pressure ≥150 mmHg OR diastolic blood pressure ≥100 mmHg"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""two or more antihypertensive drugs"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""proteinuria"",
+      ""negated"": false,
+      ""threshold"": ""≥2+"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""24-hour urine protein"",
+      ""negated"": false,
+      ""threshold"": "">1.0 g"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""significant clinically meaningful cardiovascular diseases"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""acute myocardial infarction"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""severe/unstable angina"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""coronary artery bypass grafting"",
+      ""negated"": false"
+NCT07796880-exclusion-19,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""underlying gastrointestinal disorders"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""chronic diarrhea"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""constipation"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""inability to swallow"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""intestinal obstruction"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""other conditions interfering with drug intake and absorption"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05706129-exclusion-22,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""prior EBRT"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""more than 25%""
+    }
+  ]
+}
+```"
+NCT06349642-inclusion-11,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""secondary cancer diagnosis"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""participation interferes with systemic anti-cancer standard of care treatment"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT04529044-exclusion-26,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""known hypersensitivity"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07331740-inclusion-0,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""clear breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""confirmed by histopathology"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""received surgical treatment"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07759947-exclusion-8,dev,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""clinical trial"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT04803539-inclusion-2,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""positive ctDNA"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""after curative surgery and/or adjuvant chemotherapy""
+    }
+  ]
+}
+```"
+NCT05760378-exclusion-22,dev,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""angina pectoris"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07447414-exclusion-11,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""contrast mammography"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05598879-inclusion-0,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""new cardio-oncology consultation"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07000396-exclusion-2,dev,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""other concomitant cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""chronic disease"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05932862-exclusion-15,dev,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""prior treatment"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06115486-exclusion-2,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""any current treatment"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""cytotoxic chemotherapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07817056-exclusion-8,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"{""types"": [""negation""], ""items"": [
+    {""concept"": ""any condition or reason"", ""negated"": false, ""threshold"": null, ""time_window"": null}
+]}"
+NCT06723990-exclusion-6,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""Stage IV breast cancer"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06195618-inclusion-5,dev,0,0,1,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""weight"",
+      ""negated"": false,
+      ""threshold"": "">= 50 kg"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07080944-exclusion-7,dev,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""pregnancy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06954831-exclusion-13,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""clinically significant uncontrolled illness"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06462079-exclusion-4,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""hemorrhagic metastasis"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07683754-inclusion-2,dev,1,0,0,1,1,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation"", ""demographic"", ""administrative""],
+  ""items"": [
+    {
+      ""concept"": ""pathologically documented breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""locally advanced and unresectable"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""metastatic"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""curative intent"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""histologically confirmed HER2+ and HR+ (ER+ and/or PR+)"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""mBC"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""ER, PR, and HER2 measurements"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""HR-positive"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07391774-inclusion-16,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""prior history of invasive ER-positive breast cancer"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""ER-negative breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06970912-inclusion-1,dev,0,0,0,1,1,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""administrative""],
+  ""items"": [
+    {
+      ""concept"": ""pathological HR positivity"",
+      ""negated"": false,
+      ""threshold"": ""≥10%"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""HER2 negativity"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07109726-inclusion-7,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""standard therapies"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""contraindicated"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""intolerable"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""patient refused"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07791771-exclusion-13,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""other malignant tumors"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": ""within 5 years""
+    }
+  ]
+}
+```"
+NCT06787118-inclusion-13,dev,,,,,,0,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""absolute neutrophil count"",
+      ""negated"": false,
+      ""threshold"": ""≥ 1.5 × 10^9/L"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""platelet count"",
+      ""negated"": false,
+      ""threshold"": ""≥ 100 × 10^9/L"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""hemoglobin level"",
+      ""negated"": false,
+      ""threshold"": ""≥ 9.0 g/dL"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""estimated glomerular filtration rate (eGFR)"",
+      ""negated"": false,
+      ""threshold"": ""≥ 30 mL/min by a Cockcroft-Gault formula"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""alanine transaminase (ALT)"",
+      ""negated"": false,
+      ""threshold"": ""≤ 1.5 × ULN"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""aspartate transaminase (AST)"",
+      ""negated"": false,
+      ""threshold"": ""≤ 1.5 × ULN"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""total serum bilirubin"",
+      ""negated"": false,
+      ""threshold"": ""≤ ULN"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""direct bilirubin"",
+      ""negated"": false,
+      ""threshold"": ""≤ 1.5 × ULN"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""gilbert's syndrome"",
+      ""negated"": false,
+      """
+NCT06435104-inclusion-0,dev,0,0,1,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""sex"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": ""18-80 years"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06383026-inclusion-3,dev,0,0,1,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""≥30-39 years of age"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within 1 year""
+    },
+    {
+      ""concept"": ""first-degree family member with breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07186296-exclusion-4,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""previous cancer treatment"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within the past 6 months""
+    }
+  ]
+}
+```"
+NCT07874880-exclusion-18,dev,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""concurrent congestive heart failure"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""prior history of class III/IV cardiac disease (NYHA)"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""myocardial infarction within the last 6 months"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within 6 months""
+    },
+    {
+      ""concept"": ""unstable arrhythmias"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""unstable angina"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""other poorly controlled cardiac conditions"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06380816-exclusion-16,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""autoimmune disease"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""history of autoimmune condition"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""transplant"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06835426-unspecified-12,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""suspected brain tumor"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""indication to undergo resective surgery"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06795529-unspecified-2,test,,,,,,0,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""temporal""],
+  ""items"": [
+    {
+      ""concept"": ""Epic EOL Care Index"",
+      ""negated"": false,
+      ""threshold"": "">="" + 15,
+      ""time_window"": ""within 8 weeks""
+    }
+  ]
+}
+```"
+NCT05007379-exclusion-6,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""biospecimen collection"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07749586-inclusion-3,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""radiographic progression"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""measurable lesion"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06441890-inclusion-8,test,0,0,0,1,1,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""administrative""],
+  ""items"": [
+    {
+      ""concept"": ""AJCC clinical stage"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""cT1c-T3"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""cN0-N2"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05057598-exclusion-6,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""breast cancer diagnosis"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""clinical diagnosis of Alzheimer's Disease"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07201194-inclusion-1,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""chemotherapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""nausea"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07574749-exclusion-12,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""history of immunodeficiency"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT03144648-exclusion-8,test,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic""],
+  ""items"": [
+    {
+      ""concept"": ""sex"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""pathology"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07238894-exclusion-1,test,0,0,0,1,1,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""administrative""],
+  ""items"": [
+    {
+      ""concept"": ""missing clinical and pathological data"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""pregnant or lactating women"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""known allergies, intolerances, or contraindications to cryotherapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""vulnerable populations"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT04119024-exclusion-23,test,1,1,1,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation"", ""temporal"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""clinically significant ECG abnormalities"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""symptoms of cardiac ischemia"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""arrhythmias"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""left ventricular ejection fraction (LVEF)"",
+      ""negated"": false,
+      ""threshold"": ""< 45%"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07389200-inclusion-0,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""histopathological diagnosis"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05817227-exclusion-2,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""diabetes"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""hypertension"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""active infectious states"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""HIV infection"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""Hepatitis B or C"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""chronic inflammatory diseases"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""current or previous neoplasms"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""heart disease"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""drug treatment"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05544240-exclusion-21,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""participating in or has participated in a study"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within 4 weeks prior to""
+    },
+    {
+      ""concept"": ""using an investigational device"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within 4 weeks prior to""
+    }
+  ]
+}
+```"
+NCT07457359-inclusion-1,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""ER"",
+      ""negated"": true,
+      ""threshold"": ""< 1%"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""PR"",
+      ""negated"": true,
+      ""threshold"": ""< 1%"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""HER2"",
+      ""negated"": true,
+      ""threshold"": ""negative"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT03909282-inclusion-2,test,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic""],
+  ""items"": [
+    {
+      ""concept"": ""sex"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": ""18-older"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06507930-exclusion-8,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""hospice care"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": ""planned outside of a home setting""
+    }
+  ]
+}
+```"
+NCT04109079-inclusion-7,test,1,1,1,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation"", ""temporal"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""dual tracer sentinel node biopsy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""after NACT""
+    },
+    {
+      ""concept"": ""single tracer sentinel node biopsy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT03177902-inclusion-0,test,0,0,0,1,1,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""administrative""],
+  ""items"": [
+    {
+      ""concept"": ""sex"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""primary breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07529353-inclusion-0,test,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic""],
+  ""items"": [
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": "">= 18 years"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06900374-inclusion-0,test,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic""],
+  ""items"": [
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": ""> 40 years"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07826338-inclusion-8,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""willingness to participate"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""ability to provide written informed consent"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT03017573-exclusion-5,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"{""types"": [""negation""], ""items"": [
+    {""concept"": ""individually deprived of liberty"", ""negated"": true, ""threshold"": null, ""time_window"": null},
+    {""concept"": ""placed under the authority of a tutor"", ""negated"": true, ""threshold"": null, ""time_window"": null}
+]}"
+NCT04660435-exclusion-7,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""metastatic disease"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""isolated to the central nervous system (CNS)"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""metastatic involvement of any other site"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""surgical excision of CNS metastasis"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""tumor tissue"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06059469-inclusion-3,test,1,1,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation"", ""temporal""],
+  ""items"": [
+    {
+      ""concept"": ""confirmed diagnosis of progressive metastatic TNBC"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""prior to""
+    },
+    {
+      ""concept"": ""presenting measurable disease on 18F-FDG PET/CT"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within 2 weeks""
+    },
+    {
+      ""concept"": ""Brain MRI for brain metastases"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within 4 weeks""
+    }
+  ]
+}
+```"
+NCT05677802-inclusion-0,test,0,0,1,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": "">= 18 years"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06876714-inclusion-17,test,1,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""negation""],
+  ""items"": [
+    {
+      ""concept"": ""living with HIV"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""healthy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""low risk of AIDS-related illnesses"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05502224-exclusion-7,test,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic""],
+  ""items"": [
+    {
+      ""concept"": ""AJCC stage"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07542405-exclusion-16,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""biological relative"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07523789-inclusion-0,test,0,0,1,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": ""≥ 18 years"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""biopsy pathology"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""postoperative pathology"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""triple-negative breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""complete neoadjuvant therapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""surgical treatment"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""complete postoperative pathology results"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""basic information"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07352930-inclusion-1,test,0,0,1,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""sex"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": ""≥ 18 years"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07387263-inclusion-0,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""germline testing"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07658170-exclusion-22,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""decompensated comorbidities"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06590857-exclusion-8,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""hypersensitivity"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""allergy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06111417-inclusion-3,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""disease"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""≤ 6 months""
+    }
+  ]
+}
+```"
+NCT07489053-exclusion-6,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""history of severe mental illness"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within the medical record""
+    },
+    {
+      ""concept"": ""current major depressive disorder"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""active suicidal ideation"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""active substance misuse"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06774027-exclusion-4,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""prior receipt of an experimental ADC"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""in the metastatic setting""
+    }
+  ]
+}
+```"
+NCT07290166-exclusion-19,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""study participation"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07866430-inclusion-1,test,0,0,1,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": ""≥ 60 years"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07245316-exclusion-15,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06865755-inclusion-7,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""willingness"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""ability"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06750484-exclusion-21,test,1,1,1,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation"", ""temporal"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""myocardial infarction"",
+      ""negated"": false,
+      ""threshold"": ""within 6 months before enrolment"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""congestive heart failure"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""corrected QT interval"",
+      ""negated"": false,
+      ""threshold"": "">470 ms (females) or >450 ms (male)"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06220214-exclusion-2,test,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic""],
+  ""items"": [
+    {
+      ""concept"": ""pregnancy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT04261244-exclusion-24,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""patients"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05492682-exclusion-27,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""prior or concurrent malignancy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05107674-inclusion-7,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""adherence"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06499168-exclusion-5,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""second primary cancer"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07677839-inclusion-3,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""informed consent"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT04072653-exclusion-15,test,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic""],
+  ""items"": [
+    {
+      ""concept"": ""pregnancy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""breastfeeding"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05735080-exclusion-21,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""irradiation"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""to > 25%""
+    }
+  ]
+}
+```"
+NCT07213206-exclusion-11,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""metastatic (Stage 4) breast cancer"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06891833-inclusion-9,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""ECOG"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06774963-inclusion-5,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""measurable disease"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07348744-inclusion-3,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""breast cancer"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07189871-exclusion-15,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""blood product transfusion"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": ""within 2 weeks""
+    }
+  ]
+}
+```"
+NCT07021261-inclusion-3,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""surgical resection"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05972343-unspecified-3,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": "">= 18 years"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06635096-exclusion-13,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""foreign body implantation"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07458646-inclusion-0,test,0,0,1,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": ""≥ 18 years"",
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""ASA physical status"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05491395-inclusion-1,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""radical mastectomy"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""immediate reconstruction with a prosthesis"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07580833-exclusion-29,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"{""types"": [""negation""], ""items"": [{""concept"": ""lactose intolerance"", ""negated"": false, ""threshold"": null, ""time_window"": null}]}"
+NCT03449264-inclusion-1,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""invasive or in situ tumor pathology"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07719634-inclusion-0,test,0,0,1,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""sex"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""age"",
+      ""negated"": false,
+      ""threshold"": ""≥ 18 years"",
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06937281-exclusion-9,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""radiotherapy"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""history of SLE"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""history of systemic scleroderma"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""history of IPF"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""history of ataxia telangiectasia"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""pregnancy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07610499-exclusion-9,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""diagnosed"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06966700-inclusion-3,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""ECOG performance status"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within 28 days before C1D1""
+    }
+  ]
+}
+```"
+NCT05909332-inclusion-7,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""Informed Consent Form"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT03562273-inclusion-8,test,0,0,0,1,1,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""administrative""],
+  ""items"": [
+    {
+      ""concept"": ""women"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""childbearing potential"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""menstrual period"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""negative serum pregnancy test"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""pregnancy waiver form"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06297811-inclusion-4,test,1,1,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation"", ""temporal""],
+  ""items"": [
+    {
+      ""concept"": ""prior systemic chemotherapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""up to one""
+    },
+    {
+      ""concept"": ""paclitaxel plus carboplatin chemotherapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06336070-exclusion-9,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""usually taking beta-blockers"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""drugs altering nervous system functioning"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}"
+NCT07225114-exclusion-15,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"{""types"": [""negation""], ""items"": [{""concept"": ""cardiac shunts"", ""negated"": false, ""threshold"": null, ""time_window"": null}]}"
+NCT06417801-inclusion-6,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""CDK4/6i therapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""endocrine therapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""first line setting"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07064018-exclusion-24,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""concomitant use of strong inhibitors or inducers"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07295457-inclusion-1,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""non-metastatic breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT04430595-exclusion-14,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""prolonged or serious heart disease"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""during""
+    }
+  ]
+}
+```"
+NCT07687225-exclusion-8,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""participation in another clinical trial"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06358573-exclusion-28,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""live attenuated vaccine"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""within 30 days prior to registration""
+    }
+  ]
+}
+```"
+NCT06916637-exclusion-10,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""claustrophobia"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""other mental illness"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT04344496-inclusion-4,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""informed consent"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05505643-exclusion-8,test,0,0,0,0,1,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"{""types"": [""administrative""], ""items"": [{""concept"": ""breast augmentation"", ""negated"": false, ""threshold"": null, ""time_window"": null}]}"
+NCT07732686-inclusion-2,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""informed consent"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06719206-exclusion-2,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""severe psychiatric disease"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07321145-inclusion-1,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""pathologically confirmed breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""prior to""
+    }
+  ]
+}
+```"
+NCT07229313-exclusion-8,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""PTK7 - targeted therapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07191717-exclusion-32,test,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic""],
+  ""items"": [
+    {
+      ""concept"": ""pregnancy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""during treatment""
+    },
+    {
+      ""concept"": ""breastfeeding"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""for 1 week after last dose""
+    }
+  ]
+}
+```"
+NCT04158843-exclusion-19,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""multiple metastatic lesions"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07648810-inclusion-0,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""ASA I"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""ASA II"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""BMI"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06885671-exclusion-11,test,0,0,0,0,1,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""administrative""],
+  ""items"": [
+    {
+      ""concept"": ""Ipsilateral implanted cardiac device"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07335354-unspecified-0,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""genetic predisposition"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""diagnosed breast cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""ductal carcinoma in situ"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""invasive cancer"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07770243-inclusion-1,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""symptom"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""in the past month""
+    },
+    {
+      ""concept"": ""Numeric Rating Scale"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06395506-inclusion-20,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""cancer"",
+      ""negated"": true,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07477938-inclusion-0,test,0,0,1,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""demographic"", ""numeric""],
+  ""items"": [
+    {
+      ""concept"": ""adults"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""intellectual disability"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""support needs"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT05780814-inclusion-11,test,0,1,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""temporal""],
+  ""items"": [
+    {
+      ""concept"": ""sleep problems"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""≥ 3 months""
+    }
+  ]
+}
+```"
+NCT07537699-exclusion-8,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""local inflammation"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""infection"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}"
+NCT06725940-exclusion-12,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""cytotoxic chemotherapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""endocrine therapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""biological therapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""radiotherapy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06645808-inclusion-33,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""pancreas carcinoma"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT07664579-inclusion-2,test,0,0,0,1,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"{""types"": [""demographic""], ""items"": [
+    {
+        ""concept"": ""committed relationship"",
+        ""negated"": false,
+        ""threshold"": null,
+        ""time_window"": null
+    },
+    {
+        ""concept"": ""partner availability"",
+        ""negated"": false,
+        ""threshold"": null,
+        ""time_window"": null
+    },
+    {
+        ""concept"": ""partner willingness"",
+        ""negated"": false,
+        ""threshold"": null,
+        ""time_window"": null
+    }
+]}"
+NCT07544134-exclusion-9,test,0,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [],
+  ""items"": [
+    {
+      ""concept"": ""pregnancy"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    },
+    {
+      ""concept"": ""lactation"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": null
+    }
+  ]
+}
+```"
+NCT06757634-inclusion-3,test,1,0,0,0,0,1,Qwen/Qwen2.5-1.5B-Instruct,v2,"```json
+{
+  ""types"": [""negation""],
+  ""items"": [
+    {
+      ""concept"": ""progression of disease"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""during or within 12 months of completing (neo)adjuvant endocrine therapy""
+    },
+    {
+      ""concept"": ""progression of disease"",
+      ""negated"": false,
+      ""threshold"": null,
+      ""time_window"": ""after 12 months of completing (neo)adjuvant endocrine therapy""
+    }
+  ]
+}
+```"
