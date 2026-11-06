@@ -21,3 +21,5 @@ __pycache__/
 
 # misc
 .DS_Store
+# weights & biases local run cache (score_qwen.py --wandb)
+wandb/

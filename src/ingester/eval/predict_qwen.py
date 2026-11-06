@@ -1,0 +1,115 @@
+# predict_qwen.py - run qwen on every eval criterion (dev 50 + test 100) and save its types
+# as 0/1 columns, the same shape as our hand labels, so score_qwen.py can compare them.
+# qwen replies w a list of type names ({"types": ["negation", "temporal"], ...}) -
+# this turns that into negation=1, temporal=1, numeric=0, ... (blank if the json was invalid)
+# reads the eval csvs, not the database: most eval criteria are from trials that were never loaded
+#
+# run (from src/ingester):
+#   uv run --group llm python eval/predict_qwen.py                                 -> prompt v2 (llm_parse.py)
+#   uv run --group llm python eval/predict_qwen.py --prompt prompts/prompt_v3.py   -> any prompt file w
+#                                                    PROMPT_VERSION + SYSTEM_PROMPT in it (one per version in prompts/)
+#   add --limit 3 to try a few rows first
+# saves each row as it goes + skips rows already done, so a rerun picks up where it stopped
+import csv
+import importlib.util
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+import llm_parse # noqa: E402
+from llm_parse import TYPES, parse_output # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EVAL_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "..", "data", "eval"))
+#same splits as score_qwen.py. predict on both (labels not needed), score separately
+SPLITS = {
+    "dev": os.path.join(EVAL_DIR, "criterion_labels.csv"), # original 50
+    "test": os.path.join(EVAL_DIR, "criterion_labels_batch2.csv"), # new 100
+}
+OUT_DIR = os.path.join(HERE, "predictions")
+
+LABEL_COLS = ["negation", "temporal", "numeric", "demographic", "administrative"]
+OUT_COLS = ["criterion_id", "split"] + LABEL_COLS + ["valid_json", "model", "prompt_version", "raw_output"]
+
+
+def load_prompt(path):
+    # no --prompt -> v2, the prompt in llm_parse.py. else load PROMPT_VERSION + SYSTEM_PROMPT from the file
+    if path is None:
+        return llm_parse.PROMPT_VERSION, llm_parse.SYSTEM_PROMPT
+    spec = importlib.util.spec_from_file_location("prompt", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.PROMPT_VERSION, mod.SYSTEM_PROMPT
+
+
+def to_row(c, data, raw, model_name, version):
+    # qwen's type list -> 0/1 per type
+    # invalid json -> blank types (scores as "tagged nothing")
+    types = data["types"] if data else None
+    return {"criterion_id": c["criterion_id"], "split": c["split"],
+            **{t: (int(t in types) if data else "") for t in LABEL_COLS},
+            "valid_json": int(data is not None), "model": model_name,
+            "prompt_version": version, "raw_output": raw}
+
+
+def eval_criteria():
+    # every criterion in the eval csvs, w/which split it's from
+    rows = []
+    for split, path in SPLITS.items():
+        if not os.path.exists(path):
+            print(f"skipping {split}: {path} not found")
+            continue
+        with open(path, newline="") as f:
+            rows += [{"criterion_id": r["criterion_id"], "text": r["text"], "split": split}
+                     for r in csv.DictReader(f)]
+    return rows
+
+
+def already_done(out_path):
+    if not os.path.exists(out_path):
+        return set()
+    with open(out_path, newline="") as f:
+        return {r["criterion_id"] for r in csv.DictReader(f)}
+
+
+if __name__ == "__main__":
+    assert set(LABEL_COLS) == TYPES # label columns must match types qwen can say
+
+    prompt_path = sys.argv[sys.argv.index("--prompt") + 1] if "--prompt" in sys.argv else None
+    limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None
+    version, system_prompt = load_prompt(prompt_path)
+
+    # one file per prompt version, e.g. predictions/qwen_v2.csv
+    os.makedirs(OUT_DIR, exist_ok=True)
+    out_path = os.path.join(OUT_DIR, f"qwen_{version}.csv")
+    done = already_done(out_path)
+    todo = [c for c in eval_criteria() if c["criterion_id"] not in done][:limit]
+    if not todo:
+        sys.exit(f"nothing to do - every eval criterion is already in {out_path}")
+
+    # imported here so the rest of the file works w/o torch installed
+    from try_qwen import MODEL_NAME, ask, load_model
+
+    # only load the model (~3gb, a few seconds) once we know there's work to do
+    tok, model, device = load_model()
+    print(f"predicting {len(todo)} criteria ({len(done)} already done) w {MODEL_NAME} "
+          f"+ prompt {version} on {device} -> {out_path}")
+
+    n_valid = 0
+    new_file = not os.path.exists(out_path)
+    with open(out_path, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=OUT_COLS)
+        if new_file:
+            w.writeheader()
+        for c in todo:
+            # same input + settings as llm_parse.py, so scores match what the app would show
+            raw = ask(tok, model, device, f"criterion: {c['text']}", system=system_prompt, max_new_tokens=400)
+            data = parse_output(raw)
+            w.writerow(to_row(c, data, raw, MODEL_NAME, version))
+            f.flush() # save each row right away, so crash keeps finished work
+            n_valid += data is not None
+            print(f"[{c['criterion_id']}] {c['text'][:70]}\n  -> {json.dumps(data['types']) if data else 'INVALID'}")
+
+    print(f"\npredicted {len(todo)}, valid json {n_valid}/{len(todo)} -> {out_path}")
