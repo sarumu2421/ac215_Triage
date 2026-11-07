@@ -53,6 +53,9 @@ workerPoolSpecs:
         # vertex mounts the gpu driver at /usr/local/nvidia - our python-slim image doesn't
         # look there (nvidia's cuda images set this), so torch couldn't find the gpu w/o it
         - {name: LD_LIBRARY_PATH, value: "/usr/local/nvidia/lib64:/usr/local/nvidia/lib"}
+        # less wasted gpu memory between different-length examples (n500 run hit the t4's 15gb limit,
+        # recovered, but the bigger runs see more of the longest examples)
+        - {name: PYTORCH_CUDA_ALLOC_CONF, value: "expandable_segments:True"}
 serviceAccount: $SA
 baseOutputDirectory:
   outputUriPrefix: gs://$BUCKET/train/runs/$NAME

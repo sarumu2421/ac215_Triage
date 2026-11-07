@@ -26,8 +26,8 @@ train = [
 package = false
 
 # linux (docker images, vertex) gets torch built for cuda 12.6, not pypi's default cuda 13 build:
-# vertex's t4 gpu driver is too old for cuda 13 -> torch couldn't see the gpu (test job 11/7).
-# mac (local dev) keeps the normal pypi torch
+# works w older gpu drivers too (vertex's t4 driver 580 supports both - the actual vertex gpu fix
+# was LD_LIBRARY_PATH in train/submit_job.sh). mac (local dev) keeps the normal pypi torch
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux'" }]
 
