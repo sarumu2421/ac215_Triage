@@ -13,6 +13,7 @@ docker-volumes/
 /data/ctgov/
 /data/patients/
 /data/eval/
+/data/train/
 
 # python
 __pycache__/
