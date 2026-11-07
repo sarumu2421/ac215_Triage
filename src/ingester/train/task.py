@@ -85,6 +85,11 @@ def main():
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     device = pick_device()
+    # on vertex (AIP_MODEL_DIR set) w/o a working gpu -> stop now, don't train for hours on cpu
+    if os.environ.get("AIP_MODEL_DIR") and device != "cuda":
+        sys.exit(f"no gpu on vertex (torch {torch.__version__}, cuda build {torch.version.cuda}) - check driver")
+    if device == "cuda":
+        print(f"gpu: {torch.cuda.get_device_name(0)}, torch {torch.__version__}, cuda {torch.version.cuda}")
     tok = AutoTokenizer.from_pretrained(MODEL_NAME)
     # base weights in float32 (lora training needs fp32 trainable params); on gpu,
     # autocast does the math in fp16 for speed (t4 has no bf16)
