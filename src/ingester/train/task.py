@@ -91,9 +91,11 @@ def main():
     if device == "cuda":
         print(f"gpu: {torch.cuda.get_device_name(0)}, torch {torch.__version__}, cuda {torch.version.cuda}")
     tok = AutoTokenizer.from_pretrained(MODEL_NAME)
-    # base weights in float32 (lora training needs fp32 trainable params); on gpu,
-    # autocast does the math in fp16 for speed (t4 has no bf16)
-    model = AutoModelForCausalLM.from_pretrained(MODEL_NAME, dtype=torch.float32).to(device)
+    # gpu: frozen base weights in fp16 (half the memory - fp32 nearly ran out on the t4's 15gb in
+    # the test job), autocast does the math in fp16 (t4 has no bf16). peft keeps the lora weights
+    # we train in fp32 (checked below). cpu/mps: everything fp32
+    base_dtype = torch.float16 if device == "cuda" else torch.float32
+    model = AutoModelForCausalLM.from_pretrained(MODEL_NAME, dtype=base_dtype).to(device)
     # don't keep every layer's activations - recompute in backward. slower, but the ~1.8k token
     # prompt wouldn't fit in t4 memory otherwise
     model.gradient_checkpointing_enable()
@@ -103,6 +105,8 @@ def main():
                       target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])
     model = get_peft_model(model, lora)
     model.print_trainable_parameters()
+    # fp16 trainable weights would break the grad scaler + lose precision -> must be fp32
+    assert all(p.dtype == torch.float32 for p in model.parameters() if p.requires_grad), "lora weights not fp32"
 
     examples = [build_example(tok, r["text"], r["raw"]) for r in rows]
     total_steps = args.epochs * len(examples) // args.grad_accum
@@ -119,7 +123,7 @@ def main():
     use_amp = device == "cuda"
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
-    config = {"model": MODEL_NAME, "prompt_version": PROMPT_VERSION, "train_data": "train_v1",
+    config = {"model": MODEL_NAME, "prompt_version": PROMPT_VERSION, "train_data": "train_v1", "base_dtype": str(base_dtype),
               "label_model": rows[0]["model"], "n_train": len(examples), "epochs": args.epochs, "lr": args.lr,
               "lora_r": args.lora_r, "grad_accum": args.grad_accum, "total_steps": total_steps, "seed": SEED}
     run = None
@@ -156,14 +160,20 @@ def main():
             if step >= total_steps:
                 break
 
+    # peak gpu memory - how close we got to the t4's 15gb
+    peak_gb = round(torch.cuda.max_memory_allocated() / 1e9, 1) if device == "cuda" else None
+    minutes = round((time.time() - start) / 60, 1)
+    print(f"done in {minutes} min, peak gpu memory {peak_gb} gb")
+
     # saves only the lora matrices + adapter_config.json (which base model it goes on)
     os.makedirs(out, exist_ok=True)
     model.save_pretrained(out)
     with open(os.path.join(out, "train_config.json"), "w") as f:
-        json.dump({**config, "minutes": round((time.time() - start) / 60, 1)}, f, indent=2)
+        json.dump({**config, "minutes": minutes, "peak_gpu_gb": peak_gb}, f, indent=2)
     print(f"saved adapter -> {out}")
     if run:
-        run.summary["minutes"] = round((time.time() - start) / 60, 1)
+        run.summary["minutes"] = minutes
+        run.summary["peak_gpu_gb"] = peak_gb
         run.finish()
 
 
