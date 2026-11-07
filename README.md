@@ -690,3 +690,7 @@ gcloud run services update-traffic triage-api --region=$REGION --to-revisions=<r
 - **Cloud Run:** scales to zero when idle, so it costs nothing between requests. `--max-instances=2` caps how many copies can run at once. That limits how fast a burst of requests to the public URL can run up the Gemini bill, but doesn't stop it.
 - **Cloud SQL:** bills all the time while it's on, even when nothing connects. This is most of the cost. Stop it when you're done; see [Loading trial data into Cloud SQL](#loading-trial-data-into-cloud-sql-shared-database). While it's stopped, the deployed API's `/health` returns 503 and matching fails.
 - **Artifact Registry:** billed for image storage. Delete old tags you no longer need.
+
+## Credits
+
+- Favicon (`src/frontend/public/favicon.png`): <a href="https://www.flaticon.com/free-icons/healthcare" title="healthcare icons">Healthcare icons created by Magnific - Flaticon</a>

@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { fetchMatch } from "./api";
 import PatientProfile from "./PatientProfile.jsx";
-import { emptyForm, toPatient } from "./patient";
+import ReviewQueue from "./ReviewQueue.jsx";
+import { emptyForm, patientLine, toPatient } from "./patient";
+import { DECISION_LABELS, VERDICT_ICONS, applyReviews } from "./review";
 
 const TABS = ["Patient Profile", "Candidate Trials", "Review Queue"];
 
@@ -14,7 +16,12 @@ export default function App() {
   // matching (POST /patients/match) for the submitted patient - takes ~25-90s
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  // when the current matching request started - kept here (not in the loading bar) so the bar
+  // doesn't restart when you switch tabs mid-match
+  const [startedAt, setStartedAt] = useState(null);
   const [error, setError] = useState(null);
+  // coordinator's saved review-queue answers, { "<nct_id>:<criterion_id>": verdict }
+  const [answers, setAnswers] = useState({});
   // id of the latest request, so a slow older response can't overwrite a newer one
   const latestRequest = useRef(0);
 
@@ -23,8 +30,10 @@ export default function App() {
     const requestId = ++latestRequest.current;
     setSubmitted(patient);
     setResult(null);
+    setAnswers({});
     setError(null);
     setLoading(true);
+    setStartedAt(Date.now());
     setTab("Candidate Trials");
     window.scrollTo(0, 0);
     try {
@@ -37,10 +46,16 @@ export default function App() {
     }
   }
 
+  // the result w the coordinator's answers applied - trial statuses update from the review queue
+  const reviewed = applyReviews(result, answers);
+
   return (
     <>
       <header className="topbar">
-        <span className="brand">Triage</span>
+        <span className="brand">
+          Triage
+          <img src="/favicon.png" alt="" className="brand-logo" />
+        </span>
         <nav>
           {TABS.map((t) => (
             <button key={t} className={t === tab ? "tab active" : "tab"} onClick={() => setTab(t)}>{t}</button>
@@ -50,40 +65,40 @@ export default function App() {
       <main>
         {tab === "Patient Profile" && <PatientProfile form={form} setForm={setForm} onSubmit={findTrials} />}
         {tab === "Candidate Trials" && (
-          <CandidateTrials patient={submitted} result={result} loading={loading} error={error}
-            onEdit={() => setTab("Patient Profile")} />
+          <CandidateTrials patient={submitted} result={reviewed} loading={loading} startedAt={startedAt} error={error}
+            onEdit={() => setTab("Patient Profile")}
+            onReview={() => { setTab("Review Queue"); window.scrollTo(0, 0); }} />
         )}
-        {tab === "Review Queue" && <Placeholder title="Review Queue" text="Criteria the model couldn't resolve will show up here for a coordinator to confirm or correct." />}
+        {tab === "Review Queue" && (
+          <ReviewQueue patient={submitted} result={result} reviewed={reviewed} loading={loading} answers={answers}
+            onSave={(trialAnswers) => setAnswers((prev) => ({ ...prev, ...trialAnswers }))} />
+        )}
       </main>
     </>
   );
 }
 
 // result of matching the submitted patient: the top 3 trials from the final check, best match highlighted
-function CandidateTrials({ patient, result, loading, error, onEdit }) {
+function CandidateTrials({ patient, result, loading, startedAt, error, onEdit, onReview }) {
   if (!patient) {
     return <Placeholder title="Candidate Trials" text="Fill in a patient profile and click Find Candidate Trials." />;
   }
-  const subtype = `ER ${patient.ER ?? "?"}, PR ${patient.PR ?? "?"}, HER2 ${patient.HER2 ?? "?"}`;
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Candidate Trials</h1>
-          <p className="muted">
-            Patient {patient.patient_id ? `#${patient.patient_id}` : "(no ID)"} · {patient.age}
-            {patient.sex?.[0]?.toUpperCase()} · stage {patient.stage} · {subtype}
-          </p>
+          <p className="muted">{patientLine(patient)}</p>
         </div>
-        <button className="secondary" onClick={onEdit}>Edit patient</button>
-      </div>
-      {loading && (
-        <section className="card">
-          <div className="card-body">
-            <p className="muted">Matching against trials… this usually takes 25–90 seconds.</p>
+        {/* only once matches are shown - hidden while matching runs */}
+        {result && (
+          <div className="head-buttons">
+            <button className="secondary" onClick={onEdit}>Edit patient</button>
+            <button className="secondary" onClick={onReview}>Resolve unknowns →</button>
           </div>
-        </section>
-      )}
+        )}
+      </div>
+      {loading && <MatchingProgress startedAt={startedAt} />}
       {error && (
         <section className="card">
           <div className="card-body"><p className="error">Matching failed: {error}</p></div>
@@ -106,6 +121,30 @@ function CandidateTrials({ patient, result, loading, error, onEdit }) {
       ))}
       {result && <OtherCandidates result={result} />}
     </>
+  );
+}
+
+// loading bar while POST /patients/match runs. the api sends no progress updates, so the bar is
+// estimated from elapsed time: it eases toward 95% (~60% at 30s, ~82% at 60s) and never hits
+// 100% on its own - the page swaps to the results as soon as they arrive
+function MatchingProgress({ startedAt }) {
+  const elapsed = () => (Date.now() - startedAt) / 1000;
+  const [seconds, setSeconds] = useState(elapsed);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds(elapsed()), 250);
+    return () => clearInterval(timer);
+  }, [startedAt]);
+  const percent = Math.round(95 * (1 - Math.exp(-seconds / 30)));
+  return (
+    <section className="card">
+      <div className="card-body loading">
+        <span className="loading-title">Matching trials…</span>
+        <div className="progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+          <div className="progress-fill" style={{ width: `${percent}%` }} />
+        </div>
+        <p className="muted">{Math.floor(seconds)}s elapsed · this usually takes 25–90 seconds</p>
+      </div>
+    </section>
   );
 }
 
@@ -136,12 +175,6 @@ function OtherCandidates({ result }) {
   );
 }
 
-const DECISION_LABELS = {
-  confirmed: "Confirmed",
-  needs_review: "Needs review",
-  not_confirmed: "Not a match",
-};
-
 const VERDICT_LABELS = {
   met: "Met",
   not_met: "Not met",
@@ -170,6 +203,9 @@ function TrialCard({ trial, rank, chosen, inclusion }) {
           </div>
           <span className={`badge ${trial.decision}`}>{DECISION_LABELS[trial.decision] ?? trial.decision}</span>
         </div>
+        {trial.reviewed && (
+          <p className="muted review-note">Status updated from the coordinator's review answers; the reasoning below is the model's original.</p>
+        )}
         <p className="reasoning">{trial.clinical_reasoning}</p>
         <CriteriaList title="Inclusion criteria" criteria={inclusion} />
         <CriteriaList title="Exclusion criteria" criteria={trial.exclusion_criteria} />
@@ -193,10 +229,13 @@ function CriteriaList({ title, criteria }) {
       <ul>
         {sorted.map((c) => (
           <li key={c.criterion_id}>
-            <span className={`verdict ${c.verdict}`}>{VERDICT_LABELS[c.verdict] ?? c.verdict}</span>
+            <span className={`verdict ${c.verdict}`}>
+              <span className="verdict-icon" aria-hidden="true">{VERDICT_ICONS[c.verdict]}</span>
+              {VERDICT_LABELS[c.verdict] ?? c.verdict}
+            </span>
             <div>
               <p>{c.text}</p>
-              <p className="muted">{c.reason}</p>
+              <p className="muted">{c.reviewed ? `Set by coordinator. Model said: ${c.reason}` : c.reason}</p>
             </div>
           </li>
         ))}

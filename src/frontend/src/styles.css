@@ -19,9 +19,10 @@ body { margin: 0; background: var(--bg); }
 
 .topbar {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-  padding: 0 40px; min-height: 76px; background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 40px; min-height: 88px; background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.brand { font-family: Georgia, "Times New Roman", serif; font-size: 42px; font-weight: 700; letter-spacing: -0.02em; }
+.brand { display: inline-flex; align-items: center; gap: 12px; font-family: Georgia, "Times New Roman", serif; font-size: 42px; font-weight: 700; letter-spacing: -0.02em; }
+.brand-logo { height: 40px; width: 40px; }
 nav { display: flex; gap: 8px; flex-wrap: wrap; align-self: stretch; }
 /* tabs: larger text, active page marked w a thick underline flush w the header's bottom border */
 .tab {
@@ -31,16 +32,22 @@ nav { display: flex; gap: 8px; flex-wrap: wrap; align-self: stretch; }
 .tab:hover { color: var(--text); }
 .tab.active { color: var(--text); font-weight: 700; border-bottom-color: var(--accent); }
 
-main { max-width: 1120px; margin: 0 auto; padding: 24px 32px 64px; }
+main { max-width: 1120px; margin: 0 auto; padding: 48px 32px 64px; }
 
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-h1 { font-size: 20px; margin: 0 0 4px; }
+h1 { font-family: Georgia, "Times New Roman", serif; font-size: 26px; letter-spacing: -0.01em; margin: 0 0 4px; }
 h3 { font-size: 13px; font-weight: 600; margin: 16px 0 8px; }
 h3:first-child { margin-top: 0; }
 .muted { color: var(--muted); font-size: 13px; margin: 0; }
 .summary { font-size: 13px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 16px; }
 .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.head-actions select { max-width: 320px; }
+/* load-patient dropdown: same height as the button beside it. the browser's own arrow is swapped for
+   a drawn chevron so it sits 12px in from the edge, w room before the text (padding-right) */
+.head-actions select {
+  max-width: 320px; height: 40px; border-radius: 8px;
+  appearance: none; -webkit-appearance: none; padding: 0 36px 0 12px; cursor: pointer;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236f6f6c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px;
+}
 
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; }
 .card h2 {
@@ -61,7 +68,7 @@ h3:first-child { margin-top: 0; }
 .field + .field { margin-top: 0; }
 .checks + .grid, .checks + .field, .field + .field { margin-top: 12px; }
 .field-label { font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
-.req { color: var(--danger); }
+.req { color: var(--danger); font-size: 16px; font-weight: 700; line-height: 0; vertical-align: -3px; }
 .pair { display: grid; grid-template-columns: 1fr 64px; gap: 6px; }
 
 input, select, textarea {
@@ -85,10 +92,16 @@ td.wide { min-width: 220px; }
 td.narrow { min-width: 64px; width: 64px; }
 td:last-child { min-width: 0; width: 1%; }
 
-button { font: inherit; cursor: pointer; border-radius: 4px; }
-.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); padding: 12px 24px; font-weight: 600; }
-.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); padding: 7px 14px; font-size: 14px; }
-.secondary.small { font-size: 13px; padding: 5px 10px; }
+button { font: inherit; cursor: pointer; border-radius: 8px; }
+/* two button sizes, by fixed height so buttons in a row line up: standard 40px, small 32px */
+.primary, .secondary, .answer {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 40px; padding: 0 18px; font-size: 14px; white-space: nowrap;
+}
+.small, .answer { height: 32px; padding: 0 12px; font-size: 13px; }
+.primary { background: var(--accent); color: #fff; border: 1px solid var(--accent); font-weight: 600; }
+.primary:not(.small) { padding: 0 24px; }
+.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 .link { background: none; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline; padding: 4px; }
 
 .form-foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 8px; }
@@ -99,10 +112,11 @@ button { font: inherit; cursor: pointer; border-radius: 4px; }
 
 @media (max-width: 760px) {
   .topbar { padding: 12px 16px 0; }
-  .brand { font-size: 28px; }
+  .brand { font-size: 28px; gap: 8px; }
+  .brand-logo { height: 28px; width: 28px; }
   nav { align-self: auto; width: 100%; gap: 0; }
   .tab { font-size: 15px; padding: 10px 10px; }
-  main { padding: 16px 16px 48px; }
+  main { padding: 28px 16px 48px; }
   .two-col { grid-template-columns: 1fr; }
   .grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .form-foot { flex-direction: column; align-items: stretch; }
@@ -142,3 +156,63 @@ button { font: inherit; cursor: pointer; border-radius: 4px; }
 .verdict.not_met, .verdict.applies { color: var(--danger); }
 .no-match { border-color: #e3bcbc; }
 .no-match h2 { color: var(--danger); background: #f8e9e9; border-bottom-color: #e3bcbc; }
+
+/* review queue: unknown criteria w answer buttons, grouped by trial */
+.notice { font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin: 0 0 14px; }
+.unknown-word { color: #8a5a00; font-weight: 700; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.pill { font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; }
+.review-head { border-bottom: 1px solid var(--border); }
+.review-head .trial-head { margin-bottom: 0; }
+.trial .trial-title { text-decoration: underline; }
+.review-item { display: flex; gap: 20px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.review-side { flex: none; width: 104px; display: flex; flex-direction: column; gap: 2px; }
+.review-side .verdict { width: auto; font-size: 13px; }
+.section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.review-main { flex: 1; min-width: 0; }
+.review-main p { margin: 0 0 4px; }
+.criterion-text { font-size: 15px; line-height: 1.45; }
+.review-main .muted { line-height: 1.5; }
+.answer-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.answer { background: var(--surface); color: var(--text); border: 1px solid #bdbdb9; font-weight: 600; }
+.answer:hover { border-color: var(--accent); }
+/* selected answer filled in its verdict's color: green = good for the patient, red = rules them out, amber = unknown */
+.answer.selected { color: #fff; }
+.answer.selected.met, .answer.selected.does_not_apply { background: #23663a; border-color: #23663a; }
+.answer.selected.not_met, .answer.selected.applies { background: var(--danger); border-color: var(--danger); }
+.answer.selected.unknown { background: #8a5a00; border-color: #8a5a00; }
+.review-foot { display: flex; justify-content: flex-end; align-items: center; gap: 14px; padding: 12px 20px; }
+.primary:disabled { opacity: 0.4; cursor: default; }
+.link.inline { padding: 0; font-size: inherit; }
+.excluded-list { list-style: none; margin: 0 0 10px; padding: 0; font-size: 14px; }
+.excluded-list li { padding: 4px 0; }
+.review-note { margin-bottom: 8px; font-style: italic; }
+@media (max-width: 760px) {
+  .review-item { flex-direction: column; gap: 6px; padding: 14px 16px; }
+  .review-side { flex-direction: row; gap: 10px; align-items: baseline; width: auto; }
+}
+
+/* candidate trials loading bar (estimated from elapsed time - see MatchingProgress in App.jsx) */
+.loading { display: flex; flex-direction: column; gap: 10px; padding: 24px 20px; }
+.loading-title { font-size: 16px; font-weight: 600; }
+.progress { height: 10px; background: var(--surface-head); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s linear; }
+
+/* ✓ / ✗ / ? before each verdict word (VERDICT_ICONS in review.js) - fixed width so the words line up */
+.verdict-icon { display: inline-block; width: 1.1em; font-weight: 700; }
+
+/* patient profile: find button pinned to the bottom of the window while the form scrolls */
+.sticky-submit {
+  position: sticky; bottom: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 12px 0; margin-top: 8px; background: var(--bg); border-top: 1px solid var(--border);
+}
+@media (max-width: 760px) {
+  .sticky-submit .primary { width: 100%; }
+}
+.sticky-submit .error { margin: 0; }
+@media (max-width: 760px) {
+  .sticky-submit { flex-direction: column; align-items: stretch; gap: 8px; }
+}
+
+/* candidate trials header: edit patient + resolve unknowns, stacked, same width */
+.head-buttons { display: flex; flex-direction: column; gap: 8px; }
