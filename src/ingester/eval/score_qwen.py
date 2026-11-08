@@ -8,6 +8,11 @@
 # to run (from src/ingester): uv run python eval/score_qwen.py eval/predictions/qwen_v2.csv eval/predictions/qwen_v3.csv eval/predictions/qwen_v4.csv
 # w w&b: uv run --env-file ../../.env --group eval python eval/score_qwen.py qwen_v2.csv qwen_v3.csv qwen_v4.csv --wandb
 #   (needs WANDB_API_KEY in the repo's .env,  --env-file loads it)
+# other folders (the vertex pipeline reads/writes the bucket through its /gcs mount):
+#   --eval-dir <folder>  where criterion_labels.csv + criterion_labels_batch2.csv are (default <repo>/data/eval)
+#   --scores <file>      which scores csv to append to (default eval/scores.csv)
+#   e.g. python eval/score_qwen.py /gcs/ac215-triage-data/pipeline_runs/<run id>/predictions/qwen_v4.csv \
+#          --eval-dir /gcs/ac215-triage-data/eval --scores /gcs/ac215-triage-data/pipeline_runs/<run id>/scores.csv --wandb
 
 import csv
 import os
@@ -17,16 +22,21 @@ from datetime import datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVAL_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "..", "data", "eval"))
 
-#hand labels (ground truth), one file per split: <repo root>/data/eval/
+#hand labels (ground truth), one file per split, in the eval folder (default <repo root>/data/eval/)
 # can add to in the future! (may add batch of labels if we hand-label more...)
-SPLITS = {
-    "dev": os.path.join(EVAL_DIR, "criterion_labels.csv"), #original 50
-    "test": os.path.join(EVAL_DIR, "criterion_labels_batch2.csv"), #new 100
+SPLIT_FILES = {
+    "dev": "criterion_labels.csv", #original 50
+    "test": "criterion_labels_batch2.csv", #new 100
 }
+#full default paths - bootstrap_ci.py imports this
+SPLITS = {split: os.path.join(EVAL_DIR, f) for split, f in SPLIT_FILES.items()}
 
-#results file - every run appends, so we keep the history of all runs.
+#results file (default) - every run appends, so we keep the history of all runs.
 #not in data/eval path since folder is dvc-versioned eval set, results would change its hash
 SCORES = os.path.join(HERE, "scores.csv")
+
+#flags that take a value (--eval-dir <folder>, --scores <file>) - so their values aren't read as predictions files
+VALUE_FLAGS = ["--eval-dir", "--scores"]
 SCORE_COLS = ["scored_at", "predictions", "split", "n", "type", "tp", "fp", "fn", "precision", "recall", "f1"]
 
 TYPES = ["negation", "temporal", "numeric", "demographic", "administrative"]
@@ -92,9 +102,15 @@ def print_table(rows):
               f"{r['precision']:>5.2f} {r['recall']:>5.2f} {r['f1']:>5.2f}")
 
 
-def save_rows(rows):
-    new_file = not os.path.exists(SCORES)
-    with open(SCORES, "a", newline="") as f:
+#the value after a flag, e.g. "--eval-dir /gcs/..." -> "/gcs/...". default if the flag isn't given
+def flag_value(name, default):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
+def save_rows(rows, scores_path):
+    os.makedirs(os.path.dirname(scores_path) or ".", exist_ok=True)
+    new_file = not os.path.exists(scores_path)
+    with open(scores_path, "a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=SCORE_COLS)
         if new_file:
             w.writeheader()
@@ -113,12 +129,17 @@ if __name__ == "__main__":
     scored_at = datetime.now().isoformat(timespec="seconds") #same stamp for every row of this run
 
     use_wandb = "--wandb" in sys.argv
-    pred_paths = [a for a in sys.argv[1:] if a != "--wandb"]
+    eval_dir = flag_value("--eval-dir", EVAL_DIR)
+    scores_path = flag_value("--scores", SCORES)
+    #everything else is a predictions file (skip the flags + the values after --eval-dir / --scores)
+    flag_values = {flag_value(f, None) for f in VALUE_FLAGS}
+    pred_paths = [a for a in sys.argv[1:] if not a.startswith("--") and a not in flag_values]
     if use_wandb:
-        import wandb 
+        import wandb
 
     labels_by_split = {}
-    for split, path in SPLITS.items():
+    for split, filename in SPLIT_FILES.items():
+        path = os.path.join(eval_dir, filename)
         if not os.path.exists(path):
             print(f"skipping {split}: {path} not found")
             continue
@@ -144,7 +165,7 @@ if __name__ == "__main__":
             print(f"\n=== {path} - {split} ({len(labels)} criteria) ===")
             print_table(rows)
             save_rows([{"scored_at": scored_at, "predictions": os.path.basename(path), "split": split,
-                        "n": len(labels), **r} for r in rows])
+                        "n": len(labels), **r} for r in rows], scores_path)
             metrics.update(wandb_metrics(split, rows))
 
         #one w&b run per predictions file, e.g. "qwen_v2". model + prompt version come from the csv
@@ -160,4 +181,4 @@ if __name__ == "__main__":
             run.log(metrics)
             run.finish() #close it so the next file gets its own run
 
-    print(f"\nsaved to {SCORES}")
+    print(f"\nsaved to {scores_path}")

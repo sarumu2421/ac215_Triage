@@ -14,6 +14,11 @@
 #      gcloud storage cp -r gs://ac215-triage-data/train/runs/<run>/model train/adapters/<run>)
 #     use the prompt the adapter was trained w (v4) - same input at train + predict time
 #   add --limit 3 to try a few rows first
+#   other folders (the vertex pipeline reads/writes the bucket through its /gcs mount):
+#     --eval-dir <folder>  where criterion_labels.csv + criterion_labels_batch2.csv are (default <repo>/data/eval)
+#     --out-dir <folder>   where to write qwen_<version>.csv (default eval/predictions)
+#     e.g. ... --eval-dir /gcs/ac215-triage-data/eval --out-dir /gcs/ac215-triage-data/pipeline_runs/<run id>/predictions
+#     (the pipeline gives every run its own folder, so the output never already has all 150 rows)
 # saves each row as it goes + skips rows already done, so a rerun picks up where it stopped
 import csv
 import importlib.util
@@ -29,11 +34,12 @@ from llm_parse import TYPES, parse_output # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVAL_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "..", "data", "eval"))
 #same splits as score_qwen.py. predict on both (labels not needed), score separately
-SPLITS = {
-    "dev": os.path.join(EVAL_DIR, "criterion_labels.csv"), # original 50
-    "test": os.path.join(EVAL_DIR, "criterion_labels_batch2.csv"), # new 100
+#file names inside the eval folder (default EVAL_DIR, or --eval-dir)
+SPLIT_FILES = {
+    "dev": "criterion_labels.csv", # original 50
+    "test": "criterion_labels_batch2.csv", # new 100
 }
-OUT_DIR = os.path.join(HERE, "predictions")
+OUT_DIR = os.path.join(HERE, "predictions") # default, or --out-dir
 
 LABEL_COLS = ["negation", "temporal", "numeric", "demographic", "administrative"]
 OUT_COLS = ["criterion_id", "split"] + LABEL_COLS + ["valid_json", "model", "prompt_version", "raw_output"]
@@ -59,10 +65,11 @@ def to_row(c, data, raw, model_name, version):
             "prompt_version": version, "raw_output": raw}
 
 
-def eval_criteria():
+def eval_criteria(eval_dir):
     # every criterion in the eval csvs, w/which split it's from
     rows = []
-    for split, path in SPLITS.items():
+    for split, filename in SPLIT_FILES.items():
+        path = os.path.join(eval_dir, filename)
         if not os.path.exists(path):
             print(f"skipping {split}: {path} not found")
             continue
@@ -85,6 +92,8 @@ if __name__ == "__main__":
     prompt_path = sys.argv[sys.argv.index("--prompt") + 1] if "--prompt" in sys.argv else None
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None
     adapter = sys.argv[sys.argv.index("--adapter") + 1] if "--adapter" in sys.argv else None
+    eval_dir = sys.argv[sys.argv.index("--eval-dir") + 1] if "--eval-dir" in sys.argv else EVAL_DIR
+    out_dir = sys.argv[sys.argv.index("--out-dir") + 1] if "--out-dir" in sys.argv else OUT_DIR
     version, system_prompt = load_prompt(prompt_path)
 
     # one file per prompt version, e.g. predictions/qwen_v2.csv
@@ -96,10 +105,10 @@ if __name__ == "__main__":
         if train_config["prompt_version"] != version:
             sys.exit(f"adapter was trained w prompt {train_config['prompt_version']}, not {version} - pass that --prompt")
         name += f"_lora_n{train_config['n_train']}"
-    os.makedirs(OUT_DIR, exist_ok=True)
-    out_path = os.path.join(OUT_DIR, f"{name}.csv")
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, f"{name}.csv")
     done = already_done(out_path)
-    todo = [c for c in eval_criteria() if c["criterion_id"] not in done][:limit]
+    todo = [c for c in eval_criteria(eval_dir) if c["criterion_id"] not in done][:limit]
     if not todo:
         sys.exit(f"nothing to do - every eval criterion is already in {out_path}")
 
