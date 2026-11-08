@@ -159,7 +159,7 @@ button { font: inherit; cursor: pointer; border-radius: 8px; }
 
 /* review queue: unknown criteria w answer buttons, grouped by trial */
 .notice { font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin: 0 0 14px; }
-.unknown-word { color: #8a5a00; font-weight: 700; }
+
 .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .pill { font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; }
 .review-head { border-bottom: 1px solid var(--border); }
@@ -216,3 +216,20 @@ button { font: inherit; cursor: pointer; border-radius: 8px; }
 
 /* candidate trials header: edit patient + resolve unknowns, stacked, same width */
 .head-buttons { display: flex; flex-direction: column; gap: 8px; }
+
+/* candidate trials: collapsible trial cards - caret on the right of the header band,
+   collapsed = just name + status, and the whole collapsed card is clickable */
+.trial-band { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+.trial.collapsed { cursor: pointer; }
+.caret {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+  margin-left: auto; background: none; border: 0; color: inherit; font-size: 16px; line-height: 1;
+  transition: transform 0.15s ease;
+}
+.card.collapsed .caret { transform: rotate(-90deg); }
+/* collapsed card = header band only, so round its bottom corners too */
+.card.collapsed > h2:last-child { border-bottom: 0; border-radius: var(--radius); }
+.trial.collapsed .trial-head { margin-bottom: 0; }
+
+/* plain hint line right under the patient summary (no box) */
+.page-note { font-size: 14px; margin: 6px 0 0; }

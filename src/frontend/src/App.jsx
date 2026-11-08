@@ -89,6 +89,11 @@ function CandidateTrials({ patient, result, loading, startedAt, error, onEdit, o
         <div>
           <h1>Candidate Trials</h1>
           <p className="muted">{patientLine(patient)}</p>
+          {result && (
+            <p className="page-note">
+              Expand each trial to see the reasoning and how each inclusion and exclusion criterion is met.
+            </p>
+          )}
         </div>
         {/* only once matches are shown - hidden while matching runs */}
         {result && (
@@ -151,26 +156,33 @@ function MatchingProgress({ startedAt }) {
 // the rest of the ranked candidates (result.trials[], up to 10 in all). only their inclusion
 // criteria were checked - the final check w exclusion criteria ran on the top 3 alone
 function OtherCandidates({ result }) {
+  // the whole card collapses to just its header - open by default, click the header (or caret) to toggle
+  const [open, setOpen] = useState(true);
   const confirmed = new Set(result.match.tried.map((t) => t.nct_id));
   const others = result.trials.filter((t) => !confirmed.has(t.nct_id));
   if (others.length === 0) return null;
   return (
-    <section className="card">
-      <h2>Other candidate trials</h2>
-      <div className="card-body">
-        {others.map((t) => (
-          <div key={t.nct_id} className="candidate-row">
-            <span className="candidate-rank">#{t.rank}</span>
-            <div className="candidate-main">
-              <a className="trial-title" href={`https://clinicaltrials.gov/study/${t.nct_id}`} target="_blank" rel="noreferrer">
-                {t.brief_title}
-              </a>
-              <p className="muted">{t.nct_id}{t.summary && ` · ${t.summary}`}</p>
+    <section className={open ? "card" : "card collapsed"}>
+      <h2 className="trial-band" onClick={() => setOpen(!open)}>
+        Other candidate trials ({others.length})
+        <button className="caret" aria-expanded={open} aria-label={open ? "Collapse" : "Expand"}>▾</button>
+      </h2>
+      {open && (
+        <div className="card-body">
+          {others.map((t) => (
+            <div key={t.nct_id} className="candidate-row">
+              <span className="candidate-rank">#{t.rank}</span>
+              <div className="candidate-main">
+                <a className="trial-title" href={`https://clinicaltrials.gov/study/${t.nct_id}`} target="_blank" rel="noreferrer">
+                  {t.brief_title}
+                </a>
+                <p className="muted">{t.nct_id}{t.summary && ` · ${t.summary}`}</p>
+              </div>
+              <span className="badge needs_review">Needs review (exclusions not checked)</span>
             </div>
-            <span className="badge needs_review">Needs review (exclusions not checked)</span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -190,9 +202,16 @@ const VERDICT_ORDER = { not_met: 0, applies: 0, unknown: 1, met: 2, does_not_app
 // one of the top 3 trials from the final check (match.tried[]): decision + coordinator reasoning,
 // and every criterion's verdict. inclusion = this trial's criteria[] from result.trials (step 3)
 function TrialCard({ trial, rank, chosen, inclusion }) {
+  // open by default. clicking the header band (w the caret) toggles; when collapsed, clicking
+  // anywhere on the card expands it. the title link still just opens clinicaltrials.gov
+  const [open, setOpen] = useState(true);
+  const expandFromCard = (e) => { if (!open && !e.target.closest("a")) setOpen(true); };
   return (
-    <section className={chosen ? "card trial chosen" : "card trial"}>
-      <h2>#{rank}{chosen && <span className="best-label">★ Best match</span>}</h2>
+    <section className={`card trial${chosen ? " chosen" : ""}${open ? "" : " collapsed"}`} onClick={expandFromCard}>
+      <h2 className="trial-band" onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
+        #{rank}{chosen && <span className="best-label">★ Best match</span>}
+        <button className="caret" aria-expanded={open} aria-label={open ? "Collapse trial" : "Expand trial"}>▾</button>
+      </h2>
       <div className="card-body">
         <div className="trial-head">
           <div>
@@ -203,12 +222,16 @@ function TrialCard({ trial, rank, chosen, inclusion }) {
           </div>
           <span className={`badge ${trial.decision}`}>{DECISION_LABELS[trial.decision] ?? trial.decision}</span>
         </div>
-        {trial.reviewed && (
-          <p className="muted review-note">Status updated from the coordinator's review answers; the reasoning below is the model's original.</p>
+        {open && (
+          <>
+            {trial.reviewed && (
+              <p className="muted review-note">Status updated from the coordinator's review answers; the reasoning below is the model's original.</p>
+            )}
+            <p className="reasoning">{trial.clinical_reasoning}</p>
+            <CriteriaList title="Inclusion criteria" criteria={inclusion} />
+            <CriteriaList title="Exclusion criteria" criteria={trial.exclusion_criteria} />
+          </>
         )}
-        <p className="reasoning">{trial.clinical_reasoning}</p>
-        <CriteriaList title="Inclusion criteria" criteria={inclusion} />
-        <CriteriaList title="Exclusion criteria" criteria={trial.exclusion_criteria} />
       </div>
     </section>
   );

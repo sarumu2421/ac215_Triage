@@ -40,8 +40,9 @@ export default function ReviewQueue({ patient, result, reviewed, loading, answer
         </div>
       </div>
       <p className="notice">
-        Criteria the model marked <span className="unknown-word">Unknown</span> while matching: the patient
-        record doesn't say. Confirm or correct each one; saved answers update the trial's status.
+        These criteria couldn't be checked: the patient record doesn't have the information. Answer each one
+        and click <b>Save answers</b>. The trial will move to <b>Confirmed</b>, <b>Not a match</b>, or stay
+        in <b>Needs review</b>.
       </p>
       <div className="pills">
         <span className="pill">
