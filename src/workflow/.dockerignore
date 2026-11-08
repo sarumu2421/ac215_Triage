@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+*.pyc
+# compiled pipelines (cli.py writes these) - not needed in the image
+*.yaml
