@@ -1,0 +1,15 @@
+# what `gcloud builds submit` does NOT upload (see cloudbuild.yaml) - the rest of src/ingester is
+# sent to cloud build and copied into the image. keeps the upload small: only code, no local outputs
+.gcloudignore
+.git
+.gitignore
+
+# local python env + caches (the image builds its own /.venv)
+.venv/
+__pycache__/
+*.pyc
+
+# local outputs - the pipeline reads/writes these in the bucket instead
+wandb/
+eval/predictions/
+train/adapters/

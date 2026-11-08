@@ -29,6 +29,10 @@ steps:
 images:
   - us-central1-docker.pkg.dev/$PROJECT_ID/triage-artifact-repo/ingester-train:$_TAG
 
+# run the build as our team service account (has storage admin to read the uploaded code, artifact
+# registry writer to push, logs writer), not the project's default compute account
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/triage-service-acc@$PROJECT_ID.iam.gserviceaccount.com
+
 # fallback tag if --substitutions _TAG=... is left off (better to always pass the commit)
 substitutions:
   _TAG: manual
@@ -39,3 +43,6 @@ timeout: 3600s
 options:
   # 8 cpus: faster than the default small machine, still only cents per build
   machineType: E2_HIGHCPU_8
+  # required when choosing the build's service account: logs go to cloud logging
+  # (see them in console -> cloud build -> history)
+  logging: CLOUD_LOGGING_ONLY
