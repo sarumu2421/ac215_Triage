@@ -8,6 +8,11 @@
 #   uv run --group llm python eval/predict_qwen.py                                 -> prompt v2 (llm_parse.py)
 #   uv run --group llm python eval/predict_qwen.py --prompt prompts/prompt_v3.py   -> any prompt file w
 #                                                    PROMPT_VERSION + SYSTEM_PROMPT in it (one per version in prompts/)
+#   fine-tuned: uv run --group llm --group train python eval/predict_qwen.py --prompt prompts/prompt_v4.py \
+#                 --adapter train/adapters/qwen-lora-n500-1107-1740   -> predictions/qwen_v4_lora_n500.csv
+#     (a lora adapter dir from task.py - copy it down from the bucket first:
+#      gcloud storage cp -r gs://ac215-triage-data/train/runs/<run>/model train/adapters/<run>)
+#     use the prompt the adapter was trained w (v4) - same input at train + predict time
 #   add --limit 3 to try a few rows first
 # saves each row as it goes + skips rows already done, so a rerun picks up where it stopped
 import csv
@@ -79,11 +84,20 @@ if __name__ == "__main__":
 
     prompt_path = sys.argv[sys.argv.index("--prompt") + 1] if "--prompt" in sys.argv else None
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None
+    adapter = sys.argv[sys.argv.index("--adapter") + 1] if "--adapter" in sys.argv else None
     version, system_prompt = load_prompt(prompt_path)
 
     # one file per prompt version, e.g. predictions/qwen_v2.csv
+    # fine-tuned: + adapter size, e.g. predictions/qwen_v4_lora_n500.csv
+    name = f"qwen_{version}"
+    if adapter:
+        with open(os.path.join(adapter, "train_config.json")) as f:
+            train_config = json.load(f)
+        if train_config["prompt_version"] != version:
+            sys.exit(f"adapter was trained w prompt {train_config['prompt_version']}, not {version} - pass that --prompt")
+        name += f"_lora_n{train_config['n_train']}"
     os.makedirs(OUT_DIR, exist_ok=True)
-    out_path = os.path.join(OUT_DIR, f"qwen_{version}.csv")
+    out_path = os.path.join(OUT_DIR, f"{name}.csv")
     done = already_done(out_path)
     todo = [c for c in eval_criteria() if c["criterion_id"] not in done][:limit]
     if not todo:
@@ -94,7 +108,14 @@ if __name__ == "__main__":
 
     # only load the model (~3gb, a few seconds) once we know there's work to do
     tok, model, device = load_model()
-    print(f"predicting {len(todo)} criteria ({len(done)} already done) w {MODEL_NAME} "
+    model_name = MODEL_NAME
+    if adapter:
+        from peft import PeftModel
+        # lora weights on top of base qwen, then merged in -> same speed as plain qwen
+        model = PeftModel.from_pretrained(model, adapter).merge_and_unload()
+        model.eval()
+        model_name = f"{MODEL_NAME}+lora_n{train_config['n_train']}"
+    print(f"predicting {len(todo)} criteria ({len(done)} already done) w {model_name} "
           f"+ prompt {version} on {device} -> {out_path}")
 
     n_valid = 0
@@ -107,7 +128,7 @@ if __name__ == "__main__":
             # same input + settings as llm_parse.py, so scores match what the app would show
             raw = ask(tok, model, device, f"criterion: {c['text']}", system=system_prompt, max_new_tokens=400)
             data = parse_output(raw)
-            w.writerow(to_row(c, data, raw, MODEL_NAME, version))
+            w.writerow(to_row(c, data, raw, model_name, version))
             f.flush() # save each row right away, so crash keeps finished work
             n_valid += data is not None
             print(f"[{c['criterion_id']}] {c['text'][:70]}\n  -> {json.dumps(data['types']) if data else 'INVALID'}")
