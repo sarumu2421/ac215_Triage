@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { fetchMatch } from "./api";
 import PatientProfile from "./PatientProfile.jsx";
-import { emptyForm, toPatient } from "./patient";
+import ReviewQueue from "./ReviewQueue.jsx";
+import { emptyForm, patientLine, toPatient } from "./patient";
+import { DECISION_LABELS, VERDICT_ICONS, applyReviews } from "./review";
 
 const TABS = ["Patient Profile", "Candidate Trials", "Review Queue"];
 
@@ -14,7 +16,12 @@ export default function App() {
   // matching (POST /patients/match) for the submitted patient - takes ~25-90s
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  // when the current matching request started - kept here (not in the loading bar) so the bar
+  // doesn't restart when you switch tabs mid-match
+  const [startedAt, setStartedAt] = useState(null);
   const [error, setError] = useState(null);
+  // coordinator's saved review-queue answers, { "<nct_id>:<criterion_id>": verdict }
+  const [answers, setAnswers] = useState({});
   // id of the latest request, so a slow older response can't overwrite a newer one
   const latestRequest = useRef(0);
 
@@ -23,8 +30,10 @@ export default function App() {
     const requestId = ++latestRequest.current;
     setSubmitted(patient);
     setResult(null);
+    setAnswers({});
     setError(null);
     setLoading(true);
+    setStartedAt(Date.now());
     setTab("Candidate Trials");
     window.scrollTo(0, 0);
     try {
@@ -37,10 +46,16 @@ export default function App() {
     }
   }
 
+  // the result w the coordinator's answers applied - trial statuses update from the review queue
+  const reviewed = applyReviews(result, answers);
+
   return (
     <>
       <header className="topbar">
-        <span className="brand">Triage</span>
+        <span className="brand">
+          Triage
+          <img src="/favicon.png" alt="" className="brand-logo" />
+        </span>
         <nav>
           {TABS.map((t) => (
             <button key={t} className={t === tab ? "tab active" : "tab"} onClick={() => setTab(t)}>{t}</button>
@@ -50,40 +65,45 @@ export default function App() {
       <main>
         {tab === "Patient Profile" && <PatientProfile form={form} setForm={setForm} onSubmit={findTrials} />}
         {tab === "Candidate Trials" && (
-          <CandidateTrials patient={submitted} result={result} loading={loading} error={error}
-            onEdit={() => setTab("Patient Profile")} />
+          <CandidateTrials patient={submitted} result={reviewed} loading={loading} startedAt={startedAt} error={error}
+            onEdit={() => setTab("Patient Profile")}
+            onReview={() => { setTab("Review Queue"); window.scrollTo(0, 0); }} />
         )}
-        {tab === "Review Queue" && <Placeholder title="Review Queue" text="Criteria the model couldn't resolve will show up here for a coordinator to confirm or correct." />}
+        {tab === "Review Queue" && (
+          <ReviewQueue patient={submitted} result={result} reviewed={reviewed} loading={loading} answers={answers}
+            onSave={(trialAnswers) => setAnswers((prev) => ({ ...prev, ...trialAnswers }))} />
+        )}
       </main>
     </>
   );
 }
 
 // result of matching the submitted patient: the top 3 trials from the final check, best match highlighted
-function CandidateTrials({ patient, result, loading, error, onEdit }) {
+function CandidateTrials({ patient, result, loading, startedAt, error, onEdit, onReview }) {
   if (!patient) {
     return <Placeholder title="Candidate Trials" text="Fill in a patient profile and click Find Candidate Trials." />;
   }
-  const subtype = `ER ${patient.ER ?? "?"}, PR ${patient.PR ?? "?"}, HER2 ${patient.HER2 ?? "?"}`;
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Candidate Trials</h1>
-          <p className="muted">
-            Patient {patient.patient_id ? `#${patient.patient_id}` : "(no ID)"} · {patient.age}
-            {patient.sex?.[0]?.toUpperCase()} · stage {patient.stage} · {subtype}
-          </p>
+          <p className="muted">{patientLine(patient)}</p>
+          {result && (
+            <p className="page-note">
+              Expand each trial to see the reasoning and how each inclusion and exclusion criterion is met.
+            </p>
+          )}
         </div>
-        <button className="secondary" onClick={onEdit}>Edit patient</button>
-      </div>
-      {loading && (
-        <section className="card">
-          <div className="card-body">
-            <p className="muted">Matching against trials… this usually takes 25–90 seconds.</p>
+        {/* only once matches are shown - hidden while matching runs */}
+        {result && (
+          <div className="head-buttons">
+            <button className="secondary" onClick={onEdit}>Edit patient</button>
+            <button className="secondary" onClick={onReview}>Resolve unknowns →</button>
           </div>
-        </section>
-      )}
+        )}
+      </div>
+      {loading && <MatchingProgress startedAt={startedAt} />}
       {error && (
         <section className="card">
           <div className="card-body"><p className="error">Matching failed: {error}</p></div>
@@ -109,38 +129,63 @@ function CandidateTrials({ patient, result, loading, error, onEdit }) {
   );
 }
 
-// the rest of the ranked candidates (result.trials[], up to 10 in all). only their inclusion
-// criteria were checked - the final check w exclusion criteria ran on the top 3 alone
-function OtherCandidates({ result }) {
-  const confirmed = new Set(result.match.tried.map((t) => t.nct_id));
-  const others = result.trials.filter((t) => !confirmed.has(t.nct_id));
-  if (others.length === 0) return null;
+// loading bar while POST /patients/match runs. the api sends no progress updates, so the bar is
+// estimated from elapsed time: it eases toward 95% (~60% at 30s, ~82% at 60s) and never hits
+// 100% on its own - the page swaps to the results as soon as they arrive
+function MatchingProgress({ startedAt }) {
+  const elapsed = () => (Date.now() - startedAt) / 1000;
+  const [seconds, setSeconds] = useState(elapsed);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds(elapsed()), 250);
+    return () => clearInterval(timer);
+  }, [startedAt]);
+  const percent = Math.round(95 * (1 - Math.exp(-seconds / 30)));
   return (
     <section className="card">
-      <h2>Other candidate trials</h2>
-      <div className="card-body">
-        {others.map((t) => (
-          <div key={t.nct_id} className="candidate-row">
-            <span className="candidate-rank">#{t.rank}</span>
-            <div className="candidate-main">
-              <a className="trial-title" href={`https://clinicaltrials.gov/study/${t.nct_id}`} target="_blank" rel="noreferrer">
-                {t.brief_title}
-              </a>
-              <p className="muted">{t.nct_id}{t.summary && ` · ${t.summary}`}</p>
-            </div>
-            <span className="badge needs_review">Needs review (exclusions not checked)</span>
-          </div>
-        ))}
+      <div className="card-body loading">
+        <span className="loading-title">Matching trials…</span>
+        <div className="progress" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
+          <div className="progress-fill" style={{ width: `${percent}%` }} />
+        </div>
+        <p className="muted">{Math.floor(seconds)}s elapsed · this usually takes 25–90 seconds</p>
       </div>
     </section>
   );
 }
 
-const DECISION_LABELS = {
-  confirmed: "Confirmed",
-  needs_review: "Needs review",
-  not_confirmed: "Not a match",
-};
+// the rest of the ranked candidates (result.trials[], up to 10 in all). only their inclusion
+// criteria were checked - the final check w exclusion criteria ran on the top 3 alone
+function OtherCandidates({ result }) {
+  // the whole card collapses to just its header - open by default, click the header (or caret) to toggle
+  const [open, setOpen] = useState(true);
+  const confirmed = new Set(result.match.tried.map((t) => t.nct_id));
+  const others = result.trials.filter((t) => !confirmed.has(t.nct_id));
+  if (others.length === 0) return null;
+  return (
+    <section className={open ? "card" : "card collapsed"}>
+      <h2 className="trial-band" onClick={() => setOpen(!open)}>
+        Other candidate trials ({others.length})
+        <button className="caret" aria-expanded={open} aria-label={open ? "Collapse" : "Expand"}>▾</button>
+      </h2>
+      {open && (
+        <div className="card-body">
+          {others.map((t) => (
+            <div key={t.nct_id} className="candidate-row">
+              <span className="candidate-rank">#{t.rank}</span>
+              <div className="candidate-main">
+                <a className="trial-title" href={`https://clinicaltrials.gov/study/${t.nct_id}`} target="_blank" rel="noreferrer">
+                  {t.brief_title}
+                </a>
+                <p className="muted">{t.nct_id}{t.summary && ` · ${t.summary}`}</p>
+              </div>
+              <span className="badge needs_review">Needs review (exclusions not checked)</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 
 const VERDICT_LABELS = {
   met: "Met",
@@ -157,9 +202,16 @@ const VERDICT_ORDER = { not_met: 0, applies: 0, unknown: 1, met: 2, does_not_app
 // one of the top 3 trials from the final check (match.tried[]): decision + coordinator reasoning,
 // and every criterion's verdict. inclusion = this trial's criteria[] from result.trials (step 3)
 function TrialCard({ trial, rank, chosen, inclusion }) {
+  // open by default. clicking the header band (w the caret) toggles; when collapsed, clicking
+  // anywhere on the card expands it. the title link still just opens clinicaltrials.gov
+  const [open, setOpen] = useState(true);
+  const expandFromCard = (e) => { if (!open && !e.target.closest("a")) setOpen(true); };
   return (
-    <section className={chosen ? "card trial chosen" : "card trial"}>
-      <h2>#{rank}{chosen && <span className="best-label">★ Best match</span>}</h2>
+    <section className={`card trial${chosen ? " chosen" : ""}${open ? "" : " collapsed"}`} onClick={expandFromCard}>
+      <h2 className="trial-band" onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
+        #{rank}{chosen && <span className="best-label">★ Best match</span>}
+        <button className="caret" aria-expanded={open} aria-label={open ? "Collapse trial" : "Expand trial"}>▾</button>
+      </h2>
       <div className="card-body">
         <div className="trial-head">
           <div>
@@ -170,9 +222,16 @@ function TrialCard({ trial, rank, chosen, inclusion }) {
           </div>
           <span className={`badge ${trial.decision}`}>{DECISION_LABELS[trial.decision] ?? trial.decision}</span>
         </div>
-        <p className="reasoning">{trial.clinical_reasoning}</p>
-        <CriteriaList title="Inclusion criteria" criteria={inclusion} />
-        <CriteriaList title="Exclusion criteria" criteria={trial.exclusion_criteria} />
+        {open && (
+          <>
+            {trial.reviewed && (
+              <p className="muted review-note">Status updated from the coordinator's review answers; the reasoning below is the model's original.</p>
+            )}
+            <p className="reasoning">{trial.clinical_reasoning}</p>
+            <CriteriaList title="Inclusion criteria" criteria={inclusion} />
+            <CriteriaList title="Exclusion criteria" criteria={trial.exclusion_criteria} />
+          </>
+        )}
       </div>
     </section>
   );
@@ -193,10 +252,13 @@ function CriteriaList({ title, criteria }) {
       <ul>
         {sorted.map((c) => (
           <li key={c.criterion_id}>
-            <span className={`verdict ${c.verdict}`}>{VERDICT_LABELS[c.verdict] ?? c.verdict}</span>
+            <span className={`verdict ${c.verdict}`}>
+              <span className="verdict-icon" aria-hidden="true">{VERDICT_ICONS[c.verdict]}</span>
+              {VERDICT_LABELS[c.verdict] ?? c.verdict}
+            </span>
             <div>
               <p>{c.text}</p>
-              <p className="muted">{c.reason}</p>
+              <p className="muted">{c.reviewed ? `Set by coordinator. Model said: ${c.reason}` : c.reason}</p>
             </div>
           </li>
         ))}

@@ -26,6 +26,7 @@ ac215_Triage/
     ├── ingester/           # one-off job: fetch trials -> parse -> load into DB
     ├── patients/           # one-off job: load the synthetic patients into the DB
     ├── data-versioning/    # DVC container: version + fetch the datasets in data/
+    ├── workflow/           # submits the Vertex AI Pipeline (predict -> score); see ML workflow
     └── frontend/           # React + Vite app (port 3000)
 ```
 
@@ -570,6 +571,104 @@ cd src/patients && uv run --python 3.12 pytest
 
 ---
 
+## ML workflow (Vertex AI Pipelines)
+
+An automated evaluation pipeline on Vertex AI Pipelines (Agent Platform Pipelines). One command runs two steps in the cloud:
+
+1. **Predict**: Qwen2.5-1.5B tags the 150 hand-labeled eval criteria (dev 50 + test 100) with prompt v4, on an NVIDIA T4 GPU (`src/ingester/eval/predict_qwen.py`).
+2. **Score**: compares those predictions with the hand labels: TP / FP / FN, precision, recall and F1 per type plus the macro average, and logs the run to W&B (`src/ingester/eval/score_qwen.py --wandb`).
+
+Score starts only after Predict succeeds, and reads the file Predict just wrote. Each run gets its own folder in the bucket, so runs never overwrite each other:
+
+```
+gs://ac215-triage-data/
+├── eval/                          # hand labels: criterion_labels.csv (dev), criterion_labels_batch2.csv (test)
+│   └── predictions/qwen_v4.csv    # an existing predictions file, used by --score to test scoring alone
+└── pipeline_runs/<run id>/
+    ├── predictions/qwen_v4.csv    # written by Predict
+    └── scores.csv                 # written by Score
+```
+
+Example run `nfvywe7m` (Predict → Score, both succeeded): macro F1 **0.4734 (dev)** and **0.3685 (test)**. That matches the local qwen_v4 results exactly, so the GPU run in the cloud reproduces the local predictions.
+
+### How it is built
+
+The layout follows the class tutorial ([dlops-io/ml-workflow](https://github.com/dlops-io/ml-workflow)):
+
+| Tutorial | This repo |
+|---|---|
+| Each step's container is callable: its entrypoint runs the arguments it's given | Both steps run the **ingester image** (`ingester-train`): ingester code + `llm`, `train` and `eval` dependency groups. Its `docker-entrypoint.sh` already runs any command it's given |
+| Images are built and pushed (`docker-build-push.sh` → Docker Hub) | Built with **Cloud Build** (`src/ingester/cloudbuild.yaml`) → **Artifact Registry** (`triage-artifact-repo/ingester-train:<commit>`), so no local disk space or Apple-silicon emulation is needed |
+| The scripts take `--bucket` to know where the data is | `predict_qwen.py` takes `--eval-dir` / `--out-dir`, and `score_qwen.py` takes `--eval-dir` / `--scores`. The pipeline passes `/gcs/ac215-triage-data/...`, Vertex's mount of the bucket. The defaults are unchanged, so local runs work as before |
+| `src/workflow/`: a container that compiles and submits the pipeline | Same: `Dockerfile`, `docker-shell.sh`, `docker-entrypoint.sh`, `pyproject.toml` (`kfp`, `google-cloud-aiplatform`) |
+| `cli.py`: `@dsl.container_component` per step, `@dsl.pipeline`, compile to YAML, `aip.PipelineJob(...).run(service_account=...)`, steps chained with `.after()` | Same, in `src/workflow/cli.py`: `predict_step()` and `score_step()`, used by `--predict`, `--score` and `--pipeline` |
+
+The Predict step requests 1 × T4, 4 CPUs and 15 GB of memory (like `train/submit_job.sh`). It also sets `LD_LIBRARY_PATH` so PyTorch finds Vertex's GPU driver, and `HF_HOME=/tmp/huggingface` because the default Hugging Face cache folder isn't writable in a pipeline step. The Score step gets `WANDB_API_KEY`.
+
+### One-time GCP setup
+
+All in project `ac215-triage`, region `us-central1`.
+
+- **APIs:** Vertex AI (Agent Platform), Cloud Storage, Artifact Registry, Cloud Build.
+- **`triage-service-acc`** (the pipeline steps and the Cloud Build build run as this account; `docker-shell.sh` uses its key): Agent Platform User, Storage Admin, Service Account User, Artifact Registry Writer, Logs Writer.
+- **Whoever submits builds or pipelines** (your own account): Cloud Build Editor, Service Account User (to run things as `triage-service-acc`), Service Usage Consumer, and Storage Admin (gcloud uploads build sources to `ac215-triage_cloudbuild`).
+- **Bucket:** upload the two label files to `gs://ac215-triage-data/eval/` (from `data/eval/` after `dvc pull`). `pipeline_root/` and `pipeline_runs/` are created automatically.
+- **GPU quota:** 1 T4 in us-central1. Don't run a training job and a pipeline there at the same time; the step waits for the GPU.
+
+### Build the image (after changing code the steps run)
+
+The image holds a copy of `src/ingester` from build time. So after changing anything there (eval scripts, prompts, `train/task.py`), rebuild it and point the workflow at the new tag. Run this from **Cloud Shell** (it has `gcloud`):
+
+```bash
+# once: gh auth login, then clone. after that: cd ~/ac215_Triage && git pull
+git clone https://github.com/sarumu2421/ac215_Triage.git && cd ac215_Triage
+git checkout <branch>
+gcloud config set project ac215-triage
+
+# commit + push your changes first: the tag is the commit, so each image matches real code
+gcloud builds submit src/ingester --config src/ingester/cloudbuild.yaml \
+  --substitutions _TAG=$(git rev-parse --short HEAD)
+```
+
+Watch it in **Cloud Build → History** (about 10–25 min, mostly installing PyTorch). Then set `INGESTER_IMAGE=...ingester-train:<new tag>` in `src/workflow/docker-shell.sh`. Changes to `src/workflow/cli.py` itself don't need a rebuild.
+
+### Run the pipeline
+
+From your machine, with Docker running:
+
+```bash
+cd src/workflow
+sh docker-shell.sh            # builds the small workflow image + opens a shell in it
+
+python cli.py --pipeline      # Predict -> Score (about 15-25 min)
+python cli.py --predict       # just Predict
+python cli.py --score         # just Score, on eval/predictions/qwen_v4.csv (no GPU; checks the setup)
+```
+
+`docker-shell.sh` mounts the key from `../../../secrets/` and reads `WANDB_API_KEY` from the repo's `.env`. `cli.py` prints the run's output folder (`pipeline_runs/<run id>/`) and waits for the run to finish. Follow it in **Agent Platform → Pipelines** (display name `triage-pipeline-<run id>`). Click a step and choose **View logs** to see its output: the Predict log shows `... on cuda` and `predicted 150`, and the Score log shows the score tables. The scores also appear as a new run in the W&B project `ac215-triage`.
+
+Check the outputs:
+
+```bash
+gcloud storage ls -r gs://ac215-triage-data/pipeline_runs/<run id>/
+gcloud storage cat gs://ac215-triage-data/pipeline_runs/<run id>/scores.csv
+```
+
+The compiled pipelines (`src/workflow/*.yaml`) include the W&B key, so they are git-ignored.
+
+### Trying another prompt, adapter or label set
+
+Two settings at the top of `src/workflow/cli.py`:
+
+| To… | Change | Rebuild the image? |
+|---|---|---|
+| use prompt v2 / v3 | `PREDICT_PROMPT = "prompts/prompt_v3.py"` (output `qwen_v3.csv`) | No |
+| evaluate a fine-tuned LoRA adapter (from `train/submit_job.sh`) | `ADAPTER = f"{GCS_MOUNT}/train/runs/<run>/model"` plus the prompt it was trained with (output e.g. `qwen_v4_lora_n500.csv`) | No |
+| score against updated hand labels | replace the files in `gs://ac215-triage-data/eval/` | No |
+| use a new prompt file, a new label batch or changed eval code | edit `src/ingester/`, commit, rebuild, update `INGESTER_IMAGE` | **Yes** |
+
+---
+
 ## Deploying to Cloud Run
 
 The `api` and `frontend` containers run on Cloud Run in `us-east1`, next to the Cloud SQL instance. Their images are stored in Artifact Registry (`triage-artifact-repo`, in `us-central1`). The jobs (`ingester`, `llm-parser`, `embedder`, `patients`) aren't deployed; run them from your machine as described in [Loading trial data into Cloud SQL](#loading-trial-data-into-cloud-sql-shared-database).
@@ -690,3 +789,7 @@ gcloud run services update-traffic triage-api --region=$REGION --to-revisions=<r
 - **Cloud Run:** scales to zero when idle, so it costs nothing between requests. `--max-instances=2` caps how many copies can run at once. That limits how fast a burst of requests to the public URL can run up the Gemini bill, but doesn't stop it.
 - **Cloud SQL:** bills all the time while it's on, even when nothing connects. This is most of the cost. Stop it when you're done; see [Loading trial data into Cloud SQL](#loading-trial-data-into-cloud-sql-shared-database). While it's stopped, the deployed API's `/health` returns 503 and matching fails.
 - **Artifact Registry:** billed for image storage. Delete old tags you no longer need.
+
+## Credits
+
+- Favicon (`src/frontend/public/favicon.png`): <a href="https://www.flaticon.com/free-icons/healthcare" title="healthcare icons">Healthcare icons created by Magnific - Flaticon</a>
