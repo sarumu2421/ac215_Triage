@@ -138,3 +138,23 @@ def test_invalid_json_result_saved_and_not_reparsed(conn):
     ).fetchone()
     assert row["valid_json"] is False and row["types"] is None and row["items"] is None
     assert "NCT00000001-inclusion-1" not in ids(criteria_to_parse(conn, MODEL))
+
+
+def test_prompt_version_kept_separate(conn):
+    # fine-tuned run saves under v4 (--prompt prompts/prompt_v4.py) - counts as done for v4
+    # only, so the v2 rows the api serves now stay untouched until we switch it over
+    save_result(conn, "NCT00000001-inclusion-0", MODEL, "age > 18", "{}", {"types": [], "items": []}, "v4")
+    assert "NCT00000001-inclusion-0" not in ids(criteria_to_parse(conn, MODEL, version="v4"))
+    assert "NCT00000001-inclusion-0" in ids(criteria_to_parse(conn, MODEL))  # default v2 still todo
+    row = conn.execute("select prompt_version from llm_criteria").fetchone()
+    assert row["prompt_version"] == "v4"
+
+
+def test_adapter_must_match_prompt(tmp_path):
+    # an adapter only works w the prompt it was trained on -> stop instead of saving bad rows
+    from llm_parse import adapter_n_train
+
+    (tmp_path / "train_config.json").write_text('{"prompt_version": "v4", "n_train": 1500}')
+    assert adapter_n_train(str(tmp_path), "v4") == 1500
+    with pytest.raises(SystemExit):
+        adapter_n_train(str(tmp_path), "v2")
