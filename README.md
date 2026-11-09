@@ -1,6 +1,6 @@
 # ac215_Triage
 
-Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria, embeds them with Gemini, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Given a patient, a RAG pipeline retrieves the most similar criteria and Gemini judges the candidate trials, returning the best match with its reasoning. Synthetic patients (generated with an LLM, `data/patients/chatgpt_patients.json`, versioned with DVC) are loaded into the same database.
+Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria (a LoRA fine-tuned Qwen2.5-1.5B tags each criterion as negation / temporal / numeric / demographic / administrative), embeds them with Gemini, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Given a patient, a RAG pipeline retrieves the most similar criteria and Gemini judges the candidate trials, returning the best match with its reasoning. Synthetic patients (generated with an LLM, `data/patients/chatgpt_patients.json`, versioned with DVC) are loaded into the same database.
 
 
 All services run in Docker and are orchestrated with `docker compose`. This README is the single source of setup documentation for every service.
@@ -19,11 +19,12 @@ ac215_Triage/
 ├── data/                   # versioned datasets: only the *.dvc pointer files are in git
 │   ├── ctgov.dvc           #   -> data/ctgov/: ClinicalTrials.gov trial snapshot
 │   ├── patients.dvc        #   -> data/patients/: synthetic patients
-│   └── eval.dvc            #   -> data/eval/: hand-labeled criterion eval set
-├── docs/                   # baseline writeup (ms2-baseline.md) + evidence/ (logs, screenshots, wireframes)
+│   ├── eval.dvc            #   -> data/eval/: hand-labeled criterion eval set
+│   └── train.dvc           #   -> data/train/: Gemini-labeled training set for fine-tuning Qwen
+├── docs/                   # baseline writeup (ms2-baseline.md) + evidence/ms2/, evidence/ms3/ (logs, screenshots, wireframes per milestone)
 └── src/
     ├── api/                # FastAPI service (port 8000)
-    ├── ingester/           # one-off job: fetch trials -> parse -> load into DB
+    ├── ingester/           # one-off job: fetch trials -> parse -> load into DB; + train/ (LoRA fine-tuning on Vertex), eval/ (scoring)
     ├── patients/           # one-off job: load the synthetic patients into the DB
     ├── data-versioning/    # DVC container: version + fetch the datasets in data/
     ├── workflow/           # submits the Vertex AI Pipeline (predict -> score); see ML workflow
@@ -43,9 +44,30 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 
 ---
 
+## Milestone 3 evidence
+
+### What's new since MS2
+
+- **Fine-tuned criterion tagger.** Qwen2.5-1.5B fine-tuned with LoRA on 1,500 Gemini-labeled criteria, trained as serverless Vertex AI custom jobs (T4 GPU) with W&B tracking. 3 runs (500 / 1,000 / 1,500 examples), compared with bootstrap 95% CIs. Test macro F1 went from 0.39 (prompt only) to 0.92. See [Model training](#model-training-lora-fine-tuning-on-vertex-ai).
+- **Eval set v2.** 150 hand-labeled criteria: dev 50 + a new held-out test 100 (`data/eval/`, DVC tag `eval_v2.1`), with shared labeling rules (`src/ingester/eval/LABELING.md`) and 4 prompt versions (`src/ingester/prompts/`).
+- **Training data versioned.** `data/train/` (DVC tag `train_v1`): 1,500 criteria from the snapshot, none from an eval trial, labeled by Gemini with prompt v4.
+- **Fine-tuned tags in the app.** `llm_parse.py --prompt --adapter` tagged all 8,658 criteria in Cloud SQL with the fine-tuned model (99.7% valid JSON), and the deployed API serves them (`LLM_MODEL` / `LLM_PROMPT_VERSION` on Cloud Run).
+
+### Evidence
+
+Screenshots are in `docs/evidence/ms3/`, one folder per MS3 objective (`1_training/`, `2_deployment/`, `3_ml_pipeline/`, `4_monitoring/`, `5_api/`).
+
+| MS3 objective | Evidence |
+|---|---|
+| 1. Experiment tracking (W&B) | `1_training/wandb_n1500_charts.png` (loss, learning rate, epoch), `1_training/wandb_n1500_config.png` (every setting + runtime + peak GPU memory), `1_training/wandb_qwen_train_loss.png` (the 3 runs overlaid) |
+| 1. Serverless training on Vertex AI | `1_training/vertex_jobs_us_east1.png` + `vertex_jobs_us_central1.png` (the 3 custom jobs, finished), `1_training/vertex_n1500_logs.png` (Cloud Logging: `gpu: Tesla T4`, training steps), `1_training/gcs_adapter_n1500.png` (the trained adapter in the bucket), `1_training/bootstrap_ci_test.png` (results with 95% CIs) |
+| 5. Working API | `5_api/curl_deployed_api.png`: `GET /trials/{nct_id}` on the deployed URL returns each criterion with its fine-tuned Qwen tags (`llm_types`) |
+
+---
+
 ## Milestone 2 evidence
 
-Where each MS2 deliverable is shown. All files are in `docs/evidence/`.
+Where each MS2 deliverable is shown. All files are in `docs/evidence/ms2/`.
 
 | MS2 deliverable | Evidence |
 |---|---|
@@ -122,7 +144,7 @@ docker compose run --rm --no-deps api python try_match.py P005                  
 
    `DB_HOST` is not in `.env`. Compose sets it to `cloud-postgres` for every service that needs the database.
 
-   The API code also reads `MATCH_MODEL`, `MATCH_THINKING_LEVEL`, `LLM_MODEL` and `LLM_PROMPT_VERSION`, but `docker-compose.yaml` doesn't pass them to the container, so putting them in `.env` has no effect and the code defaults are used. To override one for a run, stop the running API (`docker compose stop api`) and start it with the variable set: `docker compose run --rm --service-ports -e MATCH_MODEL=<model> api`.
+   The API code also reads `MATCH_MODEL`, `MATCH_THINKING_LEVEL`, `LLM_MODEL` and `LLM_PROMPT_VERSION`, but `docker-compose.yaml` doesn't pass them to the container, so putting them in `.env` has no effect and the code defaults are used. The `LLM_*` defaults (`Qwen/Qwen2.5-1.5B-Instruct` / `v2`) are the MS2 base-Qwen tags; the deployed API serves the fine-tuned ones (`LLM_MODEL=Qwen/Qwen2.5-1.5B-Instruct+lora_n1500`, `LLM_PROMPT_VERSION=v4`, set on Cloud Run with `gcloud run services update triage-api --update-env-vars=...`). To override one for a run, stop the running API (`docker compose stop api`) and start it with the variable set: `docker compose run --rm --service-ports -e MATCH_MODEL=<model> api`.
 
 3. **Build the images:**
 
@@ -222,6 +244,7 @@ docker compose run --rm -e MAX_TRIALS=all ingester
 docker compose run --rm patients
 
 # 3. run Qwen on every criterion without a result yet (slow: CPU only in Docker)
+#    for the fine-tuned model (what the deployed API serves), run natively instead, see `llm-parser` below
 docker compose run --rm llm-parser
 
 # 3b. embed every inclusion criterion without an embedding yet with Gemini on Vertex AI (~30 s)
@@ -259,7 +282,8 @@ Why it matters here: ClinicalTrials.gov changes daily, so the same search return
 |---|---|---|---|
 | Trial snapshot | `data/ctgov/` (`data/ctgov.dvc`) | `src/ingester/snapshot_trials.py` | `trials.jsonl.gz` (every open breast cancer trial, full CT.gov JSON) + `manifest.json` (snapshot ID, CT.gov's data date, query, trial count, sha256) |
 | Synthetic patients | `data/patients/` (`data/patients.dvc`) | LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) | `chatgpt_patients.json`, 100 patients |
-| Eval set | `data/eval/` (`data/eval.dvc`) | Hand-labeled by the team (test rows drawn by `src/ingester/eval/make_eval_set.py --add`) | `criterion_labels.csv` = dev, 50 criteria; `criterion_labels_batch2.csv` = test, 100 new criteria (1 per trial, no overlap w dev). Each labeled for 5 types, plus each labeler's notes. Version `eval_v2` |
+| Training set | `data/train/` (`data/train.dvc`) | `src/ingester/train/make_train_set.py` (rows) + `train/gemini_label.py` (labels) | `criteria.csv` (1,500 criteria, 1 per trial, seed 3150, no eval trials) + `labels_v4.csv` (Gemini `gemini-3.8-flash` labels with prompt v4). Version `train_v1` |
+| Eval set | `data/eval/` (`data/eval.dvc`) | Hand-labeled by the team (test rows drawn by `src/ingester/eval/make_eval_set.py --add`) | `criterion_labels.csv` = dev, 50 criteria; `criterion_labels_batch2.csv` = test, 100 new criteria (1 per trial, no overlap w dev). Each labeled for 5 types, plus each labeler's notes. Version `eval_v2.1` (label fixes to match the v4 rules) |
 
 
 Current version: **`dataset_v1`** = trial snapshot `ctgov-2026-10-16` (3,264 trials, CT.gov data as of 2026-10-16).
@@ -316,7 +340,7 @@ docker compose run --rm data-versioning dvc pull
 
 `main.py` checks the snapshot's sha256 against its manifest before loading, so a corrupted or edited file is rejected.
 
-Evidence (DVC push, bucket contents, restore from the bucket, loading the snapshot): `docs/evidence/dvc_dataset_v1.log`, `docs/evidence/gcs_bucket_dvc_store.png`, `docs/evidence/running_pipeline/load_trials.log`.
+Evidence (DVC push, bucket contents, restore from the bucket, loading the snapshot): `docs/evidence/ms2/dvc_dataset_v1.log`, `docs/evidence/ms2/gcs_bucket_dvc_store.png`, `docs/evidence/ms2/running_pipeline/load_trials.log`.
 
 ---
 
@@ -383,6 +407,18 @@ Evidence (DVC push, bucket contents, restore from the bucket, loading the snapsh
 - Default command: `python llm_parse.py`. It parses every criterion in the DB that has no result for the current model and prompt version, and skips the rest.
 - Mounts: `../secrets → /secrets`, `./src/ingester → /app` and `./docker-volumes/hf-cache → /home/app/.cache/huggingface`. The ~3 GB Qwen download happens only on the first run.
 - Docker on a Mac has no GPU access, so the model runs on CPU in float32. That is much slower than running it natively with `mps` (see `docs/ms2-baseline.md`).
+- **Fine-tuned model:** `--prompt <prompt file>` and `--adapter <LoRA adapter dir>` run the fine-tuned Qwen instead (see [Model training](#model-training-lora-fine-tuning-on-vertex-ai)). Results are saved under their own `model` (`Qwen/Qwen2.5-1.5B-Instruct+lora_n<N>`) and `prompt_version`, next to the base-Qwen rows. It checks the adapter's `train_config.json` and stops if the prompt doesn't match the one it was trained with. The `llm-parser` image doesn't have `peft`, so run it natively (Apple GPU), with the Cloud SQL proxy open on your machine:
+  ```bash
+  # from ac215_Triage/: the proxy, reachable on localhost:5432
+  docker compose run -d -p 5432:5432 --name triage-db-local cloud-postgres
+  # from src/ingester/: the adapter from the bucket, then every criterion without a fine-tuned result (~3.8 s each on an M-series Mac)
+  gcloud storage cp "gs://ac215-triage-data/train/runs/qwen-lora-n1500-1107-1807/model/*" train/adapters/qwen-lora-n1500-1107-1807/
+  DB_HOST=localhost uv run --env-file ../../.env --group llm --group train python llm_parse.py \
+    --prompt prompts/prompt_v4.py --adapter train/adapters/qwen-lora-n1500-1107-1807
+  # add a trial ID to do one trial, or --limit 5 to try a few
+  docker rm -f triage-db-local
+  ```
+  On 2026-11-08 this tagged all 8,658 criteria in Cloud SQL (8,630 valid JSON) in about 9 hours.
 
 ### `embedder`: criterion embeddings (RAG step 1)
 
@@ -425,10 +461,6 @@ Evidence (DVC push, bucket contents, restore from the bucket, loading the snapsh
 - **Calling the API:** the browser calls `/api/...` on port 3000, and Vite's dev server forwards it to the API with `/api` stripped (`server.proxy` in `vite.config.js`; target `API_URL`, set to `http://api:8000` by compose, or `http://localhost:8000` outside Docker). Same origin for the browser, so the API needs no CORS setup. `src/api.js` has `fetchMatch(patient)` for `POST /patients/match` (full matching) and `fetchTopCriteria(patient, k)` for `POST /patients/criteria` (retrieval only). `findTrials()` in `App.jsx` calls `fetchMatch`; `fetchTopCriteria` isn't used by the UI.
 - Mounts: `./src/frontend → /app` (hot reload).
 - Without Docker: see [Local development environments](#frontend).
-
-### Not yet added
-
-- **trainer**: will run on the GCP VM that is already set up, and will be added to compose later.
 
 ---
 
@@ -568,6 +600,90 @@ cd src/patients && uv run --python 3.12 pytest
 - **`/health` returns 503:** the response body says whether the DB or the GCP check failed. Check `DB_PASSWORD`, `DB_NAME`, and `GCP_PROJECT`.
 - **Build fails at `uv sync --locked`:** `uv.lock` is out of date. Run `uv lock` in that service directory.
 - **Code changes not picked up by the API:** run with `-e DEV=1`, or restart with `docker compose restart api`.
+
+---
+
+## Model training (LoRA fine-tuning on Vertex AI)
+
+The criterion tagger reads one eligibility criterion and returns which of 5 types it is (negation, temporal, numeric, demographic, administrative) plus the separate checks in it, as JSON (`llm_parse.py`). Prompting Qwen2.5-1.5B alone topped out at ~0.4 macro F1, so we fine-tuned it on criteria labeled by Gemini (the teacher; Qwen is the small student we can run ourselves, with no per-call API cost).
+
+### Data
+
+| | Rows | Source | Where |
+|---|---|---|---|
+| Training set `train_v1` | 1,500 criteria, 1 per trial | random from the `dataset_v1` snapshot (seed 3150), **skipping every trial in the eval set**, labeled by `gemini-3.8-flash` with prompt v4 | `data/train/` (DVC), copy in `gs://ac215-triage-data/train/labels_v4.csv` |
+| Dev set | 50 criteria | hand-labeled; used to pick the model | `data/eval/criterion_labels.csv` |
+| Test set | 100 criteria | hand-labeled, held out; scored once per model, never used to make choices | `data/eval/criterion_labels_batch2.csv` |
+
+Smaller runs use the first N rows, so the 500 set is inside the 1,000 set, which is inside the 1,500 set.
+
+### Training (`src/ingester/train/task.py`)
+
+- **LoRA** (`peft`): Qwen's 1.5B weights stay frozen; small extra matrices on the attention + MLP layers are trained instead (r 16, alpha 32, dropout 0.05, 18.5M trainable parameters = 1.2%). The output is just those matrices, the ~74 MB "adapter", loaded on top of base Qwen to predict.
+- **Input / target:** the same input as the app (system prompt v4 + `criterion: <text>`); the target is Gemini's JSON. The loss is computed only on the answer tokens, so it learns to answer rather than copy the prompt.
+- **Settings:** 2 epochs, learning rate 2e-4 (5% warmup, then linear decay), batch 1 with 8 gradient-accumulation steps, seed 3150. On the GPU, the frozen base weights are float16 (the T4 has 15 GB) and the LoRA weights float32.
+- **Saves** the adapter + `train_config.json` (prompt version, n_train, settings, minutes, peak GPU memory) to `AIP_MODEL_DIR`, i.e. `gs://ac215-triage-data/train/runs/<run>/model/`. `predict_qwen.py` and `llm_parse.py` read `train_config.json` to check they use the prompt the adapter was trained with.
+- **W&B:** each run logs loss, learning rate and epoch per step, plus its config, to project `ac215-triage` (entity `sarumu2421-harvard-university`). Needs `WANDB_API_KEY` in the repo's `.env`.
+
+### Run it on Vertex AI
+
+Each run is a Vertex AI **custom job** on `n1-standard-4` + 1 × NVIDIA T4, running the `ingester-train` image (the ingester code with the `llm` + `train` (+ `eval`) dependency groups). Vertex starts a machine, runs `task.py`, saves the adapter and deletes the machine.
+
+```bash
+# 1. build + push the image, tagged with the commit
+cd src/ingester
+docker build --platform linux/amd64 --build-arg UV_SYNC_ARGS="--group llm --group train" \
+  -t us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:$(git rev-parse --short HEAD) .
+docker push us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:$(git rev-parse --short HEAD)
+
+# 2. submit a run, from ac215_Triage/: <image tag> <n_train> [extra task.py args]
+bash src/ingester/train/submit_job.sh e470902 1500
+bash src/ingester/train/submit_job.sh e470902 500 --max-steps 10    # quick test (~5 min)
+REGION=us-east1 bash src/ingester/train/submit_job.sh e470902 1000  # a 2nd run at the same time
+
+# 3. follow it: Vertex AI -> Training -> Custom jobs (pick the region), or
+gcloud ai custom-jobs list --region us-central1
+```
+
+- **Permissions:** you need **Service Account User** on `triage-service-acc` (the job runs as it), or the submit fails with "actAs".
+- **GPU quota:** 1 T4 in `us-central1` and 1 in `us-east1`, so 2 runs can go at once. A job waits in "Pending" for 5–10 min while Vertex finds a machine.
+- **`LD_LIBRARY_PATH`:** `submit_job.sh` sets it to `/usr/local/nvidia/lib64` (where Vertex mounts the GPU driver). Our `python:3.12-slim` image doesn't look there otherwise, so PyTorch can't see the GPU, and `task.py` stops ("no gpu on vertex") instead of training on the CPU. It also sets `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` to avoid running out of GPU memory on long examples.
+- **Time / cost:** n500 35 min, n1000 56 min, n1500 82 min (peak GPU memory 9.5 GB); a few dollars in total for the 3 runs.
+- Try it locally first (no GPU needed, 2 steps on 8 rows): `uv run --group llm --group train python train/task.py --n-train 8 --max-steps 2 --no-wandb`
+
+### Evaluate
+
+```bash
+# from src/ingester: copy an adapter down, predict the 150 eval criteria, score dev + test
+gcloud storage cp "gs://ac215-triage-data/train/runs/qwen-lora-n1500-1107-1807/model/*" train/adapters/qwen-lora-n1500-1107-1807/
+uv run --group llm --group train python eval/predict_qwen.py --prompt prompts/prompt_v4.py \
+  --adapter train/adapters/qwen-lora-n1500-1107-1807          # -> eval/predictions/qwen_v4_lora_n1500.csv
+uv run python eval/score_qwen.py eval/predictions/qwen_v4_lora_n1500.csv   # add --wandb to log it
+
+# 95% bootstrap CIs (5,000 resamples of the test set) + paired comparisons, -> eval/bootstrap_ci.csv
+uv run python eval/bootstrap_ci.py eval/predictions/qwen_v4.csv eval/predictions/qwen_v4_lora_n500.csv \
+  eval/predictions/qwen_v4_lora_n1000.csv eval/predictions/qwen_v4_lora_n1500.csv eval/predictions/gemini_v4.csv
+```
+
+### Results
+
+Macro F1 (average of the 5 types' F1); test with a 95% bootstrap CI:
+
+| Model | Dev (50) | Test (100) | Valid JSON (150) |
+|---|---|---|---|
+| Qwen + prompt v4 (no fine-tuning) | 0.46 | 0.39 [0.29, 0.47] | |
+| Qwen + LoRA, 500 examples | 0.81 | 0.89 [0.84, 0.94] | 149 |
+| Qwen + LoRA, 1,000 examples | 0.84 | 0.93 [0.88, 0.96] | 148 |
+| **Qwen + LoRA, 1,500 examples (final)** | **0.87** | **0.92 [0.87, 0.96]** | 149 |
+| Gemini + prompt v4 (teacher) | 0.95 | 0.96 [0.93, 0.99] | |
+
+- **Fine-tuning works:** every adapter beats prompt-only Qwen by ~0.5 F1 (the gap's CI is far above 0 for all 3).
+- **More data, diminishing returns:** 1,000 vs 500 is a small but clear gain (+0.03, CI [+0.005, +0.07]); 1,500 vs 1,000 has no clear difference (CI includes 0).
+- **Final model = n1500**, picked on **dev** (best dev F1), not test, so the test score stays an honest estimate.
+- **Close to the teacher:** about 0.04 below Gemini on test (borderline: CI [+0.003, +0.09]), while running on our own hardware with no per-call cost or rate limits.
+- Invalid JSON counts as "tagged nothing". Decoding is deterministic, so rerunning gives the same output.
+
+Outputs: `src/ingester/eval/predictions/`, `eval/scores.csv` (every scoring run), `eval/bootstrap_ci.csv`. The final adapter: `gs://ac215-triage-data/train/runs/qwen-lora-n1500-1107-1807/model/`.
 
 ---
 
