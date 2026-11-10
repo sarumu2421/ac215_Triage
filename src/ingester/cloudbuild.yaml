@@ -1,0 +1,48 @@
+# cloudbuild.yaml - build the ingester-train image on google's machines (cloud build) and push it to
+# artifact registry. same 2 steps as the class's docker-build-push.sh (docker build -> docker push),
+# just run in the cloud: no local disk space needed, and it builds natively for linux/amd64 (what
+# vertex runs), so no --platform emulation like on an apple-silicon mac
+#
+# the image = ingester code + llm (torch, transformers) + train (peft, wandb) + eval (wandb) groups.
+# vertex runs it for train/task.py (train/submit_job.sh) and for the pipeline's predict + score steps.
+# rebuild after changing any code those steps run - the image holds a copy of the code from build time
+#
+# run from the repo root, after committing (the tag = the commit, so each image matches real code):
+#   gcloud builds submit src/ingester --config src/ingester/cloudbuild.yaml \
+#     --substitutions _TAG=$(git rev-parse --short HEAD)
+# -> us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:<commit>
+# watch it: console -> cloud build -> history. what gets uploaded is set by .gcloudignore
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    # buildkit = docker's newer build engine, needed for the Dockerfile's `RUN --mount=type=cache`
+    env: ["DOCKER_BUILDKIT=1"]
+    args:
+      - build
+      - --build-arg
+      - UV_SYNC_ARGS=--group llm --group train --group eval
+      - -t
+      - us-central1-docker.pkg.dev/$PROJECT_ID/triage-artifact-repo/ingester-train:$_TAG
+      - .
+
+# pushed to artifact registry once the build succeeds (= docker push)
+images:
+  - us-central1-docker.pkg.dev/$PROJECT_ID/triage-artifact-repo/ingester-train:$_TAG
+
+# run the build as our team service account (has storage admin to read the uploaded code, artifact
+# registry writer to push, logs writer), not the project's default compute account
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/triage-service-acc@$PROJECT_ID.iam.gserviceaccount.com
+
+# fallback tag if --substitutions _TAG=... is left off (better to always pass the commit)
+substitutions:
+  _TAG: manual
+
+# default is 10 min - too short for downloading torch
+timeout: 3600s
+
+options:
+  # 8 cpus: faster than the default small machine, still only cents per build
+  machineType: E2_HIGHCPU_8
+  # required when choosing the build's service account: logs go to cloud logging
+  # (see them in console -> cloud build -> history)
+  logging: CLOUD_LOGGING_ONLY

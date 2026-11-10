@@ -256,3 +256,10 @@ export function missingFields(form) {
   if (form.sex === "female" && form.menopausal_status === "premenopausal") checks.push(["pregnancy status", form.pregnancy]);
   return checks.filter(([, v]) => v === "").map(([name]) => name);
 }
+
+// one-line patient summary for page headers: "Patient #P005 · 72F · stage IV · ER positive (100%), ..."
+export function patientLine(p) {
+  const id = p.patient_id ? `#${p.patient_id}` : "(no ID)";
+  return `Patient ${id} · ${p.age}${p.sex?.[0]?.toUpperCase() ?? ""} · stage ${p.stage} · `
+    + `ER ${p.ER ?? "?"}, PR ${p.PR ?? "?"}, HER2 ${p.HER2 ?? "?"}`;
+}
