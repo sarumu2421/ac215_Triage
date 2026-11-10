@@ -1,5 +1,6 @@
 import functools
 import os
+import threading
 
 import psycopg
 from fastapi import APIRouter, Body, HTTPException, Query
@@ -20,13 +21,25 @@ VERTEX_LOCATION = os.environ.get("VERTEX_LOCATION", "global")
 DEFAULT_K = 30
 
 
+_client_lock = threading.Lock()
+
+
 @functools.cache
+def _make_genai_client():
+    return genai.Client(vertexai=True, project=os.environ.get("GCP_PROJECT"),
+                        location=VERTEX_LOCATION)
+
+
 def get_genai_client():
     # one client for the whole api process (vertex ai, logged in w the service account
     # key in GOOGLE_APPLICATION_CREDENTIALS). created on first use, so the api still
-    # starts - and its tests run - w/o gcp access
-    return genai.Client(vertexai=True, project=os.environ.get("GCP_PROJECT"),
-                        location=VERTEX_LOCATION)
+    # starts - and its tests run - w/o gcp access.
+    # the lock: functools.cache alone isn't thread-safe - two requests arriving together
+    # right after startup could each create a client, and the one the cache dropped gets
+    # garbage-collected, which closes its connection while that request is still using it
+    # ("Cannot send a request, as the client has been closed")
+    with _client_lock:
+        return _make_genai_client()
 
 
 def patient_query_text(p):

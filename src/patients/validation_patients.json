@@ -1,0 +1,3419 @@
+[
+  {
+    "patient_id": "V001",
+    "age": 38,
+    "sex": "female",
+    "diagnosis_date": "2026-10-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT3N2M1",
+    "ER": "positive (60%)",
+    "PR": "positive (40%)",
+    "HER2": "negative",
+    "Ki-67_percent": 45,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "liver",
+        "details": "extensive bilobar hepatic metastases replacing >60% of liver parenchyma"
+      },
+      {
+        "site": "bone",
+        "details": "multiple osteolytic lesions in thoracic and lumbar spine"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 3,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-11-02",
+      "ANC_x10_9_per_L": 2.4,
+      "platelets_x10_9_per_L": 110,
+      "hemoglobin_g_per_dL": 8.8,
+      "creatinine_mg_per_dL": 1.4,
+      "creatinine_clearance_mL_per_min": 52.0,
+      "total_bilirubin_mg_per_dL": 6.2,
+      "AST_U_per_L": 195,
+      "ALT_U_per_L": 168
+    },
+    "LVEF_percent": 55,
+    "comorbidities": [
+      "decompensated cirrhosis (Child-Pugh C) secondary to extensive metastatic liver infiltration",
+      "hyperbilirubinemia",
+      "intrauterine pregnancy (16 weeks gestation)"
+    ],
+    "current_medications": [
+      "prenatal vitamins",
+      "lactulose",
+      "spironolactone",
+      "furosemide",
+      "hydromorphone"
+    ],
+    "pregnancy_contraception_status": "currently pregnant (second trimester, 16 weeks gestation)",
+    "missing_fields": [],
+    "one_line_summary": "38-year-old pregnant female with de novo stage IV ER+/PR+/HER2- invasive ductal carcinoma, extensive hepatic metastases causing Child-Pugh C liver failure (bilirubin 6.2 mg/dL), and ECOG performance status 3."
+  },
+  {
+    "patient_id": "V002",
+    "age": 52,
+    "sex": "female",
+    "diagnosis_date": "2026-10-14",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIB",
+    "TNM": "cT2N1M0",
+    "ER": "positive (90%)",
+    "PR": "positive (80%)",
+    "HER2": "negative",
+    "Ki-67_percent": 35,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [
+      {
+        "procedure": "Bilateral cosmetic subglandular breast augmentation with silicone gel implants",
+        "date": "2015-04-20"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 240,
+      "hemoglobin_g_per_dL": 13.1,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 88.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 19,
+      "ALT_U_per_L": 17
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Familial hypercholesterolemia",
+      "MammaPrint high-risk genomic profile",
+      "Allergy to milk protein",
+      "Known hypersensitivity to indocyanine green",
+      "Known hypersensitivity to triptorelin",
+      "Known hypersensitivity to azeliragon",
+      "Documented inability to tolerate PET imaging procedures due to prior adverse reaction to PET radiotracers",
+      "English-speaking only (unable to read, write, or speak German)"
+    ],
+    "current_medications": [
+      "Atorvastatin 40 mg oral daily",
+      "Clopidogrel 75 mg oral daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "52-year-old postmenopausal female with untreated stage IIB (cT2N1M0, 3.0 cm) ER+/HER2- MammaPrint high-risk invasive ductal carcinoma, normal organ function, cosmetic silicone breast implants, and active statin therapy."
+  },
+  {
+    "patient_id": "V003",
+    "age": 49,
+    "sex": "female",
+    "diagnosis_date": "2024-03-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "negative (0%)",
+    "PR": "negative (0%)",
+    "HER2": "negative",
+    "Ki-67_percent": 70,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "brain",
+        "details": "three asymptomatic brain metastases measuring 6 mm each in frontal and parietal lobes"
+      },
+      {
+        "site": "lung",
+        "details": "multiple subcentimeter bilateral non-measurable pulmonary nodules, largest measuring 7 mm"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": true,
+      "treated": false,
+      "stable": true
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "Carboplatin + Gemcitabine",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2025-05-10",
+        "end_date": "2025-11-15",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "Eribulin mesylate",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2025-12-01",
+        "end_date": "2026-10-02",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Left modified radical mastectomy",
+        "date": "2024-04-10"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 165,
+      "hemoglobin_g_per_dL": 11.2,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 88,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 28,
+      "ALT_U_per_L": 24
+    },
+    "LVEF_percent": 60,
+    "comorbidities": [
+      "CD70-expressing tumor (3+ on 80% of tumor cells by immunohistochemistry confirmed by NCI Laboratory of Pathology)",
+      "Co-enrolled on NCI-SB cell harvest protocol 03-C-0277",
+      "Signed durable power of attorney for cell therapy protocol",
+      "Not assigned or scheduled to receive disease-specific chemotherapy; all systemic chemotherapy discontinued following progression",
+      "No prior immune checkpoint inhibitor therapy (PD-1/PD-L1 naive)",
+      "Seronegative for HIV antibody",
+      "Seronegative for hepatitis B surface antigen",
+      "Seronegative for hepatitis C antibody",
+      "No history of coronary revascularization or ischemic cardiac symptoms",
+      "No history of autoimmune disease or primary immunodeficiency",
+      "No history of severe hypersensitivity to cyclophosphamide, fludarabine, or aldesleukin",
+      "FEV1 88% of predicted value",
+      "No spinal metastases and pain score 0/10"
+    ],
+    "current_medications": [
+      "multivitamin oral daily"
+    ],
+    "pregnancy_contraception_status": "negative serum pregnancy test on 2026-10-28; practicing effective birth control with a copper intrauterine device (IUD) and barrier contraception; willing to adhere to study birth control requirements",
+    "missing_fields": [],
+    "one_line_summary": "49-year-old premenopausal woman with metastatic CD70-positive triple-negative breast cancer with 3 asymptomatic subcentimeter brain metastases, progressed after two lines of chemotherapy, seronegative for HIV/HBV/HCV, co-enrolled on NCI harvest protocol 03-C-0277 with signed DPOA, not assigned to chemotherapy."
+  },
+  {
+    "patient_id": "V004",
+    "age": 35,
+    "sex": "female",
+    "diagnosis_date": "2026-10-10",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "ER": "positive (60%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 35,
+    "germline_BRCA1_2_status": "positive (BRCA1)",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 13.1,
+      "creatinine_mg_per_dL": 0.78,
+      "creatinine_clearance_mL_per_min": 98.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 19,
+      "ALT_U_per_L": 21
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Bilateral cosmetic silicone breast implants (placed 2020)",
+      "Severe allergic hypersensitivity to triptorelin (urticaria and facial angioedema)",
+      "Documented hypersensitivity to atorvastatin",
+      "Documented hypersensitivity to indocyanine green",
+      "Severe claustrophobia resulting in inability to tolerate prolonged PET/CT imaging",
+      "English speaking only; does not speak, read, or write German",
+      "Tumor-infiltrating lymphocytes (TILs) score: 20%",
+      "CK 5/6 positive, EGFR positive, Androgen Receptor (AR) negative by IHC",
+      "Archival formalin-fixed paraffin-embedded diagnostic core biopsy blocks available",
+      "Baseline ECG: normal sinus rhythm with mean resting QTc of 410 ms",
+      "Planned neoadjuvant chemotherapy regimen is carboplatin and weekly paclitaxel (non-ddAC, non-anthracycline regimen)"
+    ],
+    "current_medications": [],
+    "pregnancy_contraception_status": "Premenopausal; negative serum pregnancy test on 2026-10-28; actively using a copper intrauterine device (IUD) plus barrier contraception and agrees to continue effective contraception for at least 6 months following trial treatment.",
+    "missing_fields": [],
+    "one_line_summary": "35-year-old premenopausal woman with newly diagnosed untreated stage IIA (cT2N0M0, 2.2 cm) ER+/PR-/HER2- invasive ductal carcinoma and germline BRCA1 mutation."
+  },
+  {
+    "patient_id": "V005",
+    "age": 58,
+    "sex": "female",
+    "diagnosis_date": "2021-04-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "T2N1M1",
+    "ER": "positive (60%)",
+    "PR": "negative (<1%)",
+    "HER2": "positive",
+    "Ki-67_percent": 35,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "bone",
+        "details": "Multiple non-spinal blastic lesions in bilateral iliac bones and right proximal femur, all measuring under 1.0 cm (largest 0.8 cm)"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "docetaxel, carboplatin, trastuzumab, pertuzumab (TCHP)",
+        "setting": "neoadjuvant",
+        "line": null,
+        "start_date": "2021-05-01",
+        "end_date": "2021-09-10",
+        "reason_stopped": "completed"
+      },
+      {
+        "drug_or_procedure": "ado-trastuzumab emtansine (T-DM1)",
+        "setting": "adjuvant",
+        "line": null,
+        "start_date": "2021-11-01",
+        "end_date": "2022-09-15",
+        "reason_stopped": "completed"
+      },
+      {
+        "drug_or_procedure": "trastuzumab deruxtecan",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2026-11-12",
+        "end_date": null,
+        "reason_stopped": null
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "left partial mastectomy and sentinel lymph node biopsy",
+        "date": "2021-10-05"
+      }
+    ],
+    "radiation": [
+      {
+        "site": "left breast",
+        "start_date": "2021-11-15",
+        "end_date": "2021-12-28",
+        "purpose": "adjuvant"
+      }
+    ],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.6,
+      "platelets_x10_9_per_L": 215,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 82.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 21,
+      "ALT_U_per_L": 18
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "hypertension",
+      "osteopenia",
+      "CD70 negative tumor (0% by IHC)",
+      "CAPTIV-8 IBV score not evaluated",
+      "no spinal metastases",
+      "baseline pain score 0/10",
+      "no MRI contraindications",
+      "weight 145 lbs (65.8 kg)",
+      "able to lie still for imaging"
+    ],
+    "current_medications": [
+      "amlodipine 5 mg orally daily",
+      "calcium carbonate 500 mg with vitamin D daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "58-year-old postmenopausal woman with recurrent HER2-positive (IHC 3+) metastatic breast cancer planning anti-HER2 therapy (T-DXd) and 89Zr-trastuzumab PET with normal LVEF and no MRI contraindications."
+  },
+  {
+    "patient_id": "V006",
+    "age": 62,
+    "sex": "female",
+    "diagnosis_date": "2026-10-14",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT1b N0 M1",
+    "ER": "positive (90%)",
+    "PR": "positive (80%)",
+    "HER2": "negative (IHC 0, FISH non-amplified)",
+    "Ki-67_percent": 15,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "bone",
+        "details": "Osteolytic metastases confined to two consecutive vertebral bodies (T7 and T8); enhanced spinal MRI on 2026-11-02 demonstrated intact posterior cortical margin with 5 mm gap to the spinal cord, no spinal cord compression, vertebral height loss <15%, and <20% volume of dissolved bone"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-11-05",
+      "ANC_x10_9_per_L": 3.4,
+      "platelets_x10_9_per_L": 225,
+      "hemoglobin_g_per_dL": 12.3,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 78.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 21,
+      "ALT_U_per_L": 19
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Hyperlipidemia",
+      "Severe localized mechanical thoracic spine pain (NRPS 8/10)",
+      "Documented inability to tolerate prolonged supine PET/CT imaging procedures due to severe pain lying flat",
+      "ESR1 wild-type",
+      "CD70 negative (IHC 0% tumor cell expression)",
+      "CAPTIV-8 IBV score 1 (negative)"
+    ],
+    "current_medications": [
+      "Oxycodone-acetaminophen 5-325 mg orally every 6 hours as needed for back pain",
+      "Atorvastatin 20 mg orally once daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "62-year-old postmenopausal woman with de novo stage IV ER+/PR+/HER2-zero breast cancer presenting with severe back pain (NRPS 8/10) from T7-T8 osteolytic spinal metastases without cord compression and 5 mm cord clearance, with no prior spinal radiation."
+  },
+  {
+    "patient_id": "V007",
+    "age": 61,
+    "sex": "female",
+    "diagnosis_date": "2021-03-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "positive (80%)",
+    "PR": "positive (60%)",
+    "HER2": "negative",
+    "Ki-67_percent": 25,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "liver",
+        "details": "Segment IV hepatic metastasis measuring 2.8 cm, RECIST 1.1 measurable"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "letrozole",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2021-04-10",
+        "end_date": "2022-08-15",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "fulvestrant",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2022-09-01",
+        "end_date": "2023-11-20",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "exemestane",
+        "setting": "metastatic",
+        "line": 3,
+        "start_date": "2023-12-05",
+        "end_date": "2025-02-18",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "capecitabine",
+        "setting": "metastatic",
+        "line": 4,
+        "start_date": "2025-03-01",
+        "end_date": "2026-09-28",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Core needle biopsy of breast primary and liver metastasis",
+        "date": "2021-03-10"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-30",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 215,
+      "hemoglobin_g_per_dL": 12.1,
+      "creatinine_mg_per_dL": 0.85,
+      "creatinine_clearance_mL_per_min": 74.0,
+      "total_bilirubin_mg_per_dL": 0.9,
+      "AST_U_per_L": 28,
+      "ALT_U_per_L": 24
+    },
+    "LVEF_percent": 58,
+    "comorbidities": [
+      "Hypertension",
+      "Severe claustrophobia with documented inability to tolerate prolonged PET imaging procedures",
+      "ESR1 wild-type (cfDNA negative for ESR1 mutations)",
+      "CD70-negative tumor (0% tumor cell expression by IHC)",
+      "HER2 IHC 0 (HER2-negative, non-HER2-low)",
+      "POG WGTA performed with Immune-Burden-Variant (IBV) score of 2",
+      "Mismatch repair proficient (pMMR / MSS)",
+      "Serum albumin 4.1 g/dL",
+      "HIV negative, Hepatitis B surface antigen negative, Hepatitis C antibody negative"
+    ],
+    "current_medications": [
+      "Amlodipine 5 mg orally daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "A 61-year-old postmenopausal woman with ER+/HER2- metastatic breast cancer with liver metastases, progressed through three endocrine therapy lines and one capecitabine line, naïve to anthracyclines, CDK4/6 inhibitors, and anti-PD-(L)1 therapies."
+  },
+  {
+    "patient_id": "V008",
+    "age": 54,
+    "sex": "female",
+    "diagnosis_date": "2023-04-12",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "retroperitoneal lymph node",
+        "details": "single measurable 2.4 cm retroperitoneal lymph node metastasis documented on abdominal CT scan on 2026-10-25"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "doxorubicin and cyclophosphamide followed by paclitaxel",
+        "setting": "neoadjuvant",
+        "line": null,
+        "start_date": "2023-05-01",
+        "end_date": "2023-09-15",
+        "reason_stopped": "completed"
+      },
+      {
+        "drug_or_procedure": "carboplatin and gemcitabine",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2025-11-10",
+        "end_date": "2026-05-08",
+        "reason_stopped": "completed"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "right modified radical mastectomy",
+        "date": "2023-10-18"
+      }
+    ],
+    "radiation": [
+      {
+        "site": "chest wall and regional lymph nodes",
+        "start_date": "2023-11-20",
+        "end_date": "2024-01-05",
+        "purpose": "adjuvant"
+      }
+    ],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.4,
+      "platelets_x10_9_per_L": 240,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 88,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 20
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "CD70 expression: negative (0% of tumor cells positive by IHC)",
+      "Tumor whole genome and transcriptome analysis (WGTA): IBV score 2 (below threshold of 5)",
+      "Radiographic status: confirmed stable disease without radiological progression on restaging CT on 2026-10-25; no active radiological disease progression",
+      "No spinal metastases; baseline numerical pain rating score 0/10",
+      "Not a candidate for palliative SBRT"
+    ],
+    "current_medications": [
+      "multivitamin daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "54-year-old postmenopausal woman with metastatic triple-negative breast cancer with a measurable 2.4 cm retroperitoneal lymph node metastasis and documented stable disease off therapy, enrolled for serial 18F-FTT PET/CT imaging."
+  },
+  {
+    "patient_id": "V009",
+    "age": 44,
+    "sex": "female",
+    "diagnosis_date": "2026-08-23",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIB",
+    "TNM": "cT2N1M0",
+    "ER": "negative (0%)",
+    "PR": "negative (0%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 240,
+      "hemoglobin_g_per_dL": 13.2,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 98.0,
+      "total_bilirubin_mg_per_dL": 0.7,
+      "AST_U_per_L": 21,
+      "ALT_U_per_L": 19
+    },
+    "LVEF_percent": 52,
+    "comorbidities": [
+      "Karnofsky performance status score 90",
+      "Bilateral cosmetic silicone breast implants",
+      "Known osteoporosis with lumbar spine DXA T-score of -2.8",
+      "Impaired fasting blood glucose (126 mg/dL after an 8-hour fast)",
+      "Documented severe claustrophobia with panic reactions precluding prolonged closed-gantry research PET/CT imaging procedures",
+      "History of severe immediate hypersensitivity to azeliragon and SN-38 topoisomerase inhibitor class compounds",
+      "Monolingual English speaker; cannot read, write, or speak German",
+      "Planned for neoadjuvant nab-paclitaxel plus carboplatin (investigational non-anthracycline regimen; not planned for ddAC, TC, or TCHP standard USPI regimens)",
+      "Patient preference and surgical plan is for modified radical mastectomy (declined breast-conserving surgery)"
+    ],
+    "current_medications": [
+      "Calcium carbonate 600 mg daily",
+      "Vitamin D3 2000 IU daily"
+    ],
+    "pregnancy_contraception_status": "premenopausal, not pregnant (serum beta-hCG negative on 2026-11-02), using a copper intrauterine device (IUD) for contraception",
+    "missing_fields": [],
+    "one_line_summary": "A 44-year-old premenopausal woman with untreated stage IIB (cT2N1M0, 2.3 cm) triple-negative breast cancer, Karnofsky score 90, LVEF 52%, intact breast implants, and osteoporosis."
+  },
+  {
+    "patient_id": "V010",
+    "age": 48,
+    "sex": "female",
+    "diagnosis_date": "2026-08-25",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "cT2N0M0",
+    "ER": "negative (0%)",
+    "PR": "negative (0%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [
+      {
+        "procedure": "Bilateral cosmetic breast augmentation with silicone implants",
+        "date": "2015-04-12"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 2.6,
+      "platelets_x10_9_per_L": 215,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 88,
+      "total_bilirubin_mg_per_dL": 0.7,
+      "AST_U_per_L": 58,
+      "ALT_U_per_L": 52
+    },
+    "LVEF_percent": 60,
+    "comorbidities": [
+      "Hypertriglyceridemia",
+      "Documented severe hypersensitivity reaction to dexamethasone premedication (bronchospasm and urticaria)",
+      "Documented hypersensitivity to triptorelin",
+      "Documented hypersensitivity to indocyanine green (ICG)",
+      "Severe claustrophobia with panic attacks in enclosed scanners, determined by physician to represent an inability to tolerate enclosed PET/CT or MRI imaging procedures",
+      "Screening ECG showing prolonged QTcF of 482 ms and resting sinus bradycardia with heart rate of 48 bpm",
+      "Cosmetic bilateral silicone breast implants (placed 2015)",
+      "Planned for neoadjuvant nab-paclitaxel plus carboplatin followed by definitive total mastectomy rather than breast-conserving surgery",
+      "Language proficiency: English only; cannot read, write, or speak German"
+    ],
+    "current_medications": [
+      "Gemfibrozil 600 mg oral twice daily",
+      "Combined oral contraceptive pill (ethinyl estradiol 30 mcg / levonorgestrel 0.15 mg daily)"
+    ],
+    "pregnancy_contraception_status": "Premenopausal, not pregnant (negative serum beta-hCG on 2026-10-28); uses combined oral contraceptives and male condoms; declines intrauterine devices, complete sexual abstinence, and surgical sterilization",
+    "missing_fields": [],
+    "one_line_summary": "48-year-old premenopausal female with untreated stage IIA (cT2N0M0, 2.4 cm) triple-negative breast cancer, ECOG 0, LVEF 60%, planned for neoadjuvant nab-paclitaxel and carboplatin."
+  },
+  {
+    "patient_id": "V011",
+    "age": 56,
+    "sex": "female",
+    "diagnosis_date": "2026-09-10",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IA",
+    "TNM": "pT1b pN0 M0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "positive",
+    "Ki-67_percent": 45,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [
+      {
+        "procedure": "Left breast partial mastectomy and sentinel lymph node biopsy",
+        "date": "2026-09-27"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-30",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 240,
+      "hemoglobin_g_per_dL": 13.2,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 85,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 18,
+      "ALT_U_per_L": 20
+    },
+    "LVEF_percent": 64,
+    "comorbidities": [
+      "Hypercholesterolemia",
+      "Mild pre-existing grade 1 sensory peripheral neuropathy (numbness in toes)",
+      "Allergy to cow milk protein",
+      "Retained non-removable ferromagnetic metal fragment in left orbit (contraindication to MRI)"
+    ],
+    "current_medications": [
+      "Atorvastatin 20 mg daily",
+      "Gemfibrozil 600 mg twice daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "56-year-old postmenopausal woman with pT1b (6 mm) pN0 M0 HER2-positive, ER/PR-negative, grade 3 invasive ductal carcinoma, status-post partial mastectomy 42 days ago with normal LVEF and adequate wound healing."
+  },
+  {
+    "patient_id": "V012",
+    "age": 66,
+    "sex": "female",
+    "diagnosis_date": "2021-04-12",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "T2N1M1",
+    "ER": "positive (80%)",
+    "PR": "positive (45%)",
+    "HER2": "negative",
+    "Ki-67_percent": 22,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "lung",
+        "details": "Single measurable right lower lobe pulmonary metastasis measuring 18 mm on CT scan"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "letrozole + palbociclib",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2021-05-10",
+        "end_date": "2025-10-15",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "abemaciclib",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2025-11-01",
+        "end_date": "2026-08-25",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Right modified radical mastectomy",
+        "date": "2021-04-28"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 210,
+      "hemoglobin_g_per_dL": 12.2,
+      "creatinine_mg_per_dL": 0.85,
+      "creatinine_clearance_mL_per_min": 72.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 20
+    },
+    "LVEF_percent": 60,
+    "comorbidities": [
+      "ESR1 D538G mutation detected via liquid biopsy (CLIA-certified cfDNA assay on 2026-09-02)",
+      "HER2 IHC 0 (negative)",
+      "CD70 negative (0% expression by IHC)",
+      "pMMR / MSS tumor",
+      "POG WGTA IBV score 1 (CAPTIV-8 negative)",
+      "Documented severe hypersensitivity reaction to [18F]fluorathanatrace ([18F]FTT)",
+      "Essential hypertension",
+      "No history of venous thromboembolism, pulmonary embolism, or stroke",
+      "Normal baseline QTcF of 418 ms"
+    ],
+    "current_medications": [
+      "Amlodipine 5 mg daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "66-year-old postmenopausal woman with ER+ HER2-negative metastatic breast cancer harboring an ESR1 D538G mutation who progressed on letrozole plus palbociclib and subsequent abemaciclib monotherapy, off all therapies for 75 days."
+  },
+  {
+    "patient_id": "V013",
+    "age": 41,
+    "sex": "female",
+    "diagnosis_date": "2026-10-18",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIB",
+    "TNM": "cT2N1M0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 75,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 95,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 18,
+      "ALT_U_per_L": 16
+    },
+    "LVEF_percent": 58,
+    "comorbidities": [
+      "Primary breast tumor longest diameter: 2.2 cm (22 mm)",
+      "Bilateral cosmetic silicone breast implants placed in 2018",
+      "Severe claustrophobia preventing tolerance of enclosed PET/CT scanners",
+      "Known severe allergy to triptorelin",
+      "Known hypersensitivity to indocyanine green",
+      "Declines standard cytotoxic neoadjuvant chemotherapy regimens (platinum and taxane combinations), seeking antibody-drug conjugate neoadjuvant trial therapy",
+      "Dexamethasone intolerance (steroid-induced acute mood disturbance)",
+      "Androgen receptor (AR) positive (80%) on IHC",
+      "Tumor-infiltrating lymphocytes (TILs) score not assessed",
+      "Fasting blood glucose 126 mg/dL",
+      "Screening ECG: normal sinus rhythm, heart rate 72 bpm, QTcF 420 ms",
+      "Blood pressure 120/78 mmHg",
+      "Serum albumin 4.2 g/dL",
+      "PT-INR 1.0",
+      "Seronegative for HIV, HBV (HBsAg negative), and HCV (antibody negative)"
+    ],
+    "current_medications": [
+      "multivitamin"
+    ],
+    "pregnancy_contraception_status": "premenopausal, not pregnant (negative serum beta-hCG), using copper non-hormonal intrauterine device (IUD)",
+    "missing_fields": [],
+    "one_line_summary": "41-year-old premenopausal woman with newly diagnosed untreated stage IIB cT2N1M0 triple-negative breast cancer (primary tumor 2.2 cm), ECOG 0, with non-hormonal IUD contraception, seeking neoadjuvant ADC therapy."
+  },
+  {
+    "patient_id": "V014",
+    "age": 59,
+    "sex": "female",
+    "diagnosis_date": "2023-04-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 75,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "pleura",
+        "details": "Multiple right pleural metastatic nodules with a dominant RECIST 1.1 measurable lesion measuring 2.2 cm (22 mm) in longest diameter on CT; small associated right pleural effusion"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "carboplatin + gemcitabine",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2024-02-10",
+        "end_date": "2024-08-15",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Core needle biopsy of right breast mass",
+        "date": "2023-04-12"
+      },
+      {
+        "procedure": "Video-assisted thoracoscopic surgery (VATS) biopsy of pleural mass",
+        "date": "2024-01-20"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 215,
+      "hemoglobin_g_per_dL": 11.4,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 78,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 19
+    },
+    "LVEF_percent": 60,
+    "comorbidities": [
+      "Incurable metastatic triple-negative breast cancer",
+      "Personalized OncoGenomics (POG) whole genome and transcriptome analysis (WGTA) demonstrating an Immune, Burden, Variant (IBV) score of 6, reviewed and documented by Molecular Tumour Board",
+      "Checkpoint inhibitor-naive with zero prior exposure to anti-PD-1 or anti-PD-L1 monoclonal antibodies",
+      "Patient has received only one prior line of systemic chemotherapy for metastatic disease and is not refractory to all available conventional therapies, nor has she declined them; multiple standard-of-care systemic therapies remain clinically appropriate",
+      "Screening 12-lead ECG demonstrates normal sinus rhythm with baseline QTcF of 418 ms",
+      "Severe claustrophobia resulting in documented inability to tolerate prolonged closed PET/CT imaging procedures as assessed by treating physician",
+      "CD70 negative tumor (0% CD70 expression by immunohistochemistry)",
+      "ESR1 wild-type",
+      "No history of autoimmune disease",
+      "Seronegative for HIV, hepatitis B (HBsAg negative, HBcAb negative), and hepatitis C (HCV antibody negative)"
+    ],
+    "current_medications": [
+      "omeprazole 20 mg orally once daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "59-year-old postmenopausal woman with incurable metastatic TNBC, POG WGTA showing an IBV score of 6, ECOG 1, checkpoint inhibitor-naive, and measurable pleural metastases."
+  },
+  {
+    "patient_id": "V015",
+    "age": 64,
+    "sex": "female",
+    "diagnosis_date": "2026-09-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "pT2 pN0 cM0",
+    "ER": "positive (90%)",
+    "PR": "positive (80%)",
+    "HER2": "negative",
+    "Ki-67_percent": 12,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [
+      {
+        "procedure": "Left breast lumpectomy and sentinel lymph node biopsy",
+        "date": "2026-10-08"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-24",
+      "ANC_x10_9_per_L": 3.8,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 13.4,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 88,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 19,
+      "ALT_U_per_L": 21
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Oncotype DX Recurrence Score 11 (low risk)",
+      "Normal serum creatine kinase 72 U/L",
+      "No history of muscle disease",
+      "No history of liver disease",
+      "No hypothyroidism",
+      "No history of alcohol abuse"
+    ],
+    "current_medications": [
+      "multivitamin daily",
+      "calcium carbonate with vitamin D"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "64-year-old postmenopausal woman with newly diagnosed, resected stage IIA ER+/HER2- invasive ductal carcinoma who is a candidate for adjuvant endocrine therapy and statin-naive."
+  },
+  {
+    "patient_id": "V016",
+    "age": 55,
+    "sex": "female",
+    "diagnosis_date": "2023-04-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "rpT2N0M1",
+    "ER": "positive (90%)",
+    "PR": "positive (80%)",
+    "HER2": "negative",
+    "Ki-67_percent": 12,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "bone",
+        "details": "Two sclerotic bone metastases: 8 mm lesion in L2 vertebral body and 9 mm lesion in right iliac wing, amenable to stereotactic radiotherapy; confirmed stable disease for 8 months on letrozole; no prior local therapy to distant metastases; asymptomatic (pain score 0/10)"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "Left breast partial mastectomy and sentinel lymph node biopsy",
+        "setting": "adjuvant",
+        "line": null,
+        "start_date": "2023-05-10",
+        "end_date": "2023-05-10",
+        "reason_stopped": "completed"
+      },
+      {
+        "drug_or_procedure": "Adjuvant whole-breast radiation therapy",
+        "setting": "adjuvant",
+        "line": null,
+        "start_date": "2023-06-15",
+        "end_date": "2023-07-25",
+        "reason_stopped": "completed"
+      },
+      {
+        "drug_or_procedure": "Letrozole",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2026-03-05",
+        "end_date": null,
+        "reason_stopped": null
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Left breast partial mastectomy and sentinel lymph node biopsy",
+        "date": "2023-05-10"
+      }
+    ],
+    "radiation": [
+      {
+        "site": "Left breast",
+        "start_date": "2023-06-15",
+        "end_date": "2023-07-25",
+        "purpose": "adjuvant"
+      }
+    ],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 220,
+      "hemoglobin_g_per_dL": 13.1,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 85,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 20,
+      "ALT_U_per_L": 18
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Bone pain score 0/10 on Numeric Pain Rating Scale (NRPS)",
+      "HER2 IHC 0",
+      "ESR1 mutation negative",
+      "PIK3CA wild-type",
+      "CD70 negative (0% expression)",
+      "CAPTIV-8 / IBV score < 5",
+      "HIV negative",
+      "Hepatitis B surface antigen negative",
+      "Hepatitis C antibody negative"
+    ],
+    "current_medications": [
+      "Letrozole 2.5 mg orally once daily",
+      "Calcium carbonate 500 mg orally daily",
+      "Vitamin D3 1000 IU orally daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "55-year-old postmenopausal female with ER+/PR+, HER2-negative breast cancer with two asymptomatic, stable oligometastatic bone lesions on 8 months of letrozole therapy, ECOG 0."
+  },
+  {
+    "patient_id": "V017",
+    "age": 51,
+    "sex": "female",
+    "diagnosis_date": "2026-08-30",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "cT1c cN1 cM0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [
+      {
+        "procedure": "Bilateral cosmetic subpectoral breast augmentation with silicone implants",
+        "date": "2015-04-18"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.8,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 13.2,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 92.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 19,
+      "ALT_U_per_L": 18
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Osteoporosis (lumbar spine T-score -2.7 confirmed on DEXA scan)",
+      "Severe claustrophobia precluding enclosed PET/CT or MRI imaging procedures without deep sedation",
+      "Baseline resting ECG with QTcF of 475 ms (asymptomatic, normal sinus rhythm)",
+      "Absence of baseline peripheral neuropathy (CTCAE v5.0 grade 0)",
+      "No history of depression, epilepsy, or seizure disorders",
+      "No allergy to milk protein",
+      "Left breast invasive ductal carcinoma longest diameter 1.6 cm (deep, non-palpable on physical exam; single 1.2 cm non-palpable mobile ipsilateral axillary lymph node)",
+      "Planned neoadjuvant chemotherapy is single-agent weekly paclitaxel (80 mg/m2) for 12 weeks, with no anthracyclines and explicitly no dose-dense doxorubicin and cyclophosphamide (ddAC) planned",
+      "Planned surgical therapy following neoadjuvant chemotherapy is total mastectomy; patient declines breast-conserving surgery",
+      "Native German speaker with documented ability to fluently read, write, and speak German"
+    ],
+    "current_medications": [
+      "Calcium carbonate 500 mg daily",
+      "Vitamin D3 1000 IU daily"
+    ],
+    "pregnancy_contraception_status": "Premenopausal; not pregnant (negative serum beta-hCG on 2026-10-28); using a copper intrauterine device (IUD) for reliable non-hormonal contraception",
+    "missing_fields": [],
+    "one_line_summary": "A 51-year-old native German-speaking premenopausal woman with newly diagnosed cT1c (1.6 cm) cN1 cM0 stage IIA triple-negative breast cancer, scheduled to begin 12 weeks of neoadjuvant weekly paclitaxel monotherapy (without ddAC), with bilateral breast implants, osteoporosis, and no baseline peripheral neuropathy."
+  },
+  {
+    "patient_id": "V018",
+    "age": 46,
+    "sex": "female",
+    "diagnosis_date": "2026-04-10",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIB",
+    "TNM": "ypT2 ypN1a cM0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "Doxorubicin and cyclophosphamide followed by paclitaxel (4 cycles AC, 12 weekly paclitaxel)",
+        "setting": "neoadjuvant",
+        "line": 1,
+        "start_date": "2026-04-20",
+        "end_date": "2026-09-14",
+        "reason_stopped": "completed"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Right modified radical mastectomy and axillary lymph node dissection",
+        "date": "2026-10-04"
+      }
+    ],
+    "radiation": [
+      {
+        "site": "Right chest wall and regional nodal basin",
+        "start_date": "2026-10-12",
+        "end_date": "2026-10-19",
+        "purpose": "adjuvant"
+      }
+    ],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 2.4,
+      "platelets_x10_9_per_L": 215,
+      "hemoglobin_g_per_dL": 12.2,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 92.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 20,
+      "ALT_U_per_L": 18
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [],
+    "current_medications": [],
+    "pregnancy_contraception_status": "premenopausal, not pregnant, using non-hormonal copper intrauterine device (IUD)",
+    "missing_fields": [],
+    "one_line_summary": "46-year-old premenopausal female with high-risk unilateral triple-negative invasive ductal carcinoma and non-pCR (ypT2 ypN1a) post-neoadjuvant chemotherapy, right mastectomy 35 days ago, and completed adjuvant radiotherapy 20 days ago."
+  },
+  {
+    "patient_id": "V019",
+    "age": 53,
+    "sex": "female",
+    "diagnosis_date": "2026-10-14",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "cT2N0M0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 220,
+      "hemoglobin_g_per_dL": 13.0,
+      "creatinine_mg_per_dL": 0.85,
+      "creatinine_clearance_mL_per_min": 88.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 18,
+      "ALT_U_per_L": 19
+    },
+    "LVEF_percent": 52,
+    "comorbidities": [
+      "No breast implants",
+      "Severe claustrophobia preventing enclosed PET/CT imaging",
+      "Documented severe hypersensitivity to topoisomerase I inhibitors (irinotecan and SN-38)",
+      "Severe dexamethasone intolerance with acute steroid-induced psychosis",
+      "Impaired fasting glucose (fasting blood glucose 128 mg/dL)",
+      "Androgen receptor (AR)-positive non-basal phenotype (AR IHC 85% positive)",
+      "Planned surgical management is total mastectomy following preoperative systemic therapy, not upfront breast-conserving surgery",
+      "English speaker only; unable to read, write, or speak German",
+      "HIV, HBV, and HCV seronegative",
+      "CD70 negative"
+    ],
+    "current_medications": [],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "53-year-old postmenopausal woman with untreated cT2N0M0 (2.2 cm) triple-negative invasive ductal carcinoma and ECOG 0 scheduled for pre-operative azacitidine followed by mastectomy."
+  },
+  {
+    "patient_id": "V020",
+    "age": 50,
+    "sex": "female",
+    "diagnosis_date": "2026-07-10",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "T2N3cM1",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 75,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "lymph node",
+        "details": "2.8 cm right supraclavicular lymph node recurrence, accessible for core needle biopsy, encasing the right internal jugular vein"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "nab-paclitaxel, carboplatin, and pembrolizumab",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2026-08-03",
+        "end_date": "2026-08-31",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-24",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 210,
+      "hemoglobin_g_per_dL": 11.6,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 85.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 24
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "PD-L1 CPS 15",
+      "CD70-negative tumor (0% by IHC)",
+      "Documented severe claustrophobia with inability to tolerate prolonged imaging procedures"
+    ],
+    "current_medications": [
+      "multivitamin daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "50-year-old postmenopausal female with metastatic TNBC and a 2.8 cm supraclavicular nodal lesion encasing the internal jugular vein, with primary progression on first-line carboplatin/nab-paclitaxel/pembrolizumab within 4 weeks."
+  },
+  {
+    "patient_id": "V021",
+    "age": 57,
+    "sex": "female",
+    "diagnosis_date": "2024-03-12",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "chest wall",
+        "details": "Painful 3.2 cm symptomatic chest wall soft tissue mass, measurable by CT, identified as an ideal target for palliative SBRT"
+      },
+      {
+        "site": "lung",
+        "details": "Bilateral subcentimeter pulmonary nodules"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "nab-paclitaxel",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2025-04-10",
+        "end_date": "2025-12-18",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "eribulin",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2026-01-15",
+        "end_date": "2026-09-20",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-11-02",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 185,
+      "hemoglobin_g_per_dL": 11.2,
+      "creatinine_mg_per_dL": 0.85,
+      "creatinine_clearance_mL_per_min": 78.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 24
+    },
+    "LVEF_percent": 60,
+    "comorbidities": [
+      "Hypertension",
+      "Painful symptomatic chest wall mass requiring palliative radiation",
+      "PD-L1 negative (CPS < 1)",
+      "Checkpoint inhibitor naive (no prior anti-PD-1/PD-L1 therapy)",
+      "Unwilling to undergo fresh pre-treatment and on-treatment research biopsies",
+      "No whole genome and transcriptome analysis (WGTA) performed (IBV score < 5)",
+      "CD70 negative (0% expression by IHC)",
+      "Severe claustrophobia with documented inability to tolerate PET imaging procedures",
+      "Serum LDH 180 U/L (normal range 120-240 U/L)",
+      "INR 1.05"
+    ],
+    "current_medications": [
+      "Amlodipine 5 mg daily",
+      "Acetaminophen 500 mg as needed for chest wall pain"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "57-year-old postmenopausal female with metastatic stage IV triple-negative breast cancer status-post two prior metastatic chemotherapy lines, presenting with a painful 3.2 cm chest wall mass planned for palliative SBRT."
+  },
+  {
+    "patient_id": "V022",
+    "age": 43,
+    "sex": "female",
+    "diagnosis_date": "2026-10-12",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "lung",
+        "details": "two asymptomatic pulmonary nodules measuring 8 mm and 6 mm"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 240,
+      "hemoglobin_g_per_dL": 12.4,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 88.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 24
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Osteoporosis (lumbar spine T-score -2.6)",
+      "Fasting blood glucose 98 mg/dL",
+      "Normal 12-lead electrocardiogram (QTc 410 ms)",
+      "Inability to tolerate supine PET/CT imaging procedures due to severe position-related lower back spasms on rigid scanner tables",
+      "Able to undergo contrast-enhanced breast MRI",
+      "Able to swallow and retain oral medications",
+      "Language: English only (unable to read, write, or speak German)",
+      "No whole genome and transcriptome analysis (WGTA) or POG profiling performed"
+    ],
+    "current_medications": [
+      "Calcium carbonate 500 mg daily",
+      "Vitamin D3 1000 IU daily"
+    ],
+    "pregnancy_contraception_status": "premenopausal, negative serum pregnancy test on 2026-10-28; relies on male condom use alone, declines intrauterine device, hormonal IUD with barrier, surgical sterilization, or complete abstinence",
+    "missing_fields": [],
+    "one_line_summary": "43-year-old premenopausal woman with untreated de novo stage IV triple-negative breast cancer with a 3.2 cm primary breast mass and asymptomatic lung metastases."
+  },
+  {
+    "patient_id": "V023",
+    "age": 53,
+    "sex": "female",
+    "diagnosis_date": "2024-03-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "rT2 rN1 M1",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "chest wall",
+        "details": "Superficial palpable subcutaneous nodule measuring 2.2 x 2.0 cm (volume approx. 5.6 cm3), accessible and feasible for ultrasound-guided injection and core biopsy"
+      },
+      {
+        "site": "lymph node",
+        "details": "Right axillary lymph node measuring 1.8 cm"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "Doxorubicin and Cyclophosphamide (AC)",
+        "setting": "neoadjuvant",
+        "line": 1,
+        "start_date": "2024-04-01",
+        "end_date": "2024-05-27",
+        "reason_stopped": "completed"
+      },
+      {
+        "drug_or_procedure": "Paclitaxel",
+        "setting": "neoadjuvant",
+        "line": 2,
+        "start_date": "2024-06-10",
+        "end_date": "2024-09-02",
+        "reason_stopped": "completed"
+      },
+      {
+        "drug_or_procedure": "Atezolizumab",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2026-07-01",
+        "end_date": "2026-08-26",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Right breast partial mastectomy and axillary sentinel lymph node biopsy",
+        "date": "2024-10-04"
+      }
+    ],
+    "radiation": [
+      {
+        "site": "Right breast",
+        "start_date": "2024-11-01",
+        "end_date": "2024-12-12",
+        "purpose": "adjuvant"
+      }
+    ],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 235,
+      "hemoglobin_g_per_dL": 12.1,
+      "creatinine_mg_per_dL": 0.85,
+      "creatinine_clearance_mL_per_min": 78,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 20
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Severe claustrophobia resulting in inability to tolerate enclosed PET/CT imaging procedures",
+      "CD70 negative tumor (0% expression by IHC)",
+      "ESR1 wild-type",
+      "EGFR wild-type, ALK rearrangement negative",
+      "Patient willing to undergo baseline pre-treatment biopsy but explicitly declines serial on-treatment research biopsies",
+      "Unequivocal disease progression on atezolizumab detected at 4 weeks (2026-07-29) and confirmed by repeat CT at 8 weeks (2026-08-26)"
+    ],
+    "current_medications": [
+      "Amlodipine 5 mg orally once daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "53-year-old postmenopausal female with metastatic TNBC with prior anthracycline, taxane, and atezolizumab (progressed at 4 weeks confirmed at 8 weeks), presenting with a palpable 2.2 cm subcutaneous chest wall metastasis."
+  },
+  {
+    "patient_id": "V024",
+    "age": 63,
+    "sex": "female",
+    "diagnosis_date": "2026-10-14",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IA",
+    "TNM": "cT1c N0 M0",
+    "ER": "positive (90%)",
+    "PR": "positive (80%)",
+    "HER2": "negative",
+    "Ki-67_percent": 12,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 13.4,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 78.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 18,
+      "ALT_U_per_L": 21
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "hyperlipidemia",
+      "mild hypertension",
+      "lumbar spinal stenosis with inability to tolerate prolonged supine PET/CT imaging procedures"
+    ],
+    "current_medications": [
+      "atorvastatin 20 mg oral daily",
+      "amlodipine 5 mg oral daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "63-year-old postmenopausal woman with newly diagnosed untreated BI-RADS 6 cT1c (1.4 cm) N0 M0 ER+/PR+/HER2- invasive ductal carcinoma of the right breast planned for primary breast-conserving lumpectomy."
+  },
+  {
+    "patient_id": "V025",
+    "age": 52,
+    "sex": "female",
+    "diagnosis_date": "2026-10-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIB",
+    "TNM": "cT2N1M0",
+    "ER": "positive (60%)",
+    "PR": "positive (40%)",
+    "HER2": "positive",
+    "Ki-67_percent": 35,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [
+      {
+        "procedure": "Bilateral cosmetic silicone breast augmentation",
+        "date": "2012-05-10"
+      },
+      {
+        "procedure": "Diagnostic core needle biopsy of right breast lesion and right axillary lymph node FNA",
+        "date": "2026-10-14"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.4,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 88.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 19
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Hyperlipidemia",
+      "History of L4-L5 lumbar spinal fusion with non-MRI compatible ferromagnetic metallic hardware",
+      "Bilateral cosmetic silicone breast implants",
+      "Severe claustrophobia with documented inability to tolerate imaging procedures in the opinion of the investigator",
+      "Known severe hypersensitivity to indocyanine green (ICG)",
+      "English-speaking only; no German language proficiency (unable to read, write, or speak German)",
+      "Planned for neoadjuvant chemotherapy-free targeted/endocrine therapy (pyrotinib, trastuzumab, dalpiciclib, letrozole); not planned to receive any cytotoxic chemotherapy regimen (neither ddAC/ddT, TC, nor TCHP)",
+      "Planned for total mastectomy rather than breast-conserving surgery",
+      "Baseline 12-lead ECG normal with resting QTc interval of 415 ms",
+      "Karnofsky Performance Scale (KPS) score of 90",
+      "Postmenopausal with 24 consecutive months of amenorrhea, confirmed postmenopausal serum estradiol (<10 pg/mL) and FSH (68 mIU/mL)",
+      "Negative serologies for HIV, HBV (HBsAg negative), and HCV (anti-HCV negative)"
+    ],
+    "current_medications": [
+      "atorvastatin 20 mg oral daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "A 52-year-old postmenopausal female with newly diagnosed untreated stage IIB (cT2N1M0) triple-positive invasive ductal breast cancer, KPS 90, LVEF 62%, QTc 415 ms, and bilateral silicone implants, planned for neoadjuvant pyrotinib, trastuzumab, SHR6390, and letrozole."
+  },
+  {
+    "patient_id": "V026",
+    "age": 47,
+    "sex": "female",
+    "diagnosis_date": "2026-09-22",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "pT2 pN0 cM0",
+    "ER": "positive (90%)",
+    "PR": "positive (80%)",
+    "HER2": "negative",
+    "Ki-67_percent": 30,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [
+      {
+        "procedure": "Left partial mastectomy and sentinel lymph node biopsy",
+        "date": "2026-10-14"
+      },
+      {
+        "procedure": "Bilateral salpingo-oophorectomy",
+        "date": "2024-05-10"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-30",
+      "ANC_x10_9_per_L": 3.4,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 13.2,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 98.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 19,
+      "ALT_U_per_L": 18
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "allergy to atorvastatin (urticaria)",
+      "allergy to cow's milk protein",
+      "monolingual English speaker"
+    ],
+    "current_medications": [
+      "multivitamin",
+      "calcium carbonate 500 mg with vitamin D daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "47-year-old woman with surgically resected stage IIA ER+/PR+/HER2- breast cancer planned for adjuvant dose-dense AC followed by paclitaxel, with normal organ and cardiac function and no neurological disorders."
+  },
+  {
+    "patient_id": "V027",
+    "age": 44,
+    "sex": "female",
+    "diagnosis_date": "2025-08-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "Retroperitoneal lymph nodes",
+        "details": "Confluent retroperitoneal lymphadenopathy measuring 2.8 cm, encasing the abdominal aorta and inferior vena cava"
+      },
+      {
+        "site": "Lungs",
+        "details": "Multiple bilateral deep intraparenchymal pulmonary nodules up to 1.6 cm"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "Paclitaxel and Pembrolizumab",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2025-09-01",
+        "end_date": "2026-09-15",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Core needle biopsy of breast primary",
+        "date": "2025-08-12"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 3.4,
+      "platelets_x10_9_per_L": 220,
+      "hemoglobin_g_per_dL": 12.1,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 95,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 25
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Documented inability to tolerate imaging procedures in the opinion of the investigator and treating physician due to severe claustrophobia and panic disorder",
+      "Interventional radiology evaluation: no metastatic lesions safely accessible for percutaneous core needle biopsy due to vascular encasement of aorta/IVC",
+      "Osteoporosis (T-score -2.7 at lumbar spine on DXA scan)",
+      "CD70 negative tumor (0% by IHC)",
+      "ESR1 mutation negative",
+      "PD-L1 CPS 12",
+      "Microsatellite stable (MSS)",
+      "12-lead ECG: normal sinus rhythm, QTcF 415 ms",
+      "HIV, HBV, and HCV seronegative"
+    ],
+    "current_medications": [
+      "Alendronate 70 mg orally once weekly",
+      "Calcium carbonate 500 mg plus Vitamin D3 400 IU orally daily",
+      "Lorazepam 0.5 mg orally as needed"
+    ],
+    "pregnancy_contraception_status": "Premenopausal woman of childbearing potential, confirmed negative serum pregnancy test on 2026-11-02, agrees to use two medically approved forms of contraception (copper IUD plus barrier method) throughout the study and for 6 months after",
+    "missing_fields": [],
+    "one_line_summary": "44-year-old woman with metastatic triple-negative breast cancer who achieved 24 weeks of stable disease on first-line paclitaxel plus pembrolizumab before progression, with lesions inaccessible for biopsy and documented inability to tolerate study imaging procedures."
+  },
+  {
+    "patient_id": "V028",
+    "age": 58,
+    "sex": "female",
+    "diagnosis_date": "2025-08-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT1cN0M1",
+    "ER": "positive (90%)",
+    "PR": "positive (75%)",
+    "HER2": "negative",
+    "Ki-67_percent": 15,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "bone",
+        "details": "Solitary right ilium lesion; initially 1.4 cm, increased to 1.8 cm (>20% increase in diameter) with SUVmax increase from 4.2 to 5.6 (>20% increase) on FDG-PET-CT dated 2026-09-24, and confirmed progressive on repeat FDG-PET-CT on 2026-11-03 (6 weeks later); scheduled for stereotactic body radiation therapy (SBRT)"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "letrozole + palbociclib",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2025-09-01",
+        "end_date": null,
+        "reason_stopped": null
+      }
+    ],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-11-04",
+      "ANC_x10_9_per_L": 2.1,
+      "platelets_x10_9_per_L": 185,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 82.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 20
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "HER2 IHC 0",
+      "ESR1 wild-type (no mutation detected)",
+      "CD70 negative by IHC (0% tumor cell expression)",
+      "CAPTIV-8 IBV score 1 (whole genome and transcriptome analysis)",
+      "Microsatellite stable (MSS) / mismatch repair proficient",
+      "Bone-only metastatic disease without spinal involvement (asymptomatic, NRPS pain score 0/10)",
+      "Inability to tolerate extended research imaging procedures (>30 minutes flat) due to severe position-related muscular back discomfort"
+    ],
+    "current_medications": [
+      "letrozole 2.5 mg orally once daily",
+      "palbociclib 125 mg orally once daily (days 1-21 of 28-day cycle)"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "58-year-old postmenopausal woman with ER+/HER2- metastatic breast cancer on first-line letrozole and palbociclib for 14 months, presenting with confirmed solitary bone oligoprogression planned for SBRT while continuing systemic therapy."
+  },
+  {
+    "patient_id": "V029",
+    "age": 26,
+    "sex": "female",
+    "diagnosis_date": "2026-10-20",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "cT1c cN1 cM0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 75,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-11-02",
+      "ANC_x10_9_per_L": 3.4,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 13.1,
+      "creatinine_mg_per_dL": 0.72,
+      "creatinine_clearance_mL_per_min": 112,
+      "total_bilirubin_mg_per_dL": 0.5,
+      "AST_U_per_L": 18,
+      "ALT_U_per_L": 16
+    },
+    "LVEF_percent": 64,
+    "comorbidities": [
+      "Bilateral cosmetic silicone breast implants placed in 2022",
+      "Severe claustrophobia (unable to tolerate PET/CT or MRI imaging procedures)",
+      "Documented dexamethasone intolerance (steroid-induced acute psychosis)",
+      "Normal baseline ovarian reserve and regular menses (FSH 5.6 mIU/mL, estradiol 88 pg/mL, AMH 2.7 ng/mL)"
+    ],
+    "current_medications": [
+      "Daily multivitamin"
+    ],
+    "pregnancy_contraception_status": "Premenopausal; not pregnant (serum beta-hCG <1.0 mIU/mL on 2026-11-02); not lactating. Sexually active with a male partner and exclusively uses male condoms. Patient was counseled regarding protocol-approved contraceptive requirements with <1% failure rate but explicitly refuses an IUD, refuses surgical sterilization, refuses complete sexual abstinence, and her partner refuses vasectomy. Patient declines consent for all investigational oncologic agent trials.",
+    "missing_fields": [],
+    "one_line_summary": "26-year-old premenopausal female with newly diagnosed stage IIA (cT1c cN1 M0) TNBC scheduled for neoadjuvant ddAC-T seeking GnRHa ovarian suppression for fertility preservation."
+  },
+  {
+    "patient_id": "V030",
+    "age": 65,
+    "sex": "female",
+    "diagnosis_date": "2023-04-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2, cN1, cM1",
+    "ER": "positive (90%)",
+    "PR": "positive (70%)",
+    "HER2": "low",
+    "Ki-67_percent": 25,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "bone",
+        "details": "Multifocal osteoblastic and mixed sclerotic bone lesions involving the right iliac wing, left acetabulum, and ribs; no soft tissue masses and no visceral or nodal metastases"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "Ribociclib plus Letrozole",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2023-05-01",
+        "end_date": "2026-04-10",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "Fulvestrant",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2026-05-01",
+        "end_date": "2026-09-28",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "Denosumab",
+        "setting": "metastatic",
+        "line": null,
+        "start_date": "2023-05-01",
+        "end_date": null,
+        "reason_stopped": null
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Right breast core needle biopsy",
+        "date": "2023-04-10"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 2.6,
+      "platelets_x10_9_per_L": 220,
+      "hemoglobin_g_per_dL": 12.4,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 74.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 24
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "PIK3CA-mutated tumor (E545K detected post-ribociclib progression by CLIA-certified NGS panel)",
+      "ESR1 wild-type",
+      "RB1 wild-type (intact)",
+      "ERBB2 wild-type",
+      "AKT1 wild-type",
+      "PTEN wild-type",
+      "MTOR wild-type",
+      "Microsatellite stable (MSS)",
+      "CAPTIV-8 IBV score 1",
+      "CD70 negative (IHC 0%)",
+      "Severe claustrophobia preventing participation in PET/CTF imaging procedures"
+    ],
+    "current_medications": [
+      "Denosumab 120 mg subcutaneous injection every 4 weeks",
+      "Calcium carbonate 500 mg daily",
+      "Vitamin D3 1000 IU daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "65-year-old postmenopausal woman with metastatic ER+/HER2-low bone-dominant breast cancer, harboring a PIK3CA E545K mutation post-ribociclib and fulvestrant progression, with wild-type ESR1."
+  },
+  {
+    "patient_id": "V031",
+    "age": 59,
+    "sex": "female",
+    "diagnosis_date": "2022-04-10",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "positive (90%)",
+    "PR": "positive (70%)",
+    "HER2": "low",
+    "Ki-67_percent": 25,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "lung",
+        "details": "Three progressive bilateral pulmonary lesions: measurable right lower lobe nodule 22 mm, right middle lobe nodule 14 mm, and left upper lobe nodule 12 mm"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "Letrozole and Palbociclib",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2022-05-15",
+        "end_date": "2024-03-10",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "Fulvestrant and Abemaciclib",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2024-04-01",
+        "end_date": "2026-10-15",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Right breast lumpectomy and sentinel lymph node biopsy",
+        "date": "2022-04-20"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 215,
+      "hemoglobin_g_per_dL": 12.6,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 84,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 21,
+      "ALT_U_per_L": 24
+    },
+    "LVEF_percent": 60,
+    "comorbidities": [
+      "ESR1 mutation-negative (wild-type ESR1 by cfDNA NGS testing)",
+      "HER2-low confirmed on metastatic biopsy: IHC 1+, ISH-negative",
+      "CD70 expression negative (0% of cancer cells by IHC)",
+      "POG whole genome and transcriptome analysis: IBV score of 2 (below CAPTIV-8 cutoff)",
+      "Severe claustrophobia with panic attacks in enclosed scanner bores (precluding prolonged PET/CT imaging)",
+      "No history of interstitial lung disease or pneumonitis",
+      "Recent live attenuated virus vaccination: live zoster vaccine administered on 2026-10-22"
+    ],
+    "current_medications": [
+      "Calcium with Vitamin D3 orally daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "59-year-old postmenopausal female with ER+/HER2-low (IHC 1+, ISH-) metastatic breast cancer with progressive pulmonary lesions post-two lines of endocrine therapy including abemaciclib, wild-type ESR1, and no prior HER2-directed therapy."
+  },
+  {
+    "patient_id": "V032",
+    "age": 46,
+    "sex": "female",
+    "diagnosis_date": "2026-08-30",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIB",
+    "TNM": "cT2N0M0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 240,
+      "hemoglobin_g_per_dL": 13.2,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 92.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 19,
+      "ALT_U_per_L": 21
+    },
+    "LVEF_percent": 58,
+    "comorbidities": [
+      "Karnofsky Performance Scale score 90",
+      "Baseline 12-lead ECG normal with QTc 410 ms",
+      "Bilateral cosmetic silicone breast implants (placed 2018)",
+      "Documented severe claustrophobia resulting in an inability to tolerate PET/CT imaging procedures in the opinion of the treating physician",
+      "Speaks only English; unable to read, write, or speak German",
+      "Planned surgical procedure is total mastectomy post-neoadjuvant therapy (patient declined breast-conserving surgery)",
+      "Planned neoadjuvant systemic therapy is nab-paclitaxel plus carboplatin (does not include ddAC, TC, or TCHP)",
+      "Impaired fasting glucose (fasting blood glucose 128 mg/dL)",
+      "Known osteoporosis (lumbar spine T-score -2.6 on DXA scan)",
+      "Documented severe hypersensitivity reaction to topoisomerase I inhibitors and sacituzumab govitecan excipients",
+      "Tumor IHC negative for CD70 expression (<1% positive tumor cells)",
+      "Tumor negative for ESR1 mutations"
+    ],
+    "current_medications": [
+      "Oral contraceptive pill (ethinyl estradiol and levonorgestrel)",
+      "Calcium carbonate 500 mg daily",
+      "Vitamin D3 1000 IU daily"
+    ],
+    "pregnancy_contraception_status": "Premenopausal; urine and serum pregnancy tests negative; uses oral contraceptive pills and male condoms; declines intrauterine device (IUD), tubal ligation, and complete sexual abstinence",
+    "missing_fields": [],
+    "one_line_summary": "46-year-old premenopausal woman with newly diagnosed untreated stage IIB (cT2N0M0, 2.3 cm) triple-negative breast cancer, ECOG 0, KPS 90, LVEF 58%, biopsy performed 10 weeks ago, planned for neoadjuvant nab-paclitaxel and carboplatin followed by total mastectomy."
+  },
+  {
+    "patient_id": "V033",
+    "age": 51,
+    "sex": "female",
+    "diagnosis_date": "2026-10-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "cT1c cN1a cM0",
+    "ER": "positive (90%)",
+    "PR": "positive (80%)",
+    "HER2": "negative",
+    "Ki-67_percent": 25,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.4,
+      "platelets_x10_9_per_L": 240,
+      "hemoglobin_g_per_dL": 13.2,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 88.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 18,
+      "ALT_U_per_L": 16
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Osteoporosis",
+      "Bilateral cosmetic silicone breast implants (placed in 2015)",
+      "Severe claustrophobia with documented inability to tolerate PET/CT imaging procedures"
+    ],
+    "current_medications": [
+      "Calcium carbonate 500 mg daily",
+      "Vitamin D3 1000 IU daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "51-year-old postmenopausal woman with untreated stage IIA (cT1c cN1a M0, 1.9 cm) ER+/PR+/HER2- invasive ductal carcinoma planned for neoadjuvant docetaxel and cyclophosphamide."
+  },
+  {
+    "patient_id": "V034",
+    "age": 62,
+    "sex": "female",
+    "diagnosis_date": "2023-03-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "positive (95%)",
+    "PR": "positive (80%)",
+    "HER2": "negative",
+    "Ki-67_percent": 30,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "liver",
+        "details": "multiple lesions including measurable metastases measuring 28 mm in segment IV and 22 mm in segment VII"
+      },
+      {
+        "site": "soft tissue",
+        "details": "retroperitoneal soft tissue lesion measuring 18 mm"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "letrozole plus palbociclib",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2023-04-10",
+        "end_date": "2025-08-15",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "fulvestrant",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2025-09-01",
+        "end_date": "2026-10-10",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "core needle biopsy of breast primary",
+        "date": "2023-03-12"
+      },
+      {
+        "procedure": "core needle biopsy of liver metastasis",
+        "date": "2025-08-25"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-11-02",
+      "ANC_x10_9_per_L": 2.4,
+      "platelets_x10_9_per_L": 210,
+      "hemoglobin_g_per_dL": 12.1,
+      "creatinine_mg_per_dL": 0.85,
+      "creatinine_clearance_mL_per_min": 72.0,
+      "total_bilirubin_mg_per_dL": 0.8,
+      "AST_U_per_L": 32,
+      "ALT_U_per_L": 28
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "PIK3CA-mutated tumor (H1047R)",
+      "ESR1 wild-type tumor",
+      "HER2 IHC 0 tumor",
+      "CD70-negative tumor (IHC 0%)",
+      "mismatch repair proficient (pMMR/MSS)",
+      "CAPTIV-8 IBV score 1",
+      "hyperlipidemia",
+      "severe claustrophobia precluding enclosed PET/CT scanning",
+      "does not speak German"
+    ],
+    "current_medications": [
+      "atorvastatin 20 mg daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "A 62-year-old postmenopausal female with ER+/HER2- (IHC 0) metastatic breast cancer harboring an activating PIK3CA mutation and ESR1 wild-type, who progressed on two prior lines of endocrine therapy including a CDK4/6 inhibitor and has received zero lines of chemotherapy."
+  },
+  {
+    "patient_id": "V035",
+    "age": 52,
+    "sex": "female",
+    "diagnosis_date": "2024-04-10",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "rcT4bN1M1",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 75,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "chest wall",
+        "details": "2.5 cm subcutaneous chest wall recurrence (volume approximately 8 cm3), palpable, measurable per RECIST 1.1, amenable to core needle biopsy and direct intratumoral injection"
+      },
+      {
+        "site": "lung",
+        "details": "multiple bilateral subcentimeter pulmonary metastases"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "Doxorubicin and Cyclophosphamide (ddAC)",
+        "setting": "adjuvant",
+        "line": null,
+        "start_date": "2024-06-01",
+        "end_date": "2024-07-27",
+        "reason_stopped": "completed"
+      },
+      {
+        "drug_or_procedure": "Paclitaxel and Pembrolizumab",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2026-06-08",
+        "end_date": "2026-08-18",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Right modified radical mastectomy",
+        "date": "2024-05-12"
+      }
+    ],
+    "radiation": [
+      {
+        "site": "Right chest wall and regional lymph nodes",
+        "start_date": "2024-08-20",
+        "end_date": "2024-09-30",
+        "purpose": "adjuvant"
+      }
+    ],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 210,
+      "hemoglobin_g_per_dL": 11.4,
+      "creatinine_mg_per_dL": 0.85,
+      "creatinine_clearance_mL_per_min": 78,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 20
+    },
+    "LVEF_percent": 60,
+    "comorbidities": [
+      "Hypertension (well-controlled)",
+      "PD-L1 CPS 12",
+      "CD70-negative tumor (0% tumor cell expression by IHC)",
+      "Severe claustrophobia (unable to tolerate enclosed PET/CT imaging procedures)",
+      "Unequivocal disease progression at 6 weeks on pembrolizumab confirmed by follow-up CT at 10 weeks"
+    ],
+    "current_medications": [
+      "Amlodipine 5 mg daily",
+      "Acetaminophen 500 mg as needed"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "52-year-old postmenopausal female with metastatic TNBC with an accessible 2.5 cm chest wall recurrence, previously treated with anthracycline, taxane, and pembrolizumab with rapid disease progression at 6 weeks."
+  },
+  {
+    "patient_id": "V036",
+    "age": 47,
+    "sex": "female",
+    "diagnosis_date": "2024-03-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "negative (0%)",
+    "PR": "negative (0%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "retroperitoneal lymph nodes",
+        "details": "single 2.2 cm short-axis metastatic lymph node measurable per RECIST 1.1; no bone, liver, lung, or CNS metastasis"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "gemcitabine and carboplatin",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2026-05-10",
+        "end_date": "2026-08-15",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Left breast lumpectomy and sentinel lymph node biopsy",
+        "date": "2024-04-10"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 215,
+      "hemoglobin_g_per_dL": 11.8,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 88.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 24,
+      "ALT_U_per_L": 22
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Tumor underwent Personalized OncoGenomics (POG) whole genome and transcriptome analysis (WGTA) with formal review by POG analysts and Molecular Tumor Board confirming CAPTIV-8 eligibility and an Immune, Burden, Variant (IBV) score of 8",
+      "Immune checkpoint inhibitor naive; has never received anti-PD-1, anti-PD-L1, or anti-CTLA-4 therapy",
+      "CD70 expression negative by immunohistochemistry (0% tumor cell staining)",
+      "Remaining conventional standard-of-care systemic therapies (e.g., sacituzumab govitecan, capecitabine) are available and considered appropriate by treating oncologist, and patient has not declined them",
+      "No history of autoimmune disease or immunodeficiency",
+      "No history of interstitial lung disease, pneumonitis, or pulmonary fibrosis",
+      "Seronegative for HIV, HBV (HBsAg negative), and HCV (anti-HCV negative)",
+      "ESR1 wild-type"
+    ],
+    "current_medications": [
+      "multivitamin daily",
+      "acetaminophen 500 mg orally as needed"
+    ],
+    "pregnancy_contraception_status": "Premenopausal; negative serum pregnancy test on 2026-10-25; using copper intrauterine device (IUD) plus barrier contraception with agreement to maintain highly effective contraception throughout study and for at least 6 months after treatment",
+    "missing_fields": [],
+    "one_line_summary": "47-year-old premenopausal woman with metastatic triple-negative breast cancer naive to checkpoint inhibitors, with a measurable 2.2 cm retroperitoneal node and POG WGTA demonstrating an IBV score of 8."
+  },
+  {
+    "patient_id": "V037",
+    "age": 53,
+    "sex": "female",
+    "diagnosis_date": "2026-09-20",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IA",
+    "TNM": "pT1b pN0 cM0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "positive",
+    "Ki-67_percent": 45,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [
+      {
+        "procedure": "Left breast lumpectomy and sentinel lymph node biopsy (complete radical resection with negative margins; 7 mm tumor, 0/2 nodes)",
+        "date": "2026-10-01"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 13.2,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 92.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 18,
+      "ALT_U_per_L": 19
+    },
+    "LVEF_percent": 65,
+    "comorbidities": [
+      "Nuclear grade 3 tumor histology",
+      "Surgical specimen available and sufficient for multi-spot sampling",
+      "Surgical wound completely healed without complications",
+      "Prior bilateral salpingo-oophorectomy for benign cystadenoma (2022)",
+      "Monolingual English speaker; cannot read, write, or speak German",
+      "Scheduled for adjuvant dual anti-HER2 targeted therapy alone (trastuzumab plus pertuzumab); no cytotoxic chemotherapy (including ddAC/ddT, TC, TCHP, or taxanes) is planned or assigned",
+      "Body weight 135 lbs",
+      "No MRI contraindications"
+    ],
+    "current_medications": [],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "53-year-old postmenopausal female with completely resected pT1b pN0 cM0 (7 mm) nuclear grade 3 HER2-positive (IHC 3+) invasive ductal carcinoma 38 days post-op, scheduled for adjuvant anti-HER2 targeted therapy alone without cytotoxic chemotherapy."
+  },
+  {
+    "patient_id": "V038",
+    "age": 44,
+    "sex": "female",
+    "diagnosis_date": "2026-09-14",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "pT2 pN0 cM0",
+    "ER": "positive (90%)",
+    "PR": "positive (80%)",
+    "HER2": "negative",
+    "Ki-67_percent": 28,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [
+      {
+        "procedure": "Left breast lumpectomy and sentinel lymph node biopsy",
+        "date": "2026-10-06"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.4,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 13.2,
+      "creatinine_mg_per_dL": 0.78,
+      "creatinine_clearance_mL_per_min": 102.0,
+      "total_bilirubin_mg_per_dL": 0.55,
+      "AST_U_per_L": 19,
+      "ALT_U_per_L": 17
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Hypercholesterolemia",
+      "Osteoporosis (diagnosed 2025, lumbar spine T-score -2.7 on DEXA)"
+    ],
+    "current_medications": [
+      "Rosuvastatin 10 mg orally once daily",
+      "Calcium carbonate 500 mg orally daily",
+      "Vitamin D3 1000 IU orally daily"
+    ],
+    "pregnancy_contraception_status": "premenopausal, not pregnant (negative urine and serum hCG on 2026-10-28), using non-hormonal copper intrauterine device (IUD)",
+    "missing_fields": [],
+    "one_line_summary": "44-year-old native German-speaking woman with resected stage IIA (pT2 pN0 M0) ER+/HER2- breast cancer scheduled for adjuvant weekly paclitaxel followed by dose-dense AC, with comorbid osteoporosis managed with rosuvastatin."
+  },
+  {
+    "patient_id": "V039",
+    "age": 29,
+    "sex": "female",
+    "diagnosis_date": "2026-08-25",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIB",
+    "TNM": "cT2N1M0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-11-02",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 220,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 98.0,
+      "total_bilirubin_mg_per_dL": 0.7,
+      "AST_U_per_L": 18,
+      "ALT_U_per_L": 20
+    },
+    "LVEF_percent": 52,
+    "comorbidities": [
+      "Diagnostic core needle biopsy of 2.2 cm left breast primary lesion performed on 2026-08-23 (11 weeks prior)",
+      "Bilateral cosmetic silicone breast implants placed in 2021",
+      "Documented severe dexamethasone intolerance manifested as acute steroid-induced psychosis",
+      "Severe claustrophobia causing documented inability to tolerate PET/CT imaging procedures",
+      "Documented severe anaphylactoid hypersensitivity to gadolinium-based contrast agents",
+      "Documented hypersensitivity to indocyanine green",
+      "Resting sinus bradycardia with resting heart rate of 46 bpm in an asymptomatic distance runner",
+      "Primary language English only; unable to speak, read, or write German",
+      "Confirmed menarche at age 13 with regular 28-day menstrual cycles",
+      "Normal baseline ovarian reserve with anti-Mullerian hormone 2.8 ng/mL and follicle-stimulating hormone 6.2 mIU/mL without premature ovarian failure",
+      "No neurodegenerative disorder, stroke, or head injury",
+      "No history of osteoporosis",
+      "Tumor CD70 negative by immunohistochemistry",
+      "No ESR1 mutation"
+    ],
+    "current_medications": [
+      "Daily multivitamin tablet"
+    ],
+    "pregnancy_contraception_status": "Premenopausal, not pregnant (negative serum beta-hCG confirmed 2026-11-02), using double-barrier contraception (male condoms and diaphragm with spermicide)",
+    "missing_fields": [],
+    "one_line_summary": "29-year-old premenopausal woman with newly diagnosed cT2N1M0 stage IIB triple-negative breast cancer (2.2 cm primary; biopsy 11 weeks ago; LVEF 52%) scheduled for neoadjuvant ddAC-T and seeking GnRHa ovarian preservation."
+  },
+  {
+    "patient_id": "V040",
+    "age": 49,
+    "sex": "female",
+    "diagnosis_date": "2026-10-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIIA",
+    "TNM": "cT2N2aM0",
+    "ER": "positive (80%)",
+    "PR": "positive (70%)",
+    "HER2": "positive",
+    "Ki-67_percent": 35,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "perimenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 230,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 85.0,
+      "total_bilirubin_mg_per_dL": 0.7,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 24
+    },
+    "LVEF_percent": 60,
+    "comorbidities": [
+      "Hyperlipidemia",
+      "Osteoporosis (lumbar spine T-score -2.7)",
+      "Known hypersensitivity to [18F] fluorthanatrace ([18F] FTT)",
+      "MammaPrint tumor assay profile not performed",
+      "English speaker only (does not read, write, or speak German)",
+      "Surgical plan: Total modified radical mastectomy planned after neoadjuvant therapy (not planned for breast-conserving surgery)"
+    ],
+    "current_medications": [
+      "Atorvastatin 20 mg oral daily",
+      "Calcium carbonate 500 mg with Vitamin D 400 IU oral daily"
+    ],
+    "pregnancy_contraception_status": "not pregnant; negative serum pregnancy test on 2026-10-28; agrees to highly effective contraception and LHRH agonist suppression",
+    "missing_fields": [],
+    "one_line_summary": "49-year-old perimenopausal woman with newly diagnosed untreated stage IIIA (cT2N2aM0) triple-positive invasive ductal carcinoma (ER 80%, PR 70%, HER2 3+, 4.0 cm mass), LVEF 60%, weight 140 lbs, planned for neoadjuvant targeted/endocrine therapy and total mastectomy."
+  },
+  {
+    "patient_id": "V041",
+    "age": 64,
+    "sex": "female",
+    "diagnosis_date": "2022-03-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "positive (70%)",
+    "PR": "positive (40%)",
+    "HER2": "negative",
+    "Ki-67_percent": 25,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "lung",
+        "details": "18 mm right lower lobe pulmonary nodule and 12 mm left upper lobe pulmonary nodule"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "letrozole + ribociclib",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2022-04-01",
+        "end_date": "2025-06-10",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "fulvestrant",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2025-07-01",
+        "end_date": "2026-08-25",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Left breast core needle biopsy and diagnostic resection",
+        "date": "2022-03-20"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-20",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 210,
+      "hemoglobin_g_per_dL": 12.4,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 78,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 20
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "ESR1 Y537S mutation identified via post-CDK4/6i cfDNA next-generation sequencing (Guardant360, CLIA/CAP-certified, panel evaluated ERBB2, PIK3CA, AKT1, MTOR, PTEN, RB1)",
+      "HER2 IHC 0 (negative, FISH non-amplified)",
+      "No history of venous thromboembolism, deep vein thrombosis, pulmonary embolism, or stroke",
+      "QTcF interval 412 msec",
+      "Normal baseline ophthalmologic and retinal examination (grade 0)",
+      "No peripheral neuropathy (grade 0)",
+      "Tumor CD70 expression negative (0% by IHC)",
+      "Has not undergone whole genome and transcriptome analysis (WGTA) through POG; CAPTIV-8 IBV score is 1",
+      "Known severe hypersensitivity to pegylated liposomal doxorubicin",
+      "Known hypersensitivity to [18F]fluorothanatrace ([18F]FTT)",
+      "No prior taxane therapy",
+      "No spinal or bone metastases"
+    ],
+    "current_medications": [
+      "calcium carbonate 500 mg daily",
+      "vitamin D3 1000 IU daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "64-year-old postmenopausal woman with ER+ (70%), HER2-negative (IHC 0) metastatic breast cancer harboring an ESR1 Y537S mutation post-ribociclib and post-fulvestrant, off fulvestrant for 75 days, with measurable lung metastases."
+  },
+  {
+    "patient_id": "V042",
+    "age": 57,
+    "sex": "female",
+    "diagnosis_date": "2025-12-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "positive (90%)",
+    "PR": "positive (70%)",
+    "HER2": "negative",
+    "Ki-67_percent": 15,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "bone",
+        "details": "Two sclerotic/lytic bone lesions without soft tissue mass: L2 vertebral body lesion measuring 8 mm (SUVmax increased from baseline 4.2 to 5.2, a 23.8% increase) and right iliac crest lesion measuring 9 mm (SUVmax increased from baseline 3.8 to 4.7, a 23.7% increase); both lesions are <1.0 cm and amenable to SBRT"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "anastrozole",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2026-01-10",
+        "end_date": null,
+        "reason_stopped": null
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "core needle biopsy of breast primary and right iliac lesion",
+        "date": "2025-12-18"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-22",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 220,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.85,
+      "creatinine_clearance_mL_per_min": 82,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 20
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "hypertension",
+      "asymptomatic bone metastases (NRPS pain score 0/10, no analgesics used)",
+      "ESR1 wild-type",
+      "CD70 negative (IHC 0%)",
+      "pMMR/MSS",
+      "PD-L1 negative (CPS < 1)",
+      "HER2 IHC 0 (HER2-zero, not HER2-low)",
+      "no CDK4/6 inhibitor exposure",
+      "hepatitis B surface antigen negative",
+      "hepatitis C antibody negative",
+      "HIV antibody negative"
+    ],
+    "current_medications": [
+      "anastrozole 1 mg orally once daily",
+      "amlodipine 5 mg orally once daily",
+      "calcium carbonate 500 mg plus vitamin D3 400 IU orally daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "57-year-old postmenopausal woman with ER+/PR+/HER2- (IHC 0) metastatic invasive ductal carcinoma to bone (2 lesions <1 cm) on first-line anastrozole for 10 months maintaining overall systemic stable disease with confirmed metabolic oligoprogression amenable to SBRT."
+  },
+  {
+    "patient_id": "V043",
+    "age": 59,
+    "sex": "female",
+    "diagnosis_date": "2026-10-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IA",
+    "TNM": "cT1c cN0 cM0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 235,
+      "hemoglobin_g_per_dL": 13.1,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 88,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 21,
+      "ALT_U_per_L": 19
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "No breast implants",
+      "No history of cirrhosis or chronic liver disease",
+      "No allergy to indocyanine green",
+      "Documented severe hypersensitivity to fluorine-18 radiotracers causing inability to tolerate [18F] FTT PET imaging",
+      "Baseline asymptomatic resting electrocardiographic QTc prolongation (QTcF 478 ms)",
+      "Essential hypertension"
+    ],
+    "current_medications": [
+      "amlodipine 5 mg daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "59-year-old postmenopausal female with newly diagnosed untreated stage IA (cT1c [1.5 cm] cN0 cM0) triple-negative invasive ductal carcinoma of the breast scheduled for upfront breast-conserving surgery."
+  },
+  {
+    "patient_id": "V044",
+    "age": 55,
+    "sex": "female",
+    "diagnosis_date": "2021-04-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "positive (90%)",
+    "PR": "positive (70%)",
+    "HER2": "negative",
+    "Ki-67_percent": 25,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "bone",
+        "details": "Osteolytic metastasis limited to single T11 vertebral body involving approximately 25% of the vertebral body volume, with mild height loss (<15%), preserved 5 mm margin to the spinal cord, and no spinal cord compression"
+      },
+      {
+        "site": "retroperitoneal lymph node",
+        "details": "Measurable retroperitoneal lymph node measuring 15 mm in short axis on CT scan (RECIST 1.1 target lesion)"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "Doxorubicin and cyclophosphamide (AC)",
+        "setting": "adjuvant",
+        "line": null,
+        "start_date": "2021-06-01",
+        "end_date": "2021-07-27",
+        "reason_stopped": "completed"
+      },
+      {
+        "drug_or_procedure": "Abemaciclib in combination with anastrozole",
+        "setting": "adjuvant",
+        "line": null,
+        "start_date": "2021-10-01",
+        "end_date": "2023-10-01",
+        "reason_stopped": "completed"
+      },
+      {
+        "drug_or_procedure": "Paclitaxel with pembrolizumab",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2024-09-01",
+        "end_date": "2025-05-15",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "Capecitabine",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2025-06-01",
+        "end_date": "2026-10-15",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Left breast partial mastectomy (lumpectomy) and sentinel lymph node biopsy",
+        "date": "2021-05-10"
+      }
+    ],
+    "radiation": [
+      {
+        "site": "left whole breast and regional lymph nodes",
+        "start_date": "2021-08-15",
+        "end_date": "2021-09-25",
+        "purpose": "adjuvant"
+      }
+    ],
+    "recent_labs": {
+      "date": "2026-11-02",
+      "ANC_x10_9_per_L": 2.6,
+      "platelets_x10_9_per_L": 185,
+      "hemoglobin_g_per_dL": 11.2,
+      "creatinine_mg_per_dL": 0.85,
+      "creatinine_clearance_mL_per_min": 78,
+      "total_bilirubin_mg_per_dL": 0.7,
+      "AST_U_per_L": 24,
+      "ALT_U_per_L": 22
+    },
+    "LVEF_percent": 60,
+    "comorbidities": [
+      "Painful T11 osteolytic vertebral metastasis with baseline pain score of 7/10 on the Numerical Rating Pain Scale (NRPS)",
+      "Contrast-enhanced MRI of thoracic/lumbar spine (2026-10-28) shows isolated T11 vertebral body metastasis, >3 mm separation from the spinal cord (measured 5 mm), no cord compression, and no radiation ever administered to the spine",
+      "Documented severe claustrophobia with panic attacks resulting in inability to tolerate PET/CT imaging procedures in the opinion of the treating physician/investigator",
+      "Mismatch repair proficient (pMMR) / microsatellite stable (MSS) tumor with intact nuclear expression of MLH1, MSH2, MSH6, and PMS2 by IHC; tumor mutation burden 2.1 mut/Mb",
+      "HER2 IHC 0 (HER2-zero, negative, not HER2-low)",
+      "ESR1 wild-type by circulating tumor DNA next-generation sequencing",
+      "CD70 negative (0% tumor cell membrane expression by IHC)",
+      "Normal coagulation profile (INR 1.0) and normal serum LDH (165 U/L, reference 120-240 U/L)",
+      "Total leukocyte count 4.8 x 10^9/L"
+    ],
+    "current_medications": [
+      "Tramadol 50 mg orally every 6 hours as needed for thoracic spine pain",
+      "Acetaminophen 500 mg orally three times daily as needed",
+      "Omeprazole 20 mg orally once daily"
+    ],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "A 55-year-old postmenopausal woman with ER+/HER2-zero metastatic breast cancer, pretreated with adjuvant abemaciclib/anastrozole and two metastatic lines (paclitaxel+pembrolizumab, then capecitabine), presenting with a painful T11 spinal metastasis and a measurable 15 mm retroperitoneal lymph node, qualifying for palliative spinal SBRT."
+  },
+  {
+    "patient_id": "V045",
+    "age": 46,
+    "sex": "female",
+    "diagnosis_date": "2026-03-12",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "T2N1M1",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 75,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "liver",
+        "details": "Segment IV lesion measuring 3.1 cm, accessible for core needle biopsy but abutting major hepatic vessels preventing direct intratumoral injection"
+      },
+      {
+        "site": "lung",
+        "details": "Multiple bilateral pulmonary nodules, largest measuring 2.2 cm in right middle lobe"
+      },
+      {
+        "site": "lymph_nodes",
+        "details": "Mediastinal lymphadenopathy, subcarinal node measuring 1.8 cm"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "nab-paclitaxel + atezolizumab",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2026-04-01",
+        "end_date": "2026-09-15",
+        "reason_stopped": "progression"
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "Bilateral salpingo-oophorectomy for benign ovarian cystadenoma",
+        "date": "2024-05-12"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 220,
+      "hemoglobin_g_per_dL": 11.8,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 88,
+      "total_bilirubin_mg_per_dL": 0.7,
+      "AST_U_per_L": 28,
+      "ALT_U_per_L": 24
+    },
+    "LVEF_percent": 62,
+    "comorbidities": [
+      "Severe claustrophobia with documented inability to tolerate PET/CT imaging procedures in the opinion of the treating physician",
+      "CD70 negative tumor (0% tumor cell expression by IHC)",
+      "PD-L1 positive (CPS 10)",
+      "ESR1 wild-type",
+      "Interventional radiology evaluation: visceral liver metastases deemed not feasible or safe for direct percutaneous intratumoral injection due to vascular encasement"
+    ],
+    "current_medications": [],
+    "pregnancy_contraception_status": "not applicable",
+    "missing_fields": [],
+    "one_line_summary": "46-year-old woman with metastatic triple-negative breast cancer who experienced radiographically confirmed disease progression following 5 months of clinical benefit on first-line nab-paclitaxel and atezolizumab."
+  },
+  {
+    "patient_id": "V046",
+    "age": 38,
+    "sex": "female",
+    "diagnosis_date": "2026-10-18",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "cT2N0M0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-11-02",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 240,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 98.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 20,
+      "ALT_U_per_L": 18
+    },
+    "LVEF_percent": 52,
+    "comorbidities": [
+      "Bilateral cosmetic silicone breast implants (placed in 2018)",
+      "Fasting blood glucose 128 mg/dL (impaired fasting glucose)",
+      "Severe claustrophobia (unable to tolerate closed-bore imaging procedures)",
+      "Documented severe dexamethasone intolerance (steroid-induced acute psychosis)",
+      "Documented severe hypersensitivity to triptorelin (angioedema)",
+      "Monolingual English speaker (does not read, write, or speak German)",
+      "Hypertriglyceridemia",
+      "Resting blood pressure 118/76 mmHg, resting heart rate 72 bpm, QTcF 418 ms",
+      "Confirmed BI-RADS 6 primary breast malignancy (2.2 cm cT2 invasive ductal carcinoma)",
+      "Treatment plan: Planned for neoadjuvant chemotherapy followed by modified radical mastectomy (not planned for primary surgical treatment with breast conservation; planned neoadjuvant regimen is carboplatin and paclitaxel without ddAC)",
+      "Biomarker panel: TILs score 30%, CK 5/6 positive (60%), EGFR positive (70%), Androgen Receptor (AR) negative (0%), basal-like TNBC phenotype",
+      "Pre-chemotherapy core biopsy slides and formalin-fixed paraffin-embedded tissue blocks are available"
+    ],
+    "current_medications": [
+      "gemfibrozil 600 mg oral twice daily",
+      "multivitamin oral daily"
+    ],
+    "pregnancy_contraception_status": "Premenopausal, non-pregnant (serum beta-hCG negative on 2026-11-04), non-lactating; utilizes a non-hormonal copper intrauterine device (IUD) with <1% annual failure rate and agrees to maintain effective contraception for at least 6 months after treatment completion",
+    "missing_fields": [],
+    "one_line_summary": "A 38-year-old premenopausal woman with newly diagnosed untreated stage IIA (cT2N0M0, 2.2 cm) triple-negative breast cancer, LVEF of 52%, and QTcF of 418 ms, planned for neoadjuvant chemotherapy."
+  },
+  {
+    "patient_id": "V047",
+    "age": 45,
+    "sex": "female",
+    "diagnosis_date": "2026-10-15",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIB",
+    "TNM": "cT2N1M0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [
+      {
+        "procedure": "Posterior spinal fusion for scoliosis with non-removable ferromagnetic metallic instrumentation",
+        "date": "1998-06-12"
+      }
+    ],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 13.1,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 98.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 22,
+      "ALT_U_per_L": 20
+    },
+    "LVEF_percent": 51,
+    "comorbidities": [
+      "Untreated stage IIB triple-negative breast cancer (primary lesion 2.6 cm)",
+      "Non-removable ferromagnetic metallic spinal implant from prior scoliosis surgery",
+      "Fasting blood glucose 92 mg/dL",
+      "Normal baseline 12-lead ECG without clinically significant abnormalities (QTcF 410 ms)",
+      "MammaPrint assay not performed",
+      "Planned for total mastectomy rather than breast-conserving surgery",
+      "Known severe intolerance to dexamethasone",
+      "Known severe hypersensitivity to azacitidine",
+      "Known allergy to triptorelin",
+      "Known hypersensitivity to [18F]FTT radiotracer",
+      "Known hypersensitivity to azeliragon",
+      "Primary English speaker (does not read, write, or speak German)"
+    ],
+    "current_medications": [
+      "Multivitamin oral daily"
+    ],
+    "pregnancy_contraception_status": "premenopausal, not pregnant, negative serum pregnancy test on 2026-10-28, practicing complete sexual abstinence, agrees to maintain effective contraception",
+    "missing_fields": [],
+    "one_line_summary": "45-year-old premenopausal woman with untreated stage IIB (cT2N1M0, 2.6 cm) triple-negative invasive ductal carcinoma, ECOG 0, LVEF 51%, and an incompatible non-removable ferromagnetic metallic spinal implant."
+  },
+  {
+    "patient_id": "V048",
+    "age": 32,
+    "sex": "female",
+    "diagnosis_date": "2026-10-14",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "cT1c cN1 M0",
+    "ER": "positive (90%)",
+    "PR": "positive (80%)",
+    "HER2": "negative",
+    "Ki-67_percent": 30,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-28",
+      "ANC_x10_9_per_L": 3.4,
+      "platelets_x10_9_per_L": 245,
+      "hemoglobin_g_per_dL": 13.2,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 105.0,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 19,
+      "ALT_U_per_L": 21
+    },
+    "LVEF_percent": 65,
+    "comorbidities": [
+      "Severe claustrophobia precluding enclosed PET/CT imaging procedures",
+      "Bilateral cosmetic silicone breast implants",
+      "Severe milk protein allergy",
+      "Known hypersensitivity to indocyanine green",
+      "Known hypersensitivity to azeliragon excipients"
+    ],
+    "current_medications": [],
+    "pregnancy_contraception_status": "premenopausal, negative serum pregnancy test on 2026-10-28, practicing effective non-hormonal barrier contraception",
+    "missing_fields": [],
+    "one_line_summary": "32-year-old premenopausal woman with newly diagnosed stage IIA (cT1c cN1 M0, 1.8 cm) ER+/PR+/HER2- invasive ductal carcinoma, normal ovarian reserve, seeking GnRHa fertility preservation during planned neoadjuvant chemotherapy, statin-naive."
+  },
+  {
+    "patient_id": "V049",
+    "age": 42,
+    "sex": "female",
+    "diagnosis_date": "2026-10-18",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIB",
+    "TNM": "cT2N1M0",
+    "ER": "negative (0%)",
+    "PR": "negative (0%)",
+    "HER2": "negative",
+    "Ki-67_percent": 75,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-11-02",
+      "ANC_x10_9_per_L": 3.2,
+      "platelets_x10_9_per_L": 240.0,
+      "hemoglobin_g_per_dL": 12.8,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 98.0,
+      "total_bilirubin_mg_per_dL": 0.7,
+      "AST_U_per_L": 22.0,
+      "ALT_U_per_L": 24.0
+    },
+    "LVEF_percent": 52,
+    "comorbidities": [
+      "Bilateral cosmetic saline breast implants (placed 2018, non-ferromagnetic, MRI-compatible)",
+      "Impaired fasting glucose (fasting blood glucose 128 mg/dL)",
+      "Documented dexamethasone intolerance (steroid-induced acute psychosis)",
+      "Documented severe hypersensitivity/allergy to triptorelin",
+      "Documented inability to tolerate study imaging procedures in the opinion of treating physician due to acute positional lumbar spasms on PET/CT scanner table",
+      "Language: English only; unable to read, write, or speak German",
+      "Surgical plan: planned for neoadjuvant chemotherapy followed by bilateral total mastectomy (breast-conserving surgery is not planned)",
+      "Primary breast lesion longest diameter: 3.2 cm (32 mm)",
+      "MammaPrint High risk assay profile",
+      "Tumor-infiltrating lymphocytes (TILs) score: 40%",
+      "CK 5/6 positive, EGFR positive, Androgen Receptor negative (0%)",
+      "Pre-chemotherapy core biopsy slides and FFPE blocks confirmed available",
+      "Normal 12-lead ECG with resting QTc 410 ms",
+      "Planned neoadjuvant regimen: weekly carboplatin plus paclitaxel plus pembrolizumab followed by dose-dense doxorubicin and cyclophosphamide"
+    ],
+    "current_medications": [
+      "Multivitamin daily",
+      "Oral contraceptive pill (ethinyl estradiol and levonorgestrel)"
+    ],
+    "pregnancy_contraception_status": "premenopausal, serum pregnancy test negative on 2026-11-02; uses oral contraceptive pills and male condoms, declines intrauterine device, surgical sterilization, or complete abstinence",
+    "missing_fields": [],
+    "one_line_summary": "42-year-old premenopausal woman with newly diagnosed untreated stage IIB (cT2N1M0, 3.2 cm) triple-negative breast cancer, cosmetic saline breast implants, fasting glucose 128 mg/dL, LVEF 52%, planned for neoadjuvant chemotherapy followed by mastectomy."
+  },
+  {
+    "patient_id": "V050",
+    "age": 44,
+    "sex": "female",
+    "diagnosis_date": "2026-08-20",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIA",
+    "TNM": "cT2N0M0",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "negative",
+    "Ki-67_percent": 65,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": null,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-25",
+      "ANC_x10_9_per_L": 2.8,
+      "platelets_x10_9_per_L": 240,
+      "hemoglobin_g_per_dL": 13.2,
+      "creatinine_mg_per_dL": 0.8,
+      "creatinine_clearance_mL_per_min": 98,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 20,
+      "ALT_U_per_L": 18
+    },
+    "LVEF_percent": 60,
+    "comorbidities": [
+      "Karnofsky Performance Scale (KPS) 100",
+      "Fasting blood glucose 94 mg/dL",
+      "Primary right breast tumor measuring 2.3 cm in longest diameter",
+      "Planned for neoadjuvant nab-paclitaxel and carboplatin chemotherapy",
+      "Bilateral cosmetic silicone breast implants (placed in 2018, MRI-compatible)",
+      "Documented severe hypersensitivity to sacituzumab govitecan excipients",
+      "Documented hypersensitivity to indocyanine green",
+      "Documented allergy to triptorelin",
+      "Inability to tolerate [18F]FTT PET radiotracer imaging due to documented radiotracer hypersensitivity",
+      "Primary language is English only (does not read, write, or speak German)"
+    ],
+    "current_medications": [],
+    "pregnancy_contraception_status": "premenopausal, not pregnant (negative urine and serum pregnancy tests on 2026-10-25), using copper IUD and barrier contraception",
+    "missing_fields": [],
+    "one_line_summary": "A 44-year-old premenopausal woman with newly diagnosed untreated stage IIA (cT2N0M0, 2.3 cm) triple-negative breast cancer, ECOG 0, KPS 100, LVEF 60%, and cosmetic silicone breast implants."
+  }
+]

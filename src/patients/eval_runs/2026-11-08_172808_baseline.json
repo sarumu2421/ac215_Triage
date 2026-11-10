@@ -1,0 +1,2428 @@
+{
+  "api": "http://localhost:8000",
+  "k": null,
+  "label": "baseline",
+  "summary": {
+    "patients": 48,
+    "errors": 0,
+    "retrieval_recall": 0.3581560283687943,
+    "candidate_recall": 0.22340425531914893,
+    "inclusion_kept": 1.0,
+    "mrr": 0.18439716312056736,
+    "top3_hit_rate": 0.23404255319148937,
+    "final_accuracy": 0.4375,
+    "final_scored": 16,
+    "final_outside_pool": 32,
+    "no_match_correct": 0,
+    "no_match_total": 1,
+    "patients_w_false_positives": 1,
+    "mean_seconds": 75.40624999999999
+  },
+  "patients": [
+    {
+      "patient_id": "V001",
+      "expected": [],
+      "verified": true,
+      "summary": "38-year-old pregnant female with de novo stage IV ER+/PR+/HER2- invasive ductal carcinoma, extensive hepatic metastases causing Child-Pugh C liver failure (bilirubin 6.2 mg/dL), and ECOG performance status 3.",
+      "final": "NCT04660435",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04891068",
+        "NCT04990921",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT04660435",
+        "NCT04305834",
+        "NCT04606446",
+        "NCT04891068",
+        "NCT05115474",
+        "NCT04079049",
+        "NCT05187832",
+        "NCT04965766",
+        "NCT04990921",
+        "NCT05949541"
+      ],
+      "tiers": {
+        "NCT04891068": "likely_excluded",
+        "NCT04990921": "likely_excluded"
+      },
+      "tried": {
+        "NCT04660435": "needs_review",
+        "NCT04305834": "not_confirmed",
+        "NCT04606446": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.92,
+        "semantic": 0.55,
+        "inclusion_check": 25.92,
+        "best_pick": 7.45,
+        "confirmation": 7.32
+      },
+      "false_positives": [],
+      "final_correct": null
+    },
+    {
+      "patient_id": "V002",
+      "expected": [
+        "NCT01042379"
+      ],
+      "verified": true,
+      "summary": "52-year-old postmenopausal female with untreated stage IIB (cT2N1M0, 3.0 cm) ER+/HER2- MammaPrint high-risk invasive ductal carcinoma, normal organ function, cosmetic silicone breast implants, and active statin therapy.",
+      "final": null,
+      "final_decision": "no_match",
+      "final_in_pool": null,
+      "retrieved_pool_trials": [
+        "NCT05256745",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT05020860",
+        "NCT05287308",
+        "NCT04852887",
+        "NCT04517266",
+        "NCT05949541",
+        "NCT05305924",
+        "NCT04606446",
+        "NCT04985058",
+        "NCT02945579",
+        "NCT05216432"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT05020860": "not_confirmed",
+        "NCT05287308": "not_confirmed",
+        "NCT04852887": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.92,
+        "semantic": 0.54,
+        "inclusion_check": 14.56,
+        "best_pick": 7.47,
+        "confirmation": 10.44
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": false
+    },
+    {
+      "patient_id": "V003",
+      "expected": [
+        "NCT02830724"
+      ],
+      "verified": true,
+      "summary": "49-year-old premenopausal woman with metastatic CD70-positive triple-negative breast cancer with 3 asymptomatic subcentimeter brain metastases, progressed after two lines of chemotherapy, seronegative for HIV/HBV/HCV, co-enrolled on NCI harvest protocol 03-C-0277 with signed DPOA, not assigned to chemotherapy.",
+      "final": null,
+      "final_decision": "no_match",
+      "final_in_pool": null,
+      "retrieved_pool_trials": [
+        "NCT04138719",
+        "NCT04230109",
+        "NCT04273061",
+        "NCT04891068",
+        "NCT04990921",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT02732860",
+        "NCT04265872",
+        "NCT04990921",
+        "NCT04965064",
+        "NCT05020860",
+        "NCT02802423",
+        "NCT04230109",
+        "NCT04159142",
+        "NCT04273061",
+        "NCT04891068"
+      ],
+      "tiers": {
+        "NCT04990921": "likely_excluded",
+        "NCT04230109": "likely_excluded",
+        "NCT04273061": "likely_excluded",
+        "NCT04891068": "likely_excluded"
+      },
+      "tried": {
+        "NCT02732860": "not_confirmed",
+        "NCT04265872": "not_confirmed",
+        "NCT04990921": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.69,
+        "semantic": 0.52,
+        "inclusion_check": 7.37,
+        "best_pick": 5.07,
+        "confirmation": 10.54
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": false
+    },
+    {
+      "patient_id": "V004",
+      "expected": [
+        "NCT03150576"
+      ],
+      "verified": true,
+      "summary": "35-year-old premenopausal woman with newly diagnosed untreated stage IIA (cT2N0M0, 2.2 cm) ER+/PR-/HER2- invasive ductal carcinoma and germline BRCA1 mutation.",
+      "final": null,
+      "final_decision": "no_match",
+      "final_in_pool": null,
+      "retrieved_pool_trials": [
+        "NCT03150576",
+        "NCT04891068",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT00823654",
+        "NCT03201861",
+        "NCT05325632",
+        "NCT04891068",
+        "NCT05058183",
+        "NCT04501523",
+        "NCT04486495",
+        "NCT05949541",
+        "NCT04852887",
+        "NCT04517266"
+      ],
+      "tiers": {
+        "NCT04891068": "likely_excluded"
+      },
+      "tried": {
+        "NCT00823654": "not_confirmed",
+        "NCT03201861": "not_confirmed",
+        "NCT05325632": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.66,
+        "semantic": 0.52,
+        "inclusion_check": 16.09,
+        "best_pick": 5.65,
+        "confirmation": 7.35
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": false
+    },
+    {
+      "patient_id": "V005",
+      "expected": [
+        "NCT03321045"
+      ],
+      "verified": true,
+      "summary": "58-year-old postmenopausal woman with recurrent HER2-positive (IHC 3+) metastatic breast cancer planning anti-HER2 therapy (T-DXd) and 89Zr-trastuzumab PET with normal LVEF and no MRI contraindications.",
+      "final": "NCT03321045",
+      "final_decision": "confirmed",
+      "final_in_pool": true,
+      "retrieved_pool_trials": [
+        "NCT03321045",
+        "NCT05228951",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT03321045",
+        "NCT04480619",
+        "NCT04553770",
+        "NCT04660435",
+        "NCT03788213",
+        "NCT02772367",
+        "NCT05933395",
+        "NCT07825753",
+        "NCT04965064",
+        "NCT05228951"
+      ],
+      "tiers": {
+        "NCT03321045": "likely_eligible",
+        "NCT05933395": "likely_excluded",
+        "NCT05228951": "likely_excluded"
+      },
+      "tried": {
+        "NCT03321045": "confirmed",
+        "NCT04480619": "needs_review",
+        "NCT04553770": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.67,
+        "semantic": 0.51,
+        "inclusion_check": 11.74,
+        "best_pick": 12.2,
+        "confirmation": 187.56
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 1.0,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 1,
+      "reciprocal_rank": 1.0,
+      "top3_hit": true,
+      "final_correct": true
+    },
+    {
+      "patient_id": "V006",
+      "expected": [
+        "NCT03392233"
+      ],
+      "verified": true,
+      "summary": "62-year-old postmenopausal woman with de novo stage IV ER+/PR+/HER2-zero breast cancer presenting with severe back pain (NRPS 8/10) from T7-T8 osteolytic spinal metastases without cord compression and 5 mm cord clearance, with no prior spinal radiation.",
+      "final": "NCT04660435",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04990921",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT04660435",
+        "NCT05949541",
+        "NCT05933395",
+        "NCT05304962",
+        "NCT04606446",
+        "NCT05095207",
+        "NCT05187832",
+        "NCT04990921",
+        "NCT05115474",
+        "NCT02476786"
+      ],
+      "tiers": {
+        "NCT05933395": "likely_excluded",
+        "NCT04990921": "likely_excluded"
+      },
+      "tried": {
+        "NCT04660435": "needs_review",
+        "NCT05949541": "not_confirmed",
+        "NCT05933395": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.72,
+        "semantic": 0.49,
+        "inclusion_check": 15.96,
+        "best_pick": 6.33,
+        "confirmation": 198.63
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V007",
+      "expected": [
+        "NCT03591276"
+      ],
+      "verified": true,
+      "summary": "A 61-year-old postmenopausal woman with ER+/HER2- metastatic breast cancer with liver metastases, progressed through three endocrine therapy lines and one capecitabine line, na\u00efve to anthracyclines, CDK4/6 inhibitors, and anti-PD-(L)1 therapies.",
+      "final": null,
+      "final_decision": "no_match",
+      "final_in_pool": null,
+      "retrieved_pool_trials": [
+        "NCT04174352",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT05187832",
+        "NCT05304962",
+        "NCT05181033",
+        "NCT04965766",
+        "NCT04020575",
+        "NCT05933395",
+        "NCT04606446",
+        "NCT05115474",
+        "NCT04660435",
+        "NCT05949541"
+      ],
+      "tiers": {
+        "NCT05933395": "likely_excluded"
+      },
+      "tried": {
+        "NCT05187832": "not_confirmed",
+        "NCT05304962": "not_confirmed",
+        "NCT05181033": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.68,
+        "semantic": 0.5,
+        "inclusion_check": 30.21,
+        "best_pick": 11.91,
+        "confirmation": 10.24
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": false
+    },
+    {
+      "patient_id": "V008",
+      "expected": [
+        "NCT03604315"
+      ],
+      "verified": true,
+      "summary": "54-year-old postmenopausal woman with metastatic triple-negative breast cancer with a measurable 2.4 cm retroperitoneal lymph node metastasis and documented stable disease off therapy, enrolled for serial 18F-FTT PET/CT imaging.",
+      "final": "NCT04159142",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04138719",
+        "NCT04990921"
+      ],
+      "candidates": [
+        "NCT04159142",
+        "NCT04265872",
+        "NCT05076682",
+        "NCT05192798",
+        "NCT05115474",
+        "NCT05722795",
+        "NCT04990921",
+        "NCT04486495",
+        "NCT05949541",
+        "NCT04660435"
+      ],
+      "tiers": {
+        "NCT04990921": "likely_excluded"
+      },
+      "tried": {
+        "NCT04159142": "needs_review",
+        "NCT04265872": "not_confirmed",
+        "NCT05076682": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.69,
+        "semantic": 0.52,
+        "inclusion_check": 235.0,
+        "best_pick": 8.43,
+        "confirmation": 10.49
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V009",
+      "expected": [
+        "NCT04136782"
+      ],
+      "verified": true,
+      "summary": "A 44-year-old premenopausal woman with untreated stage IIB (cT2N1M0, 2.3 cm) triple-negative breast cancer, Karnofsky score 90, LVEF 52%, intact breast implants, and osteoporosis.",
+      "final": "NCT04501523",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04138719",
+        "NCT04891068",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04501523",
+        "NCT04861077",
+        "NCT04135586",
+        "NCT04265872",
+        "NCT04517266",
+        "NCT03201861",
+        "NCT04891068",
+        "NCT05325632",
+        "NCT04983121",
+        "NCT04803539"
+      ],
+      "tiers": {
+        "NCT04891068": "likely_excluded"
+      },
+      "tried": {
+        "NCT04501523": "needs_review",
+        "NCT04861077": "not_confirmed",
+        "NCT04135586": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.7,
+        "semantic": 0.52,
+        "inclusion_check": 11.19,
+        "best_pick": 8.27,
+        "confirmation": 6.46
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V010",
+      "expected": [
+        "NCT04138719"
+      ],
+      "verified": true,
+      "summary": "48-year-old premenopausal female with untreated stage IIA (cT2N0M0, 2.4 cm) triple-negative breast cancer, ECOG 0, LVEF 60%, planned for neoadjuvant nab-paclitaxel and carboplatin.",
+      "final": "NCT04301739",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04891068",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04301739",
+        "NCT04677816",
+        "NCT04501523",
+        "NCT04135586",
+        "NCT04265872",
+        "NCT03201861",
+        "NCT04937309",
+        "NCT04329065",
+        "NCT05325632",
+        "NCT04891068"
+      ],
+      "tiers": {
+        "NCT04891068": "likely_excluded"
+      },
+      "tried": {
+        "NCT04301739": "needs_review",
+        "NCT04677816": "needs_review",
+        "NCT04501523": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.68,
+        "semantic": 0.49,
+        "inclusion_check": 259.06,
+        "best_pick": 6.35,
+        "confirmation": 11.17
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V011",
+      "expected": [
+        "NCT04158856"
+      ],
+      "verified": true,
+      "summary": "56-year-old postmenopausal woman with pT1b (6 mm) pN0 M0 HER2-positive, ER/PR-negative, grade 3 invasive ductal carcinoma, status-post partial mastectomy 42 days ago with normal LVEF and adequate wound healing.",
+      "final": "NCT04480203",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04891068",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04480203",
+        "NCT04750122",
+        "NCT04638725",
+        "NCT03561740",
+        "NCT05325632",
+        "NCT04680442",
+        "NCT04973319",
+        "NCT05292742",
+        "NCT04836156",
+        "NCT04852887"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT04480203": "needs_review",
+        "NCT04750122": "not_confirmed",
+        "NCT04638725": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.74,
+        "semantic": 0.49,
+        "inclusion_check": 9.06,
+        "best_pick": 7.28,
+        "confirmation": 8.81
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V012",
+      "expected": [
+        "NCT04174352"
+      ],
+      "verified": true,
+      "summary": "66-year-old postmenopausal woman with ER+ HER2-negative metastatic breast cancer harboring an ESR1 D538G mutation who progressed on letrozole plus palbociclib and subsequent abemaciclib monotherapy, off all therapies for 75 days.",
+      "final": "NCT05187832",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04174352",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT05187832",
+        "NCT04174352",
+        "NCT05304962",
+        "NCT05933395",
+        "NCT04606446",
+        "NCT05181033",
+        "NCT07825753",
+        "NCT05232006",
+        "NCT04802759",
+        "NCT05949541"
+      ],
+      "tiers": {
+        "NCT04174352": "needs_review",
+        "NCT05933395": "needs_review"
+      },
+      "tried": {
+        "NCT05187832": "needs_review",
+        "NCT04174352": "needs_review",
+        "NCT05304962": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.66,
+        "semantic": 0.49,
+        "inclusion_check": 27.8,
+        "best_pick": 90.73,
+        "confirmation": 10.82
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 1.0,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 2,
+      "reciprocal_rank": 0.5,
+      "top3_hit": true,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V013",
+      "expected": [
+        "NCT04230109"
+      ],
+      "verified": true,
+      "summary": "41-year-old premenopausal woman with newly diagnosed untreated stage IIB cT2N1M0 triple-negative breast cancer (primary tumor 2.2 cm), ECOG 0, with non-hormonal IUD contraception, seeking neoadjuvant ADC therapy.",
+      "final": null,
+      "final_decision": "no_match",
+      "final_in_pool": null,
+      "retrieved_pool_trials": [
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT05327608",
+        "NCT04501523",
+        "NCT05058183",
+        "NCT04265872",
+        "NCT05949541",
+        "NCT04983121",
+        "NCT05292742",
+        "NCT05325632",
+        "NCT02945579",
+        "NCT04965064"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT05327608": "not_confirmed",
+        "NCT04501523": "not_confirmed",
+        "NCT05058183": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.69,
+        "semantic": 0.55,
+        "inclusion_check": 99.57,
+        "best_pick": 7.74,
+        "confirmation": 7.98
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": false
+    },
+    {
+      "patient_id": "V014",
+      "expected": [
+        "NCT04273061"
+      ],
+      "verified": true,
+      "summary": "59-year-old postmenopausal woman with incurable metastatic TNBC, POG WGTA showing an IBV score of 6, ECOG 1, checkpoint inhibitor-naive, and measurable pleural metastases.",
+      "final": "NCT04159142",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04138719",
+        "NCT04273061",
+        "NCT04990921"
+      ],
+      "candidates": [
+        "NCT04159142",
+        "NCT04861077",
+        "NCT05722795",
+        "NCT04265872",
+        "NCT04990921",
+        "NCT05949541",
+        "NCT05076682",
+        "NCT04683679",
+        "NCT04301739",
+        "NCT04501523"
+      ],
+      "tiers": {
+        "NCT04990921": "likely_excluded"
+      },
+      "tried": {
+        "NCT04159142": "needs_review",
+        "NCT04861077": "needs_review",
+        "NCT05722795": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.68,
+        "semantic": 0.49,
+        "inclusion_check": 135.69,
+        "best_pick": 7.07,
+        "confirmation": 8.92
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V015",
+      "expected": [
+        "NCT04601116"
+      ],
+      "verified": true,
+      "summary": "64-year-old postmenopausal woman with newly diagnosed, resected stage IIA ER+/HER2- invasive ductal carcinoma who is a candidate for adjuvant endocrine therapy and statin-naive.",
+      "final": "NCT04794075",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT04794075",
+        "NCT04852887",
+        "NCT04476485",
+        "NCT04740697",
+        "NCT01530373",
+        "NCT04921137",
+        "NCT05056857",
+        "NCT02476786",
+        "NCT05933395",
+        "NCT04660435"
+      ],
+      "tiers": {
+        "NCT05933395": "likely_excluded"
+      },
+      "tried": {
+        "NCT04794075": "needs_review",
+        "NCT04852887": "not_confirmed",
+        "NCT04476485": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.73,
+        "semantic": 0.49,
+        "inclusion_check": 10.06,
+        "best_pick": 12.44,
+        "confirmation": 7.55
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V016",
+      "expected": [
+        "NCT04698252"
+      ],
+      "verified": true,
+      "summary": "55-year-old postmenopausal female with ER+/PR+, HER2-negative breast cancer with two asymptomatic, stable oligometastatic bone lesions on 8 months of letrozole therapy, ECOG 0.",
+      "final": "NCT01530373",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04698252",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT01530373",
+        "NCT05305924",
+        "NCT05933395",
+        "NCT05181033",
+        "NCT04606446",
+        "NCT04660435",
+        "NCT04563507",
+        "NCT05115474",
+        "NCT02476786",
+        "NCT04457895"
+      ],
+      "tiers": {
+        "NCT05933395": "likely_excluded"
+      },
+      "tried": {
+        "NCT01530373": "needs_review",
+        "NCT05305924": "not_confirmed",
+        "NCT05933395": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.65,
+        "semantic": 0.5,
+        "inclusion_check": 143.35,
+        "best_pick": 6.27,
+        "confirmation": 11.19
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V017",
+      "expected": [
+        "NCT04715542"
+      ],
+      "verified": true,
+      "summary": "A 51-year-old native German-speaking premenopausal woman with newly diagnosed cT1c (1.6 cm) cN1 cM0 stage IIA triple-negative breast cancer, scheduled to begin 12 weeks of neoadjuvant weekly paclitaxel monotherapy (without ddAC), with bilateral breast implants, osteoporosis, and no baseline peripheral neuropathy.",
+      "final": "NCT02869607",
+      "final_decision": "confirmed",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04715542",
+        "NCT05067530",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT02869607",
+        "NCT04616300",
+        "NCT04715542",
+        "NCT04486495",
+        "NCT05183126",
+        "NCT03096418",
+        "NCT04655066",
+        "NCT04652609",
+        "NCT05327543",
+        "NCT04937309"
+      ],
+      "tiers": {
+        "NCT04715542": "needs_review"
+      },
+      "tried": {
+        "NCT02869607": "confirmed",
+        "NCT04616300": "needs_review",
+        "NCT04715542": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.69,
+        "semantic": 0.49,
+        "inclusion_check": 9.48,
+        "best_pick": 74.91,
+        "confirmation": 5.56
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 1.0,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 3,
+      "reciprocal_rank": 0.3333333333333333,
+      "top3_hit": true,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V018",
+      "expected": [
+        "NCT04790305"
+      ],
+      "verified": true,
+      "summary": "46-year-old premenopausal female with high-risk unilateral triple-negative invasive ductal carcinoma and non-pCR (ypT2 ypN1a) post-neoadjuvant chemotherapy, right mastectomy 35 days ago, and completed adjuvant radiotherapy 20 days ago.",
+      "final": "NCT04501523",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04501523",
+        "NCT00353483",
+        "NCT05059379",
+        "NCT04517266",
+        "NCT04803539",
+        "NCT05287308",
+        "NCT03201861",
+        "NCT03561740",
+        "NCT05232006",
+        "NCT04983121"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT04501523": "needs_review",
+        "NCT00353483": "needs_review",
+        "NCT05059379": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.68,
+        "semantic": 0.48,
+        "inclusion_check": 10.49,
+        "best_pick": 6.87,
+        "confirmation": 49.43
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V019",
+      "expected": [
+        "NCT04891068"
+      ],
+      "verified": true,
+      "summary": "53-year-old postmenopausal woman with untreated cT2N0M0 (2.2 cm) triple-negative invasive ductal carcinoma and ECOG 0 scheduled for pre-operative azacitidine followed by mastectomy.",
+      "final": "NCT04301739",
+      "final_decision": "confirmed",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04138719",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04301739",
+        "NCT07773818",
+        "NCT03201861",
+        "NCT04501523",
+        "NCT04265872",
+        "NCT05076682",
+        "NCT04486495",
+        "NCT05325632",
+        "NCT04983121",
+        "NCT04803539"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT04301739": "confirmed",
+        "NCT07773818": "not_confirmed",
+        "NCT03201861": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.65,
+        "semantic": 0.5,
+        "inclusion_check": 65.88,
+        "best_pick": 6.43,
+        "confirmation": 6.77
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V020",
+      "expected": [
+        "NCT04895709"
+      ],
+      "verified": true,
+      "summary": "50-year-old postmenopausal female with metastatic TNBC and a 2.8 cm supraclavicular nodal lesion encasing the internal jugular vein, with primary progression on first-line carboplatin/nab-paclitaxel/pembrolizumab within 4 weeks.",
+      "final": "NCT05076682",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT05076682",
+        "NCT04986579",
+        "NCT04265872",
+        "NCT04020575",
+        "NCT07825753",
+        "NCT04861077",
+        "NCT05722795",
+        "NCT05187832",
+        "NCT04683679",
+        "NCT05232006"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT05076682": "needs_review",
+        "NCT04986579": "needs_review",
+        "NCT04265872": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.76,
+        "semantic": 0.56,
+        "inclusion_check": 9.9,
+        "best_pick": 6.79,
+        "confirmation": 25.4
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V021",
+      "expected": [
+        "NCT04990921"
+      ],
+      "verified": true,
+      "summary": "57-year-old postmenopausal female with metastatic stage IV triple-negative breast cancer status-post two prior metastatic chemotherapy lines, presenting with a painful 3.2 cm chest wall mass planned for palliative SBRT.",
+      "final": "NCT04990921",
+      "final_decision": "confirmed",
+      "final_in_pool": true,
+      "retrieved_pool_trials": [
+        "NCT04990921"
+      ],
+      "candidates": [
+        "NCT04990921",
+        "NCT04265872",
+        "NCT05076682",
+        "NCT05128734",
+        "NCT05192798",
+        "NCT04020575",
+        "NCT04683679",
+        "NCT05079763",
+        "NCT05029999",
+        "NCT02102165"
+      ],
+      "tiers": {
+        "NCT04990921": "likely_eligible"
+      },
+      "tried": {
+        "NCT04990921": "confirmed",
+        "NCT04265872": "not_confirmed",
+        "NCT05076682": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.67,
+        "semantic": 0.52,
+        "inclusion_check": 13.64,
+        "best_pick": 7.01,
+        "confirmation": 10.93
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 1.0,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 1,
+      "reciprocal_rank": 1.0,
+      "top3_hit": true,
+      "final_correct": true
+    },
+    {
+      "patient_id": "V022",
+      "expected": [
+        "NCT05067530"
+      ],
+      "verified": true,
+      "summary": "43-year-old premenopausal woman with untreated de novo stage IV triple-negative breast cancer with a 3.2 cm primary breast mass and asymptomatic lung metastases.",
+      "final": "NCT04986579",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04138719",
+        "NCT04990921",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04986579",
+        "NCT04135586",
+        "NCT04486495",
+        "NCT05029999",
+        "NCT04265872",
+        "NCT04990921",
+        "NCT05076682",
+        "NCT04301739",
+        "NCT04660435",
+        "NCT03201861"
+      ],
+      "tiers": {
+        "NCT04990921": "likely_excluded"
+      },
+      "tried": {
+        "NCT04986579": "needs_review",
+        "NCT04135586": "needs_review",
+        "NCT04486495": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.68,
+        "semantic": 0.5,
+        "inclusion_check": 11.77,
+        "best_pick": 10.09,
+        "confirmation": 6.59
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V023",
+      "expected": [
+        "NCT05076760"
+      ],
+      "verified": true,
+      "summary": "53-year-old postmenopausal female with metastatic TNBC with prior anthracycline, taxane, and atezolizumab (progressed at 4 weeks confirmed at 8 weeks), presenting with a palpable 2.2 cm subcutaneous chest wall metastasis.",
+      "final": "NCT02102165",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT04265872",
+        "NCT02102165",
+        "NCT04986579",
+        "NCT05076682",
+        "NCT05128734",
+        "NCT04020575",
+        "NCT04861077",
+        "NCT04683679",
+        "NCT05187832",
+        "NCT05722795"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT04265872": "not_confirmed",
+        "NCT02102165": "needs_review",
+        "NCT04986579": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.72,
+        "semantic": 0.53,
+        "inclusion_check": 14.28,
+        "best_pick": 6.24,
+        "confirmation": 10.44
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V024",
+      "expected": [
+        "NCT05130801"
+      ],
+      "verified": true,
+      "summary": "63-year-old postmenopausal woman with newly diagnosed untreated BI-RADS 6 cT1c (1.4 cm) N0 M0 ER+/PR+/HER2- invasive ductal carcinoma of the right breast planned for primary breast-conserving lumpectomy.",
+      "final": "NCT05116449",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04601116",
+        "NCT04891068",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT04601116",
+        "NCT05116449",
+        "NCT04852887",
+        "NCT04517266",
+        "NCT02476786",
+        "NCT04921137",
+        "NCT02535221",
+        "NCT04486495",
+        "NCT04660435",
+        "NCT04985058"
+      ],
+      "tiers": {
+        "NCT04601116": "needs_review"
+      },
+      "tried": {
+        "NCT04601116": "not_confirmed",
+        "NCT05116449": "needs_review",
+        "NCT04852887": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.64,
+        "semantic": 0.49,
+        "inclusion_check": 28.42,
+        "best_pick": 5.74,
+        "confirmation": 7.39
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V025",
+      "expected": [
+        "NCT05228951"
+      ],
+      "verified": true,
+      "summary": "A 52-year-old postmenopausal female with newly diagnosed untreated stage IIB (cT2N1M0) triple-positive invasive ductal breast cancer, KPS 90, LVEF 62%, QTc 415 ms, and bilateral silicone implants, planned for neoadjuvant pyrotinib, trastuzumab, SHR6390, and letrozole.",
+      "final": "NCT05228951",
+      "final_decision": "needs_review",
+      "final_in_pool": true,
+      "retrieved_pool_trials": [
+        "NCT04891068",
+        "NCT05228951"
+      ],
+      "candidates": [
+        "NCT05228951",
+        "NCT00353483",
+        "NCT04929548",
+        "NCT05325632",
+        "NCT04983121",
+        "NCT04973319",
+        "NCT07589972",
+        "NCT05292742",
+        "NCT04517266",
+        "NCT05949541"
+      ],
+      "tiers": {
+        "NCT05228951": "needs_review"
+      },
+      "tried": {
+        "NCT05228951": "needs_review",
+        "NCT00353483": "needs_review",
+        "NCT04929548": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.71,
+        "semantic": 0.49,
+        "inclusion_check": 33.19,
+        "best_pick": 10.35,
+        "confirmation": 9.24
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 1.0,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 1,
+      "reciprocal_rank": 1.0,
+      "top3_hit": true,
+      "final_correct": true
+    },
+    {
+      "patient_id": "V026",
+      "expected": [
+        "NCT05256745"
+      ],
+      "verified": true,
+      "summary": "47-year-old woman with surgically resected stage IIA ER+/PR+/HER2- breast cancer planned for adjuvant dose-dense AC followed by paclitaxel, with normal organ and cardiac function and no neurological disorders.",
+      "final": "NCT05183126",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04601116",
+        "NCT05256745",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT04601116",
+        "NCT05183126",
+        "NCT04937309",
+        "NCT05287308",
+        "NCT04852887",
+        "NCT04517266",
+        "NCT04921137",
+        "NCT02992574",
+        "NCT04740697",
+        "NCT05116449"
+      ],
+      "tiers": {
+        "NCT04601116": "needs_review"
+      },
+      "tried": {
+        "NCT04601116": "not_confirmed",
+        "NCT05183126": "needs_review",
+        "NCT04937309": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.67,
+        "semantic": 0.49,
+        "inclusion_check": 15.3,
+        "best_pick": 7.0,
+        "confirmation": 9.75
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V027",
+      "expected": [
+        "NCT05272709"
+      ],
+      "verified": true,
+      "summary": "44-year-old woman with metastatic triple-negative breast cancer who achieved 24 weeks of stable disease on first-line paclitaxel plus pembrolizumab before progression, with lesions inaccessible for biopsy and documented inability to tolerate study imaging procedures.",
+      "final": "NCT05076682",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04990921"
+      ],
+      "candidates": [
+        "NCT05076682",
+        "NCT04265872",
+        "NCT04990921",
+        "NCT05192798",
+        "NCT04020575",
+        "NCT07825753",
+        "NCT04861077",
+        "NCT02102165",
+        "NCT05949541",
+        "NCT04965064"
+      ],
+      "tiers": {
+        "NCT04990921": "likely_excluded"
+      },
+      "tried": {
+        "NCT05076682": "needs_review",
+        "NCT04265872": "not_confirmed",
+        "NCT04990921": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.65,
+        "semantic": 0.52,
+        "inclusion_check": 17.37,
+        "best_pick": 7.74,
+        "confirmation": 10.26
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V028",
+      "expected": [
+        "NCT05301881"
+      ],
+      "verified": true,
+      "summary": "58-year-old postmenopausal woman with ER+/HER2- metastatic breast cancer on first-line letrozole and palbociclib for 14 months, presenting with confirmed solitary bone oligoprogression planned for SBRT while continuing systemic therapy.",
+      "final": "NCT05933395",
+      "final_decision": "needs_review",
+      "final_in_pool": true,
+      "retrieved_pool_trials": [
+        "NCT04698252",
+        "NCT04990921",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT05933395",
+        "NCT05305924",
+        "NCT04990921",
+        "NCT05949541",
+        "NCT04606446",
+        "NCT04968964",
+        "NCT04660435",
+        "NCT04305834",
+        "NCT05115474",
+        "NCT04646759"
+      ],
+      "tiers": {
+        "NCT05933395": "needs_review",
+        "NCT04990921": "likely_excluded"
+      },
+      "tried": {
+        "NCT05933395": "needs_review",
+        "NCT05305924": "needs_review",
+        "NCT04990921": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.79,
+        "semantic": 0.49,
+        "inclusion_check": 11.88,
+        "best_pick": 6.2,
+        "confirmation": 8.45
+      },
+      "false_positives": [
+        "NCT05933395"
+      ],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": false
+    },
+    {
+      "patient_id": "V029",
+      "expected": [
+        "NCT05328258"
+      ],
+      "verified": true,
+      "summary": "26-year-old premenopausal female with newly diagnosed stage IIA (cT1c cN1 M0) TNBC scheduled for neoadjuvant ddAC-T seeking GnRHa ovarian suppression for fertility preservation.",
+      "final": null,
+      "final_decision": "no_match",
+      "final_in_pool": null,
+      "retrieved_pool_trials": [
+        "NCT05228951",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT03011684",
+        "NCT02895165",
+        "NCT05305092",
+        "NCT04937309",
+        "NCT05287308",
+        "NCT02535221",
+        "NCT05228951",
+        "NCT05305924",
+        "NCT05095207",
+        "NCT04993014"
+      ],
+      "tiers": {
+        "NCT05228951": "likely_excluded"
+      },
+      "tried": {
+        "NCT03011684": "not_confirmed",
+        "NCT02895165": "not_confirmed",
+        "NCT05305092": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.66,
+        "semantic": 0.52,
+        "inclusion_check": 32.66,
+        "best_pick": 5.66,
+        "confirmation": 6.06
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": false
+    },
+    {
+      "patient_id": "V030",
+      "expected": [
+        "NCT05933395"
+      ],
+      "verified": true,
+      "summary": "65-year-old postmenopausal woman with metastatic ER+/HER2-low bone-dominant breast cancer, harboring a PIK3CA E545K mutation post-ribociclib and fulvestrant progression, with wild-type ESR1.",
+      "final": "NCT05933395",
+      "final_decision": "needs_review",
+      "final_in_pool": true,
+      "retrieved_pool_trials": [
+        "NCT04174352",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT05187832",
+        "NCT05933395",
+        "NCT05293470",
+        "NCT04606446",
+        "NCT05304962",
+        "NCT05216432",
+        "NCT04660435",
+        "NCT05115474",
+        "NCT05949541",
+        "NCT04965766"
+      ],
+      "tiers": {
+        "NCT05933395": "needs_review"
+      },
+      "tried": {
+        "NCT05187832": "not_confirmed",
+        "NCT05933395": "needs_review",
+        "NCT05293470": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.72,
+        "semantic": 0.5,
+        "inclusion_check": 13.57,
+        "best_pick": 6.9,
+        "confirmation": 10.8
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 1.0,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 2,
+      "reciprocal_rank": 0.5,
+      "top3_hit": true,
+      "final_correct": true
+    },
+    {
+      "patient_id": "V031",
+      "expected": [
+        "NCT06832202"
+      ],
+      "verified": true,
+      "summary": "59-year-old postmenopausal female with ER+/HER2-low (IHC 1+, ISH-) metastatic breast cancer with progressive pulmonary lesions post-two lines of endocrine therapy including abemaciclib, wild-type ESR1, and no prior HER2-directed therapy.",
+      "final": "NCT06832202",
+      "final_decision": "needs_review",
+      "final_in_pool": true,
+      "retrieved_pool_trials": [
+        "NCT04174352",
+        "NCT05933395",
+        "NCT06832202"
+      ],
+      "candidates": [
+        "NCT05187832",
+        "NCT06832202",
+        "NCT04606446",
+        "NCT05304962",
+        "NCT04174352",
+        "NCT04020575",
+        "NCT07825753",
+        "NCT04660435",
+        "NCT05115474",
+        "NCT02476786"
+      ],
+      "tiers": {
+        "NCT06832202": "needs_review",
+        "NCT04174352": "likely_excluded"
+      },
+      "tried": {
+        "NCT05187832": "not_confirmed",
+        "NCT06832202": "needs_review",
+        "NCT04606446": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.68,
+        "semantic": 0.5,
+        "inclusion_check": 12.05,
+        "best_pick": 6.43,
+        "confirmation": 10.05
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 1.0,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 2,
+      "reciprocal_rank": 0.5,
+      "top3_hit": true,
+      "final_correct": true
+    },
+    {
+      "patient_id": "V032",
+      "expected": [
+        "NCT04136782",
+        "NCT04138719"
+      ],
+      "verified": true,
+      "summary": "46-year-old premenopausal woman with newly diagnosed untreated stage IIB (cT2N0M0, 2.3 cm) triple-negative breast cancer, ECOG 0, KPS 90, LVEF 58%, biopsy performed 10 weeks ago, planned for neoadjuvant nab-paclitaxel and carboplatin followed by total mastectomy.",
+      "final": "NCT04301739",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04301739",
+        "NCT04677816",
+        "NCT04914663",
+        "NCT04501523",
+        "NCT04135586",
+        "NCT04265872",
+        "NCT05058183",
+        "NCT05325632",
+        "NCT03201861",
+        "NCT04803539"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT04301739": "needs_review",
+        "NCT04677816": "needs_review",
+        "NCT04914663": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.67,
+        "semantic": 0.54,
+        "inclusion_check": 9.52,
+        "best_pick": 6.74,
+        "confirmation": 7.59
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V033",
+      "expected": [
+        "NCT04601116",
+        "NCT05256745"
+      ],
+      "verified": true,
+      "summary": "51-year-old postmenopausal woman with untreated stage IIA (cT1c cN1a M0, 1.9 cm) ER+/PR+/HER2- invasive ductal carcinoma planned for neoadjuvant docetaxel and cyclophosphamide.",
+      "final": "NCT04601116",
+      "final_decision": "needs_review",
+      "final_in_pool": true,
+      "retrieved_pool_trials": [
+        "NCT04601116",
+        "NCT05256745",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT04601116",
+        "NCT04486495",
+        "NCT05116449",
+        "NCT04517266",
+        "NCT04852887",
+        "NCT05949541",
+        "NCT04937309",
+        "NCT04740697",
+        "NCT05056857",
+        "NCT05292742"
+      ],
+      "tiers": {
+        "NCT04601116": "needs_review"
+      },
+      "tried": {
+        "NCT04601116": "needs_review",
+        "NCT04486495": "needs_review",
+        "NCT05116449": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.81,
+        "semantic": 0.49,
+        "inclusion_check": 6.27,
+        "best_pick": 4.51,
+        "confirmation": 7.66
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 0.5,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 1,
+      "reciprocal_rank": 1.0,
+      "top3_hit": true,
+      "final_correct": true
+    },
+    {
+      "patient_id": "V034",
+      "expected": [
+        "NCT03591276",
+        "NCT05933395"
+      ],
+      "verified": true,
+      "summary": "A 62-year-old postmenopausal female with ER+/HER2- (IHC 0) metastatic breast cancer harboring an activating PIK3CA mutation and ESR1 wild-type, who progressed on two prior lines of endocrine therapy including a CDK4/6 inhibitor and has received zero lines of chemotherapy.",
+      "final": "NCT04606446",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04174352",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT04606446",
+        "NCT05187832",
+        "NCT05304962",
+        "NCT05933395",
+        "NCT05216432",
+        "NCT05293470",
+        "NCT04965766",
+        "NCT05949541",
+        "NCT04660435",
+        "NCT05115474"
+      ],
+      "tiers": {
+        "NCT05933395": "needs_review"
+      },
+      "tried": {
+        "NCT04606446": "needs_review",
+        "NCT05187832": "not_confirmed",
+        "NCT05304962": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.65,
+        "semantic": 0.49,
+        "inclusion_check": 13.8,
+        "best_pick": 7.9,
+        "confirmation": 121.53
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.5,
+      "candidate_recall": 0.5,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 4,
+      "reciprocal_rank": 0.25,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V035",
+      "expected": [
+        "NCT04895709",
+        "NCT05076760"
+      ],
+      "verified": true,
+      "summary": "52-year-old postmenopausal female with metastatic TNBC with an accessible 2.5 cm chest wall recurrence, previously treated with anthracycline, taxane, and pembrolizumab with rapid disease progression at 6 weeks.",
+      "final": "NCT04986579",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT05256745",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT04265872",
+        "NCT04986579",
+        "NCT02102165",
+        "NCT05076682",
+        "NCT07825753",
+        "NCT04020575",
+        "NCT04861077",
+        "NCT04683679",
+        "NCT05722795",
+        "NCT05208762"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT04265872": "not_confirmed",
+        "NCT04986579": "needs_review",
+        "NCT02102165": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.68,
+        "semantic": 0.53,
+        "inclusion_check": 36.96,
+        "best_pick": 7.1,
+        "confirmation": 21.91
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V036",
+      "expected": [
+        "NCT04273061",
+        "NCT03604315"
+      ],
+      "verified": true,
+      "summary": "47-year-old premenopausal woman with metastatic triple-negative breast cancer naive to checkpoint inhibitors, with a measurable 2.2 cm retroperitoneal node and POG WGTA demonstrating an IBV score of 8.",
+      "final": null,
+      "final_decision": "no_match",
+      "final_in_pool": null,
+      "retrieved_pool_trials": [
+        "NCT04138719",
+        "NCT04273061",
+        "NCT04891068",
+        "NCT04990921",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04159142",
+        "NCT05020860",
+        "NCT05076682",
+        "NCT05029999",
+        "NCT05192798",
+        "NCT04020575",
+        "NCT04265872",
+        "NCT04990921",
+        "NCT04983121",
+        "NCT04891068"
+      ],
+      "tiers": {
+        "NCT04990921": "likely_excluded",
+        "NCT04891068": "likely_excluded"
+      },
+      "tried": {
+        "NCT04159142": "not_confirmed",
+        "NCT05020860": "not_confirmed",
+        "NCT05076682": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.71,
+        "semantic": 0.52,
+        "inclusion_check": 119.83,
+        "best_pick": 6.39,
+        "confirmation": 9.06
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.5,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": false
+    },
+    {
+      "patient_id": "V037",
+      "expected": [
+        "NCT03321045",
+        "NCT04158856"
+      ],
+      "verified": true,
+      "summary": "53-year-old postmenopausal female with completely resected pT1b pN0 cM0 (7 mm) nuclear grade 3 HER2-positive (IHC 3+) invasive ductal carcinoma 38 days post-op, scheduled for adjuvant anti-HER2 targeted therapy alone without cytotoxic chemotherapy.",
+      "final": "NCT03321045",
+      "final_decision": "confirmed",
+      "final_in_pool": true,
+      "retrieved_pool_trials": [
+        "NCT03321045",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT03321045",
+        "NCT04852887",
+        "NCT04517266",
+        "NCT04680442",
+        "NCT04638725",
+        "NCT03561740",
+        "NCT04973319",
+        "NCT04332588",
+        "NCT05292742",
+        "NCT07589972"
+      ],
+      "tiers": {
+        "NCT03321045": "likely_eligible"
+      },
+      "tried": {
+        "NCT03321045": "confirmed",
+        "NCT04852887": "not_confirmed",
+        "NCT04517266": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.68,
+        "semantic": 0.48,
+        "inclusion_check": 157.79,
+        "best_pick": 50.19,
+        "confirmation": 18.04
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.5,
+      "candidate_recall": 0.5,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 1,
+      "reciprocal_rank": 1.0,
+      "top3_hit": true,
+      "final_correct": true
+    },
+    {
+      "patient_id": "V038",
+      "expected": [
+        "NCT04715542",
+        "NCT05256745"
+      ],
+      "verified": true,
+      "summary": "44-year-old native German-speaking woman with resected stage IIA (pT2 pN0 M0) ER+/HER2- breast cancer scheduled for adjuvant weekly paclitaxel followed by dose-dense AC, with comorbid osteoporosis managed with rosuvastatin.",
+      "final": "NCT02869607",
+      "final_decision": "confirmed",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT05256745",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT02869607",
+        "NCT05183126",
+        "NCT04937309",
+        "NCT02338167",
+        "NCT05116449",
+        "NCT05327543",
+        "NCT04740697",
+        "NCT05056857",
+        "NCT04655066",
+        "NCT04486495"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT02869607": "confirmed",
+        "NCT05183126": "needs_review",
+        "NCT04937309": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.64,
+        "semantic": 0.5,
+        "inclusion_check": 7.92,
+        "best_pick": 6.98,
+        "confirmation": 11.99
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.5,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V039",
+      "expected": [
+        "NCT05256745",
+        "NCT05328258"
+      ],
+      "verified": true,
+      "summary": "29-year-old premenopausal woman with newly diagnosed cT2N1M0 stage IIB triple-negative breast cancer (2.2 cm primary; biopsy 11 weeks ago; LVEF 52%) scheduled for neoadjuvant ddAC-T and seeking GnRHa ovarian preservation.",
+      "final": "NCT04836156",
+      "final_decision": "confirmed",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04891068",
+        "NCT05228951",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04836156",
+        "NCT04137653",
+        "NCT04937309",
+        "NCT03011684",
+        "NCT00823654",
+        "NCT04480203",
+        "NCT04501523",
+        "NCT05095207",
+        "NCT05305924",
+        "NCT05228951"
+      ],
+      "tiers": {
+        "NCT05228951": "likely_excluded"
+      },
+      "tried": {
+        "NCT04836156": "confirmed",
+        "NCT04137653": "not_confirmed",
+        "NCT04937309": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.72,
+        "semantic": 0.51,
+        "inclusion_check": 9.81,
+        "best_pick": 6.0,
+        "confirmation": 7.92
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.5,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V040",
+      "expected": [
+        "NCT03321045",
+        "NCT05228951"
+      ],
+      "verified": true,
+      "summary": "49-year-old perimenopausal woman with newly diagnosed untreated stage IIIA (cT2N2aM0) triple-positive invasive ductal carcinoma (ER 80%, PR 70%, HER2 3+, 4.0 cm mass), LVEF 60%, weight 140 lbs, planned for neoadjuvant targeted/endocrine therapy and total mastectomy.",
+      "final": "NCT05325632",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04891068",
+        "NCT05228951",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT05325632",
+        "NCT04332588",
+        "NCT00353483",
+        "NCT05228951",
+        "NCT04517266",
+        "NCT04852887",
+        "NCT04744506",
+        "NCT04983121",
+        "NCT05292742",
+        "NCT04501523"
+      ],
+      "tiers": {
+        "NCT05228951": "needs_review"
+      },
+      "tried": {
+        "NCT05325632": "needs_review",
+        "NCT04332588": "needs_review",
+        "NCT00353483": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.69,
+        "semantic": 0.52,
+        "inclusion_check": 7.52,
+        "best_pick": 6.22,
+        "confirmation": 8.33
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.5,
+      "candidate_recall": 0.5,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 4,
+      "reciprocal_rank": 0.25,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V041",
+      "expected": [
+        "NCT04174352",
+        "NCT05933395"
+      ],
+      "verified": true,
+      "summary": "64-year-old postmenopausal woman with ER+ (70%), HER2-negative (IHC 0) metastatic breast cancer harboring an ESR1 Y537S mutation post-ribociclib and post-fulvestrant, off fulvestrant for 75 days, with measurable lung metastases.",
+      "final": "NCT05304962",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04174352",
+        "NCT04990921",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT05187832",
+        "NCT05304962",
+        "NCT04174352",
+        "NCT05933395",
+        "NCT04606446",
+        "NCT05949541",
+        "NCT04990921",
+        "NCT05216432",
+        "NCT04020575",
+        "NCT07825753"
+      ],
+      "tiers": {
+        "NCT04174352": "needs_review",
+        "NCT05933395": "needs_review",
+        "NCT04990921": "likely_excluded"
+      },
+      "tried": {
+        "NCT05187832": "not_confirmed",
+        "NCT05304962": "needs_review",
+        "NCT04174352": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.68,
+        "semantic": 0.49,
+        "inclusion_check": 25.9,
+        "best_pick": 7.82,
+        "confirmation": 16.8
+      },
+      "false_positives": [],
+      "retrieval_recall": 1.0,
+      "candidate_recall": 1.0,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 3,
+      "reciprocal_rank": 0.3333333333333333,
+      "top3_hit": true,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V043",
+      "expected": [
+        "NCT04891068",
+        "NCT05130801"
+      ],
+      "verified": true,
+      "summary": "59-year-old postmenopausal female with newly diagnosed untreated stage IA (cT1c [1.5 cm] cN0 cM0) triple-negative invasive ductal carcinoma of the breast scheduled for upfront breast-conserving surgery.",
+      "final": "NCT04616300",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04616300",
+        "NCT05722795",
+        "NCT05116449",
+        "NCT04135586",
+        "NCT04852887",
+        "NCT04517266",
+        "NCT02945579",
+        "NCT04486495",
+        "NCT02992574",
+        "NCT04921137"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT04616300": "needs_review",
+        "NCT05722795": "needs_review",
+        "NCT05116449": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.7,
+        "semantic": 0.5,
+        "inclusion_check": 21.34,
+        "best_pick": 6.92,
+        "confirmation": 6.88
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V044",
+      "expected": [
+        "NCT03392233",
+        "NCT04990921"
+      ],
+      "verified": true,
+      "summary": "A 55-year-old postmenopausal woman with ER+/HER2-zero metastatic breast cancer, pretreated with adjuvant abemaciclib/anastrozole and two metastatic lines (paclitaxel+pembrolizumab, then capecitabine), presenting with a painful T11 spinal metastasis and a measurable 15 mm retroperitoneal lymph node, qualifying for palliative spinal SBRT.",
+      "final": null,
+      "final_decision": "no_match",
+      "final_in_pool": null,
+      "retrieved_pool_trials": [
+        "NCT04174352",
+        "NCT04990921",
+        "NCT05933395"
+      ],
+      "candidates": [
+        "NCT04990921",
+        "NCT05187832",
+        "NCT05304962",
+        "NCT04174352",
+        "NCT04020575",
+        "NCT05933395",
+        "NCT05115474",
+        "NCT04606446",
+        "NCT05181033",
+        "NCT05949541"
+      ],
+      "tiers": {
+        "NCT04990921": "needs_review",
+        "NCT04174352": "likely_excluded",
+        "NCT05933395": "likely_excluded"
+      },
+      "tried": {
+        "NCT04990921": "not_confirmed",
+        "NCT05187832": "not_confirmed",
+        "NCT05304962": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.75,
+        "semantic": 0.48,
+        "inclusion_check": 11.66,
+        "best_pick": 6.19,
+        "confirmation": 11.11
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.5,
+      "candidate_recall": 0.5,
+      "inclusion_kept": 1.0,
+      "first_expected_rank": 1,
+      "reciprocal_rank": 1.0,
+      "top3_hit": true,
+      "final_correct": false
+    },
+    {
+      "patient_id": "V045",
+      "expected": [
+        "NCT04895709",
+        "NCT05272709"
+      ],
+      "verified": true,
+      "summary": "46-year-old woman with metastatic triple-negative breast cancer who experienced radiographically confirmed disease progression following 5 months of clinical benefit on first-line nab-paclitaxel and atezolizumab.",
+      "final": "NCT05076682",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [],
+      "candidates": [
+        "NCT05076682",
+        "NCT02802423",
+        "NCT04020575",
+        "NCT07825753",
+        "NCT05192798",
+        "NCT04861077",
+        "NCT05232006",
+        "NCT04265872",
+        "NCT04683679",
+        "NCT05128734"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT05076682": "needs_review",
+        "NCT02802423": "not_confirmed",
+        "NCT04020575": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.62,
+        "semantic": 0.51,
+        "inclusion_check": 196.95,
+        "best_pick": 6.79,
+        "confirmation": 9.48
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V046",
+      "expected": [
+        "NCT03150576",
+        "NCT04230109"
+      ],
+      "verified": true,
+      "summary": "A 38-year-old premenopausal woman with newly diagnosed untreated stage IIA (cT2N0M0, 2.2 cm) triple-negative breast cancer, LVEF of 52%, and QTcF of 418 ms, planned for neoadjuvant chemotherapy.",
+      "final": "NCT00353483",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04891068",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT00353483",
+        "NCT04501523",
+        "NCT04937309",
+        "NCT04486495",
+        "NCT04265872",
+        "NCT04329065",
+        "NCT05325632",
+        "NCT04332588",
+        "NCT04983121",
+        "NCT05292742"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT00353483": "needs_review",
+        "NCT04501523": "not_confirmed",
+        "NCT04937309": "not_confirmed"
+      },
+      "timings_s": {
+        "retrieve": 0.74,
+        "semantic": 0.47,
+        "inclusion_check": 9.2,
+        "best_pick": 5.22,
+        "confirmation": 9.68
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V048",
+      "expected": [
+        "NCT04601116",
+        "NCT05328258"
+      ],
+      "verified": true,
+      "summary": "32-year-old premenopausal woman with newly diagnosed stage IIA (cT1c cN1 M0, 1.8 cm) ER+/PR+/HER2- invasive ductal carcinoma, normal ovarian reserve, seeking GnRHa fertility preservation during planned neoadjuvant chemotherapy, statin-naive.",
+      "final": "NCT04486495",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT04891068",
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04486495",
+        "NCT03011684",
+        "NCT00353483",
+        "NCT04937309",
+        "NCT05116449",
+        "NCT04517266",
+        "NCT05949541",
+        "NCT02895165",
+        "NCT02945579",
+        "NCT04921137"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT04486495": "needs_review",
+        "NCT03011684": "needs_review",
+        "NCT00353483": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.71,
+        "semantic": 0.49,
+        "inclusion_check": 12.47,
+        "best_pick": 8.1,
+        "confirmation": 7.06
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V049",
+      "expected": [
+        "NCT01042379",
+        "NCT03150576",
+        "NCT05256745"
+      ],
+      "verified": true,
+      "summary": "42-year-old premenopausal woman with newly diagnosed untreated stage IIB (cT2N1M0, 3.2 cm) triple-negative breast cancer, cosmetic saline breast implants, fasting glucose 128 mg/dL, LVEF 52%, planned for neoadjuvant chemotherapy followed by mastectomy.",
+      "final": "NCT04677816",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04301739",
+        "NCT04677816",
+        "NCT00353483",
+        "NCT04135586",
+        "NCT04486495",
+        "NCT04501523",
+        "NCT04265872",
+        "NCT02945579",
+        "NCT05058183",
+        "NCT05325632"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT04301739": "not_confirmed",
+        "NCT04677816": "needs_review",
+        "NCT00353483": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.72,
+        "semantic": 0.5,
+        "inclusion_check": 8.14,
+        "best_pick": 6.96,
+        "confirmation": 6.52
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.3333333333333333,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    },
+    {
+      "patient_id": "V050",
+      "expected": [
+        "NCT04136782",
+        "NCT04138719",
+        "NCT05067530"
+      ],
+      "verified": true,
+      "summary": "A 44-year-old premenopausal woman with newly diagnosed untreated stage IIA (cT2N0M0, 2.3 cm) triple-negative breast cancer, ECOG 0, KPS 100, LVEF 60%, and cosmetic silicone breast implants.",
+      "final": "NCT04301739",
+      "final_decision": "needs_review",
+      "final_in_pool": false,
+      "retrieved_pool_trials": [
+        "NCT05256745"
+      ],
+      "candidates": [
+        "NCT04301739",
+        "NCT04677816",
+        "NCT04135586",
+        "NCT04265872",
+        "NCT03201861",
+        "NCT04501523",
+        "NCT04486495",
+        "NCT05325632",
+        "NCT04983121",
+        "NCT04803539"
+      ],
+      "tiers": {},
+      "tried": {
+        "NCT04301739": "needs_review",
+        "NCT04677816": "needs_review",
+        "NCT04135586": "needs_review"
+      },
+      "timings_s": {
+        "retrieve": 0.67,
+        "semantic": 0.52,
+        "inclusion_check": 9.36,
+        "best_pick": 18.88,
+        "confirmation": 6.49
+      },
+      "false_positives": [],
+      "retrieval_recall": 0.0,
+      "candidate_recall": 0.0,
+      "inclusion_kept": null,
+      "first_expected_rank": null,
+      "reciprocal_rank": 0.0,
+      "top3_hit": false,
+      "final_correct": null
+    }
+  ]
+}
