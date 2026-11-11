@@ -10,12 +10,15 @@
     "inclusion_kept": 1.0,
     "mrr": 0.18439716312056736,
     "top3_hit_rate": 0.23404255319148937,
+    "top3_match_rate": 0.2127659574468085,
     "final_accuracy": 0.4375,
     "final_scored": 16,
     "final_outside_pool": 32,
     "no_match_correct": 0,
     "no_match_total": 1,
     "patients_w_false_positives": 1,
+    "expected_filtered_out": 0,
+    "mean_trials_filtered_out": 0.0,
     "mean_seconds": 75.40624999999999
   },
   "patients": [
@@ -61,7 +64,9 @@
         "confirmation": 7.32
       },
       "false_positives": [],
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0
     },
     {
       "patient_id": "V002",
@@ -109,7 +114,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": false
+      "final_correct": false,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V003",
@@ -166,7 +174,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": false
+      "final_correct": false,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V004",
@@ -217,7 +228,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": false
+      "final_correct": false,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V005",
@@ -270,7 +284,10 @@
       "first_expected_rank": 1,
       "reciprocal_rank": 1.0,
       "top3_hit": true,
-      "final_correct": true
+      "final_correct": true,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": true
     },
     {
       "patient_id": "V006",
@@ -321,7 +338,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V007",
@@ -371,7 +391,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": false
+      "final_correct": false,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V008",
@@ -421,7 +444,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V009",
@@ -472,7 +498,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V010",
@@ -522,7 +551,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V011",
@@ -570,7 +602,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V012",
@@ -621,7 +656,10 @@
       "first_expected_rank": 2,
       "reciprocal_rank": 0.5,
       "top3_hit": true,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": true
     },
     {
       "patient_id": "V013",
@@ -668,7 +706,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": false
+      "final_correct": false,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V014",
@@ -719,7 +760,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V015",
@@ -768,7 +812,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V016",
@@ -818,7 +865,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V017",
@@ -869,7 +919,10 @@
       "first_expected_rank": 3,
       "reciprocal_rank": 0.3333333333333333,
       "top3_hit": true,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": true
     },
     {
       "patient_id": "V018",
@@ -916,7 +969,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V019",
@@ -964,7 +1020,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V020",
@@ -1011,7 +1070,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V021",
@@ -1060,7 +1122,10 @@
       "first_expected_rank": 1,
       "reciprocal_rank": 1.0,
       "top3_hit": true,
-      "final_correct": true
+      "final_correct": true,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": true
     },
     {
       "patient_id": "V022",
@@ -1111,7 +1176,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V023",
@@ -1158,7 +1226,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V024",
@@ -1209,7 +1280,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V025",
@@ -1259,7 +1333,10 @@
       "first_expected_rank": 1,
       "reciprocal_rank": 1.0,
       "top3_hit": true,
-      "final_correct": true
+      "final_correct": true,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": true
     },
     {
       "patient_id": "V026",
@@ -1310,7 +1387,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V027",
@@ -1359,7 +1439,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V028",
@@ -1413,7 +1496,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": false
+      "final_correct": false,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V029",
@@ -1463,7 +1549,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": false
+      "final_correct": false,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V030",
@@ -1513,7 +1602,10 @@
       "first_expected_rank": 2,
       "reciprocal_rank": 0.5,
       "top3_hit": true,
-      "final_correct": true
+      "final_correct": true,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": true
     },
     {
       "patient_id": "V031",
@@ -1565,7 +1657,10 @@
       "first_expected_rank": 2,
       "reciprocal_rank": 0.5,
       "top3_hit": true,
-      "final_correct": true
+      "final_correct": true,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": true
     },
     {
       "patient_id": "V032",
@@ -1613,7 +1708,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V033",
@@ -1665,7 +1763,10 @@
       "first_expected_rank": 1,
       "reciprocal_rank": 1.0,
       "top3_hit": true,
-      "final_correct": true
+      "final_correct": true,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": true
     },
     {
       "patient_id": "V034",
@@ -1716,7 +1817,10 @@
       "first_expected_rank": 4,
       "reciprocal_rank": 0.25,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V035",
@@ -1765,7 +1869,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V036",
@@ -1820,7 +1927,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": false
+      "final_correct": false,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V037",
@@ -1871,7 +1981,10 @@
       "first_expected_rank": 1,
       "reciprocal_rank": 1.0,
       "top3_hit": true,
-      "final_correct": true
+      "final_correct": true,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": true
     },
     {
       "patient_id": "V038",
@@ -1920,7 +2033,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V039",
@@ -1972,7 +2088,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V040",
@@ -2024,7 +2143,10 @@
       "first_expected_rank": 4,
       "reciprocal_rank": 0.25,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V041",
@@ -2078,7 +2200,10 @@
       "first_expected_rank": 3,
       "reciprocal_rank": 0.3333333333333333,
       "top3_hit": true,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": true
     },
     {
       "patient_id": "V043",
@@ -2126,7 +2251,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V044",
@@ -2180,7 +2308,10 @@
       "first_expected_rank": 1,
       "reciprocal_rank": 1.0,
       "top3_hit": true,
-      "final_correct": false
+      "final_correct": false,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V045",
@@ -2226,7 +2357,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V046",
@@ -2275,7 +2409,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V048",
@@ -2324,7 +2461,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V049",
@@ -2373,7 +2513,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     },
     {
       "patient_id": "V050",
@@ -2422,7 +2565,10 @@
       "first_expected_rank": null,
       "reciprocal_rank": 0.0,
       "top3_hit": false,
-      "final_correct": null
+      "final_correct": null,
+      "filtered_out_expected": {},
+      "n_filtered_out": 0,
+      "top3_match": false
     }
   ]
 }

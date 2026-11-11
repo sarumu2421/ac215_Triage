@@ -97,7 +97,7 @@ def test_post_returns_ranked_inclusion_criteria_only(client):
     assert body["criteria"][0]["similarity"] > body["criteria"][1]["similarity"]
     assert body["criteria"][0]["nct_id"] == "NCT00000001"
     assert body["criteria"][0]["brief_title"] == "Fake Trial"
-    assert body["patient_id"] == "P001" and body["k"] == 30
+    assert body["patient_id"] == "P001" and body["k"] == 50
 
 
 def test_k_limits_results(client):
@@ -143,3 +143,170 @@ def test_summary_period_not_doubled():
     import retrieval_api
     text = retrieval_api.patient_query_text({"one_line_summary": "54-year-old woman.", "age": 54})
     assert text == "54-year-old woman. age: 54"
+
+
+# ---------- criterion tags in retrieval (rag_filters.py) ----------
+
+TAG = ("Qwen/Qwen2.5-1.5B-Instruct+lora_n1500", "v4")
+
+
+def tag(conn, cid, text, types, items):
+    conn.execute("insert into llm_criteria (criterion_id, model, prompt_version, text, types, items, valid_json) "
+                 "values (%s, %s, %s, %s, %s, %s, true)", (cid, *TAG, text, types, json.dumps(items)))
+
+
+@pytest.fixture
+def tagged(client):
+    # the fake trial requires age 18+ (tagged demographic), plus a 2nd trial for ages 60+ only
+    import retrieval_api
+    import trials_api
+    with trials_api.get_connection() as conn:
+        tag(conn, "NCT00000001-inclusion-2", "Age 18 or older", ["demographic", "numeric"],
+            [{"concept": "age", "negated": False, "threshold": ">= 18 years", "time_window": None}])
+        conn.execute("insert into trials (nct_id, brief_title, overall_status) values "
+                     "('NCT00000002', 'Older Adults Trial', 'RECRUITING')")
+        for cid, pos, text, axis in [("NCT00000002-inclusion-0", 0, "Age 60 years or older", 4),
+                                     ("NCT00000002-inclusion-1", 1, "ECOG 0-2", 5)]:
+            conn.execute("insert into criteria (criterion_id, nct_id, section, position, text) "
+                         "values (%s, 'NCT00000002', 'inclusion', %s, %s)", (cid, pos, text))
+            conn.execute("insert into criterion_embeddings (criterion_id, model, text, embedding) "
+                         "values (%s, 'gemini-embedding-2', %s, %s::vector)",
+                         (cid, text, retrieval_api.to_pgvector(one_hot(axis))))
+        tag(conn, "NCT00000002-inclusion-0", "Age 60 years or older", ["demographic", "numeric"],
+            [{"concept": "age", "negated": False, "threshold": "60 years or older", "time_window": None}])
+    return client
+
+
+def trials_in(body):
+    return {c["nct_id"] for c in body["criteria"]}
+
+
+def test_demo_filter_on_by_default_removes_trial_patient_is_too_young_for(tagged):
+    body = tagged.post("/patients/criteria", json=PATIENT).json()  # patient is 54
+    assert trials_in(body) == {"NCT00000001"}
+    assert body["filters"]["demo_filter"] is True
+    assert body["filters"]["excluded_trials"] == {"NCT00000002": "age 54 outside required 60"}
+
+
+def test_demo_filter_can_be_turned_off(tagged):
+    body = tagged.post("/patients/criteria?demo_filter=false", json=PATIENT).json()
+    assert trials_in(body) == {"NCT00000001", "NCT00000002"}
+    assert body["filters"]["excluded_trials"] == {}
+
+
+def test_demo_filter_keeps_trials_when_age_unknown(tagged):
+    body = tagged.post("/patients/criteria", json={**PATIENT, "age": None}).json()
+    assert trials_in(body) == {"NCT00000001", "NCT00000002"}
+
+
+def test_criteria_come_with_their_tags(tagged):
+    by_text = {c["text"]: c for c in tagged.post("/patients/criteria", json=PATIENT).json()["criteria"]}
+    assert by_text["Age 18 or older"]["tag_types"] == ["demographic", "numeric"]
+    assert by_text["Age 18 or older"]["tag_items"][0]["threshold"] == ">= 18 years"
+    assert by_text["ECOG 0-1"]["tag_types"] is None  # untagged
+
+
+def test_stale_tag_is_not_returned(tagged):
+    # criterion re-worded since qwen tagged it -> its old tag doesn't describe it any more
+    import trials_api
+    with trials_api.get_connection() as conn:
+        conn.execute("update llm_criteria set text = 'Age 21 or older' where criterion_id = 'NCT00000001-inclusion-2'")
+    by_text = {c["text"]: c for c in tagged.post("/patients/criteria", json=PATIENT).json()["criteria"]}
+    assert by_text["Age 18 or older"]["tag_types"] is None
+
+
+# ---------- trial profile search (trial_embeddings) ----------
+
+@pytest.fixture
+def profiles(client):
+    # 2nd trial whose criteria point away from the query (axes 6, 7) - the criteria search ranks
+    # it last - but whose profile points right at the query, so only the profile search finds it
+    import retrieval_api
+    import trials_api
+    with trials_api.get_connection() as conn:
+        conn.execute("insert into trials (nct_id, brief_title, overall_status) values "
+                     "('NCT00000003', 'GnRHa Fertility Trial', 'RECRUITING')")
+        for cid, pos, text, axis in [("NCT00000003-inclusion-0", 0, "Planned chemotherapy", 6),
+                                     ("NCT00000003-inclusion-1", 1, "Wishes to preserve fertility", 7),
+                                     ("NCT00000003-inclusion-2", 2, "Premenopausal", 8),
+                                     ("NCT00000003-inclusion-3", 3, "Age 18-45", 9)]:
+            conn.execute("insert into criteria (criterion_id, nct_id, section, position, text) "
+                         "values (%s, 'NCT00000003', 'inclusion', %s, %s)", (cid, pos, text))
+            conn.execute("insert into criterion_embeddings (criterion_id, model, text, embedding) "
+                         "values (%s, 'gemini-embedding-2', %s, %s::vector)",
+                         (cid, text, retrieval_api.to_pgvector(one_hot(axis))))
+        for nct, axis in [("NCT00000003", 1), ("NCT00000001", 10)]:
+            conn.execute("insert into trial_embeddings (nct_id, model, text, embedding) "
+                         "values (%s, 'gemini-embedding-2', 'profile', %s::vector)",
+                         (nct, retrieval_api.to_pgvector(one_hot(axis))))
+    return client
+
+
+def test_profile_search_finds_trial_the_criteria_search_misses(profiles):
+    body = profiles.post("/patients/criteria?k=3", json=PATIENT).json()
+    assert trials_in(body) == {"NCT00000001"}  # criteria search alone: only trial 1
+    assert [t["nct_id"] for t in body["trials"]] == ["NCT00000003", "NCT00000001"]
+    assert body["trials"][0]["similarity"] > body["trials"][1]["similarity"]
+    assert body["filters"]["trial_search"] is True
+    # trial 3 is profile-only -> its best TRIAL_CRITERIA criteria come along; trial 1's don't
+    extra = body["trial_criteria"]
+    assert {c["nct_id"] for c in extra} == {"NCT00000003"} and len(extra) == 3
+    assert "n" not in extra[0] and "tag_types" in extra[0]
+
+
+def test_profile_search_can_be_turned_off(profiles):
+    body = profiles.post("/patients/criteria?trial_search=false", json=PATIENT).json()
+    assert body["trials"] == [] and body["trial_criteria"] == []
+    assert body["filters"]["trial_search"] is False
+
+
+def test_profile_search_respects_demo_filter(profiles):
+    import trials_api
+    with trials_api.get_connection() as conn:
+        tag(conn, "NCT00000003-inclusion-3", "Age 18-45", ["demographic", "numeric"],
+            [{"concept": "age", "negated": False, "threshold": "18-45 years", "time_window": None}])
+    body = profiles.post("/patients/criteria", json=PATIENT).json()  # patient is 54
+    assert "NCT00000003" in body["filters"]["excluded_trials"]
+    assert [t["nct_id"] for t in body["trials"]] == ["NCT00000001"]
+
+
+def test_missing_trial_embeddings_table_falls_back_to_criteria(client):
+    import trials_api
+    with trials_api.get_connection() as conn:
+        conn.execute("drop table trial_embeddings")
+    r = client.post("/patients/criteria", json=PATIENT)
+    assert r.status_code == 200
+    assert r.json()["trials"] == [] and len(r.json()["criteria"]) == 3
+
+
+def test_match_merges_both_searches_and_gives_rerank_the_summary(profiles, monkeypatch):
+    # full match() w the gemini steps faked: the profile-only trial reaches the rerank, w its
+    # summary, and the rerank can put it first
+    import matching_api
+    import trials_api
+    with trials_api.get_connection() as conn:
+        conn.execute("update trials set brief_summary = 'GnRHa to protect ovaries during chemo', "
+                     "conditions = '{TNBC}' where nct_id = 'NCT00000003'")
+    seen = {}
+
+    def fake_rerank(patient, retrieved, trial_info, found_by):
+        seen["view"] = matching_api.rerank_view(retrieved, trial_info, found_by)
+        return {"NCT00000003": {"relevance": 95, "reason": "r"}, "NCT00000001": {"relevance": 40, "reason": "r"}}
+
+    monkeypatch.setattr(matching_api, "rerank", fake_rerank)
+    monkeypatch.setattr(matching_api, "judge_trial", lambda p, t, c: [])
+    monkeypatch.setattr(matching_api, "pick_best", lambda p, trials: matching_api.BestTrial(
+        best_nct_id=trials[0]["nct_id"], reasoning="r",
+        ranking=[matching_api.RankedTrial(nct_id=t["nct_id"], summary="s") for t in trials]))
+    monkeypatch.setattr(matching_api, "confirm", lambda p, trials: {"nct_id": trials[0]["nct_id"],
+                                                                     "decision": "needs_review", "tried": []})
+
+    body = profiles.post("/patients/match?k=3", json=PATIENT).json()
+    view = {t["nct_id"]: t for t in seen["view"]}
+    assert view["NCT00000003"]["found_by"] == "summary"
+    assert view["NCT00000003"]["summary"] == "GnRHa to protect ovaries during chemo"
+    assert view["NCT00000001"]["found_by"] == "criteria+summary"
+    assert [t["nct_id"] for t in body["rerank"]["trials"]] == ["NCT00000003", "NCT00000001"]
+    trial3 = next(t for t in body["trials"] if t["nct_id"] == "NCT00000003")
+    assert trial3["semantic"]["profile_rank"] == 1 and trial3["semantic"]["found_by"] == "summary"
+    assert [t["nct_id"] for t in body["retrieval"]["trials"]] == ["NCT00000003", "NCT00000001"]

@@ -19,6 +19,14 @@ def response(retrieved, ranking, tiers, final, decision, tried):
     }
 
 
+def test_score_reports_expected_trials_the_filter_removed():
+    resp = response(["NCT3"], ["NCT3"], {}, None, "no_match", {})
+    resp["retrieval"]["filters"] = {"excluded_trials": {"NCT1": "age 54 outside required 60", "NCT9": "x"}}
+    r = ev.score(["NCT1", "NCT2"], POOL, resp)
+    assert r["filtered_out_expected"] == {"NCT1": "age 54 outside required 60"}
+    assert r["n_filtered_out"] == 2
+
+
 def test_load_answer_key(tmp_path):
     path = tmp_path / "m.txt"
     path.write_text("# header\n# trial pool: NCT1, NCT2\n"
@@ -39,6 +47,7 @@ def test_score_right_match():
     assert r["inclusion_kept"] == 1.0
     assert r["first_expected_rank"] == 2 and r["reciprocal_rank"] == 0.5 and r["top3_hit"]
     assert r["final_correct"] is True
+    assert r["top3_match"] is True
     assert r["false_positives"] == []
     assert r["retrieved_pool_trials"] == ["NCT1", "NCT3"]  # NCT9 isn't in the pool
 
@@ -51,7 +60,21 @@ def test_score_wrong_match_and_false_positive():
     assert r["inclusion_kept"] is None  # nothing expected reached step 3
     assert r["reciprocal_rank"] == 0.0 and not r["top3_hit"]
     assert r["final_correct"] is False
+    assert r["top3_match"] is False
     assert r["false_positives"] == ["NCT3"]
+
+
+def test_top3_match_counts_2nd_and_3rd_pick_but_not_rejected():
+    # right trial 2nd -> counts even though the final pick is someone else
+    second = ev.score(["NCT2"], POOL, response(
+        ["NCT1", "NCT2"], ["NCT9", "NCT2"], {}, "NCT9", "confirmed",
+        {"NCT9": "confirmed", "NCT2": "needs_review"}))
+    assert second["top3_match"] is True and second["final_correct"] is None
+    # step 5 rejected the right trial -> doesn't count
+    rejected = ev.score(["NCT2"], POOL, response(
+        ["NCT2"], ["NCT9", "NCT2"], {}, "NCT9", "needs_review",
+        {"NCT9": "needs_review", "NCT2": "not_confirmed"}))
+    assert rejected["top3_match"] is False
 
 
 def test_score_outside_pool_is_unscored():
@@ -84,3 +107,14 @@ def test_summarize():
     assert s["no_match_correct"] == 1 and s["no_match_total"] == 1
     assert s["patients_w_false_positives"] == 1
     assert s["mean_seconds"] == 3.0
+
+
+def test_profile_search_counts_as_retrieved_and_is_reported_separately():
+    resp = response(["NCT1"], ["NCT1", "NCT2"], {}, "NCT2", "confirmed", {"NCT2": "confirmed"})
+    resp["retrieval"]["trials"] = [{"nct_id": "NCT2"}, {"nct_id": "NCT9"}]
+    r = ev.score(["NCT1", "NCT2"], POOL, resp)
+    assert r["retrieval_recall"] == 1.0
+    assert r["criteria_search_recall"] == 0.5 and r["profile_search_recall"] == 0.5
+    assert r["retrieved_by"] == {"criteria": ["NCT1"], "profile": ["NCT2"]}
+    # no profile search in the response (off, or an old run) -> not scored
+    assert ev.score(["NCT1"], POOL, response(["NCT1"], [], {}, None, "no_match", {}))["profile_search_recall"] is None

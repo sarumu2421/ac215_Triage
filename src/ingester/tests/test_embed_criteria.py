@@ -14,6 +14,9 @@ from embed_criteria import (
     document_text,
     embed_all,
     embed_text,
+    embed_trials,
+    profile_text,
+    trials_to_embed,
 )
 
 
@@ -43,6 +46,14 @@ class FakeClient:
 
 def test_document_text_uses_gemini_retrieval_format():
     assert document_text("Known HIV infection") == "title: none | text: Known HIV infection"
+    assert document_text("x", "Some Trial") == "title: Some Trial | text: x"
+
+
+def test_profile_text_conditions_then_summary():
+    t = {"conditions": ["TNBC", "Breast Cancer"], "brief_summary": "Tests a drug.\n\n  In women."}
+    assert profile_text(t) == "conditions: TNBC, Breast Cancer\nTests a drug. In women."
+    assert profile_text({"brief_summary": "Only summary"}) == "Only summary"
+    assert profile_text({"conditions": None, "brief_summary": None}) is None
 
 
 def test_one_call_per_text_in_document_format():
@@ -87,7 +98,8 @@ def conn(tmp_path):
         load_db.apply_schema(c)
         load_db.apply_schema(c, "embeddings_schema.sql")
         for nct in ("NCT00000001", "NCT00000002"):
-            c.execute("insert into trials (nct_id) values (%s)", (nct,))
+            c.execute("insert into trials (nct_id, brief_title, conditions, brief_summary) "
+                      "values (%s, %s, %s, %s)", (nct, f"Trial {nct}", ["Breast Cancer"], f"Summary of {nct}"))
             for i, text in enumerate(["age > 18", "Known HIV infection"]):
                 c.execute(
                     "insert into criteria (criterion_id, nct_id, section, position, text) "
@@ -196,3 +208,32 @@ def test_only_inclusion_criteria_embedded(conn):
         "select distinct c.section from criterion_embeddings e join criteria c using (criterion_id)"
     ).fetchall()
     assert [r["section"] for r in sections] == ["inclusion"]
+
+
+# --- trial profiles (trial_embeddings) ---
+
+def test_trial_profiles_embedded_once(conn):
+    assert embed_trials(conn, FakeClient()) == 2
+    rows = conn.execute("select nct_id, text, vector_dims(embedding) dims from trial_embeddings "
+                        "order by nct_id").fetchall()
+    assert [r["nct_id"] for r in rows] == ["NCT00000001", "NCT00000002"]
+    assert rows[0]["text"] == ("title: Trial NCT00000001 | text: conditions: Breast Cancer\n"
+                               "Summary of NCT00000001")
+    assert rows[0]["dims"] == DIMENSIONS
+    client = FakeClient()
+    assert embed_trials(conn, client) == 0 and client.calls == []
+
+
+def test_trial_reembedded_when_summary_changes(conn):
+    embed_trials(conn, FakeClient())
+    conn.execute("update trials set brief_summary = 'New summary' where nct_id = 'NCT00000002'")
+    assert [r["nct_id"] for r in trials_to_embed(conn)] == ["NCT00000002"]
+
+
+def test_trials_wo_criteria_or_profile_skipped(conn):
+    conn.execute("insert into trials (nct_id, brief_title) values ('NCT00000003', 'No criteria')")
+    conn.execute("insert into trials (nct_id, brief_title) values ('NCT00000004', 'No summary')")
+    conn.execute("insert into criteria (criterion_id, nct_id, section, position, text) "
+                 "values ('NCT00000004-inclusion-0', 'NCT00000004', 'inclusion', 0, 'x')")
+    assert {r["nct_id"] for r in trials_to_embed(conn)} == {"NCT00000001", "NCT00000002"}
+    assert len(trials_to_embed(conn, "NCT00000001")) == 1

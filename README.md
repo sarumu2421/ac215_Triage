@@ -177,7 +177,7 @@ This starts `cloud-postgres`, then runs `patients`, `ingester`, `llm-parser` and
 | `docker compose run --rm data-versioning dvc pull` | Downloads the versioned datasets (trial snapshot, synthetic patients) from GCS into `data/` (see [Data versioning](#data-versioning)) |
 | `docker compose run --rm llm-parser` | Runs Qwen over loaded criteria that have no result yet (fills `llm_criteria`) |
 | `docker compose run --rm llm-parser python llm_parse.py NCT06234137` | Runs Qwen on one trial only |
-| `docker compose run --rm --no-deps embedder` | Embeds loaded inclusion criteria that have no embedding yet with Gemini (fills `criterion_embeddings`). Needs `cloud-postgres` already running (`docker compose up -d cloud-postgres`); without `--no-deps` it re-runs the ingester first |
+| `docker compose run --rm --no-deps embedder` | Embeds loaded inclusion criteria that have no embedding yet with Gemini (fills `criterion_embeddings`), plus one profile per trial (title + conditions + brief summary, fills `trial_embeddings`). Needs `cloud-postgres` already running (`docker compose up -d cloud-postgres`); without `--no-deps` it re-runs the ingester first |
 | `docker compose run --rm patients` | Loads the synthetic patients from `data/patients/chatgpt_patients.json` into the `patients` table (run `docker compose run --rm data-versioning dvc pull` first) |
 | `docker compose run --rm ingester bash` | Opens a shell in the ingester container |
 | `docker compose run --rm ingester python load_db.py NCT06234137` | Runs a specific ingester script |
@@ -295,6 +295,7 @@ Current version: **`dataset_v1`** = trial snapshot `ctgov-2026-10-16` (3,264 tri
 | `ingester` | `data/ctgov/` snapshot (mounted at `/versioned-data`) | `trials`, `criteria`, `snapshots` tables | Each `trials` row has `snapshot_id`; the `snapshots` table holds that snapshot's manifest. `snapshot_id` null = loaded live from CT.gov before a snapshot existed |
 | `llm-parser` | `criteria` | `llm_criteria` | Each row has `model` + `prompt_version`, and the exact `text` it parsed |
 | `embedder` | `criteria` (inclusion only) | `criterion_embeddings` | Each row has `model` (`gemini-embedding-2`) and the exact `text` it embedded |
+| `embedder` | `trials` (title, conditions, brief summary) | `trial_embeddings` | One profile per trial with inclusion criteria; re-embedded when the text changes |
 | `patients` | `data/patients/chatgpt_patients.json` (mounted at `/versioned-data`, `PATIENTS_FILE`) | `patients` table | The DVC version of `data/patients.dvc` in the checked-out commit |
 | `api` | all tables above | — | Serves `LLM_MODEL` / `LLM_PROMPT_VERSION` results; matching uses `MATCH_MODEL` |
 | `data-versioning` | `data/` | GCS bucket, `data/*.dvc` | — (it is the versioning tool) |

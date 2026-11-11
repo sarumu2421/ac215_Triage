@@ -21,3 +21,20 @@ create table if not exists criterion_embeddings (
 -- correct as rows are added
 create index if not exists criterion_embeddings_hnsw
     on criterion_embeddings using hnsw (embedding vector_cosine_ops);
+
+create table if not exists trial_embeddings (
+    -- one row per (trial, embedding model): the trial's "profile" (title + conditions + brief
+    -- summary) as one vector, for a 2nd search next to the criteria one - catches trials whose
+    -- purpose fits the patient even when no single criterion looks like the patient.
+    -- no foreign key, same as criterion_embeddings. text = what was embedded, so a changed
+    -- title / summary gets re-embedded
+    nct_id      text,
+    model       text,
+    text        text,
+    embedding   vector(768),
+    created_at  timestamp,
+    primary key (nct_id, model)
+);
+
+create index if not exists trial_embeddings_hnsw
+    on trial_embeddings using hnsw (embedding vector_cosine_ops);
