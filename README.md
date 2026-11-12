@@ -5,6 +5,8 @@ Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and 
 
 All services run in Docker and are orchestrated with `docker compose`. This README is the single source of setup documentation for every service.
 
+**Deployed app:** the `api` and `frontend` run on Cloud Run. To rebuild an image, push it to Artifact Registry and redeploy it, see [Deploying to Cloud Run](#deploying-to-cloud-run-artifact-registry--cloud-run). To read the deployed services' logs, see [Cloud Run logs](#cloud-run-logs).
+
 ---
 
 ## Repository layout
@@ -21,7 +23,7 @@ ac215_Triage/
 │   ├── patients.dvc        #   -> data/patients/: synthetic patients
 │   ├── eval.dvc            #   -> data/eval/: hand-labeled criterion eval set
 │   └── train.dvc           #   -> data/train/: Gemini-labeled training set for fine-tuning Qwen
-├── docs/                   # baseline writeup (ms2-baseline.md) + evidence/ms2/, evidence/ms3/ (logs, screenshots, wireframes per milestone)
+├── docs/                   # evidence/ms3/ (screenshots per milestone objective)
 └── src/
     ├── api/                # FastAPI service (port 8000)
     ├── ingester/           # one-off job: fetch trials -> parse -> load into DB; + train/ (LoRA fine-tuning on Vertex), eval/ (scoring)
@@ -46,7 +48,7 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 
 ## Milestone 3 evidence
 
-### What's new since MS2
+### What's new
 
 - **Fine-tuned criterion tagger.** Qwen2.5-1.5B fine-tuned with LoRA on 1,500 Gemini-labeled criteria, trained as serverless Vertex AI custom jobs (T4 GPU) with W&B tracking. 3 runs (500 / 1,000 / 1,500 examples), compared with bootstrap 95% CIs. Test macro F1 went from 0.39 (prompt only) to 0.92. See [Model training](#model-training-lora-fine-tuning-on-vertex-ai).
 - **Eval set v2.** 150 hand-labeled criteria: dev 50 + a new held-out test 100 (`data/eval/`, DVC tag `eval_v2.1`), with shared labeling rules (`src/ingester/eval/LABELING.md`) and 4 prompt versions (`src/ingester/prompts/`).
@@ -62,46 +64,6 @@ Screenshots are in `docs/evidence/ms3/`, one folder per MS3 objective (`1_traini
 | 1. Experiment tracking (W&B) | `1_training/wandb_n1500_charts.png` (loss, learning rate, epoch), `1_training/wandb_n1500_config.png` (every setting + runtime + peak GPU memory), `1_training/wandb_qwen_train_loss.png` (the 3 runs overlaid) |
 | 1. Serverless training on Vertex AI | `1_training/vertex_jobs_us_east1.png` + `vertex_jobs_us_central1.png` (the 3 custom jobs, finished), `1_training/vertex_n1500_logs.png` (Cloud Logging: `gpu: Tesla T4`, training steps), `1_training/gcs_adapter_n1500.png` (the trained adapter in the bucket), `1_training/bootstrap_ci_test.png` (results with 95% CIs) |
 | 5. Working API | `5_api/curl_deployed_api.png`: `GET /trials/{nct_id}` on the deployed URL returns each criterion with its fine-tuned Qwen tags (`llm_types`) |
-
----
-
-## Milestone 2 evidence
-
-Where each MS2 deliverable is shown. All files are in `docs/evidence/ms2/`.
-
-| MS2 deliverable | Evidence |
-|---|---|
-| Screenshot of running instances (local + cloud) | `running_pipeline/running_containers_docker_desktop.png`, `running_pipeline/running_containers_terminal.png`, `gcp_cloud_sql_running.png`, `running_pipeline/running_instances.log` (`docker compose ps`, Cloud SQL `RUNNABLE`, `/health` OK) |
-| Data / version tracking | [Data versioning](#data-versioning) below; `dvc_dataset_v1.log` (DVC push + restore from GCS), `gcs_bucket_dvc_store.png` (the bucket) |
-| Pipeline runs end to end (logs) | `running_pipeline/load_trials.log` (500 trials loaded from the versioned snapshot into Cloud SQL, then embedded) |
-| Sample input → output | Input `running_pipeline/sample_P005_input.json` (synthetic patient P005) → output `running_pipeline/full_retrieval_pipeline_P005.log` / `.json` (retrieval → Gemini inclusion check → ranking → exclusion check → final trial + reasoning) |
-| RAG: one retrieval flow, query → retrieved context | `running_pipeline/vector_retrieval_only_P005.log` / `.json` (example below) |
-| App mock-up + working skeleton (UI ↔ backend) | `frontend_wireframes/`: `Application_Wireframe_1_pt1.png` + `Application_Wireframe_1_pt2.png` (Patient Profile form), `Application_Wireframe_2_pt1.png` + `Application_Wireframe_2_pt2.png` (Candidate Trials from `POST /patients/match`, with per-criterion reasoning), `Application_Wireframe_3.png` (Review Queue wireframe, planned) |
-
-### Retrieval example (patient P005)
-
-Same patient throughout: the input file, both logs and the app screenshots.
-
-1. **Input:** P005, a 72-year-old woman with ECOG 2 and HR-positive/HER2-low metastatic invasive lobular carcinoma after a CDK4/6 inhibitor and several endocrine therapies, currently on trastuzumab deruxtecan (`sample_P005_input.json`).
-2. **Query:** the patient record turned into one text (`query_text` in the JSON, printed at the top of the log) and embedded with `gemini-embedding-2`.
-3. **Retrieved context:** the inclusion criteria closest to that query by cosine similarity in pgvector (`criterion_embeddings`), each with its trial and similarity score. The top results are all about HR+/HER2− metastatic breast cancer after endocrine or CDK4/6 therapy, which fits P005's history. Example, `vector_retrieval_only_P005.log`:
-
-   ```
-     1  0.780  NCT05232006  Or patients with Hormonal receptor positive (HR+)/ Human epidermal gro
-     2  0.780  NCT04305834  Progressed on prior endocrine therapy or palbociclib or ribociclib or
-     3  0.777  NCT04529044  Participants must have experienced disease progression after at least
-   ```
-
-   This example uses `--k 10` for readability. The matching pipeline retrieves `k = 30` (`DEFAULT_K` in `retrieval_api.py`); the first 10 of those 30 are the same as this list (step 1 of `full_retrieval_pipeline_P005.log`).
-4. **What the retrieved context feeds:** the retrieved criteria pick the 10 candidate trials, which Gemini then judges criterion by criterion (`full_retrieval_pipeline_P005.log`). Final result: NCT04986579 (Scalp Cooling in MBC), **needs review**, matching the app screenshots. Gemini's ranking of already-excluded trials can differ slightly between runs; the top match and its verdicts were the same across runs.
-
-Reproduce (Cloud SQL on, from `ac215_Triage/`):
-
-```bash
-docker compose up -d cloud-postgres
-docker compose run --rm --no-deps api python try_match.py P005 --retrieval-only --k 10   # retrieval only (~1 s)
-docker compose run --rm --no-deps api python try_match.py P005                           # full matching (~25-90 s)
-```
 
 ---
 
@@ -144,7 +106,7 @@ docker compose run --rm --no-deps api python try_match.py P005                  
 
    `DB_HOST` is not in `.env`. Compose sets it to `cloud-postgres` for every service that needs the database.
 
-   The API code also reads `MATCH_MODEL`, `MATCH_THINKING_LEVEL`, `LLM_MODEL` and `LLM_PROMPT_VERSION`, but `docker-compose.yaml` doesn't pass them to the container, so putting them in `.env` has no effect and the code defaults are used. The `LLM_*` defaults (`Qwen/Qwen2.5-1.5B-Instruct` / `v2`) are the MS2 base-Qwen tags; the deployed API serves the fine-tuned ones (`LLM_MODEL=Qwen/Qwen2.5-1.5B-Instruct+lora_n1500`, `LLM_PROMPT_VERSION=v4`, set on Cloud Run with `gcloud run services update triage-api --update-env-vars=...`). To override one for a run, stop the running API (`docker compose stop api`) and start it with the variable set: `docker compose run --rm --service-ports -e MATCH_MODEL=<model> api`.
+   The API code also reads `MATCH_MODEL`, `MATCH_THINKING_LEVEL`, `LLM_MODEL` and `LLM_PROMPT_VERSION`, but `docker-compose.yaml` doesn't pass them to the container, so putting them in `.env` has no effect and the code defaults are used. The `LLM_*` defaults (`Qwen/Qwen2.5-1.5B-Instruct` / `v2`) are the base-Qwen tags; the deployed API serves the fine-tuned ones (`LLM_MODEL=Qwen/Qwen2.5-1.5B-Instruct+lora_n1500`, `LLM_PROMPT_VERSION=v4`, set on Cloud Run with `gcloud run services update triage-api --update-env-vars=...`). To override one for a run, stop the running API (`docker compose stop api`) and start it with the variable set: `docker compose run --rm --service-ports -e MATCH_MODEL=<model> api`.
 
 3. **Build the images:**
 
@@ -194,7 +156,7 @@ This starts `cloud-postgres`, then runs `patients`, `ingester`, `llm-parser` and
 Start a throwaway Postgres on the host:
 
 ```bash
-docker run --name ms2-demo --rm -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=trials -p 5432:5432 -d pgvector/pgvector:pg16
+docker run --name triage-local-pg --rm -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=trials -p 5432:5432 -d pgvector/pgvector:pg16
 ```
 
 `pgvector/pgvector:pg16` is Postgres 16 with the pgvector extension, which `embedder` needs. A plain `postgres:16` works for every job except `embedder`.
@@ -341,8 +303,6 @@ docker compose run --rm data-versioning dvc pull
 
 `main.py` checks the snapshot's sha256 against its manifest before loading, so a corrupted or edited file is rejected.
 
-Evidence (DVC push, bucket contents, restore from the bucket, loading the snapshot): `docs/evidence/ms2/dvc_dataset_v1.log`, `docs/evidence/ms2/gcs_bucket_dvc_store.png`, `docs/evidence/ms2/running_pipeline/load_trials.log`.
-
 ---
 
 ## Services
@@ -407,7 +367,7 @@ Evidence (DVC push, bucket contents, restore from the bucket, loading the snapsh
 - Same code and Dockerfile as `ingester`. It is built as its own image (`triage-llm-parser`) with the build arg `UV_SYNC_ARGS="--group llm"`, which adds `torch` and `transformers`. The plain ingester image stays small.
 - Default command: `python llm_parse.py`. It parses every criterion in the DB that has no result for the current model and prompt version, and skips the rest.
 - Mounts: `../secrets → /secrets`, `./src/ingester → /app` and `./docker-volumes/hf-cache → /home/app/.cache/huggingface`. The ~3 GB Qwen download happens only on the first run.
-- Docker on a Mac has no GPU access, so the model runs on CPU in float32. That is much slower than running it natively with `mps` (see `docs/ms2-baseline.md`).
+- Docker on a Mac has no GPU access, so the model runs on CPU in float32. That is much slower than running it natively with `mps`.
 - **Fine-tuned model:** `--prompt <prompt file>` and `--adapter <LoRA adapter dir>` run the fine-tuned Qwen instead (see [Model training](#model-training-lora-fine-tuning-on-vertex-ai)). Results are saved under their own `model` (`Qwen/Qwen2.5-1.5B-Instruct+lora_n<N>`) and `prompt_version`, next to the base-Qwen rows. It checks the adapter's `train_config.json` and stops if the prompt doesn't match the one it was trained with. The `llm-parser` image doesn't have `peft`, so run it natively (Apple GPU), with the Cloud SQL proxy open on your machine:
   ```bash
   # from ac215_Triage/: the proxy, reachable on localhost:5432
@@ -786,7 +746,7 @@ Two settings at the top of `src/workflow/cli.py`:
 
 ---
 
-## Deploying to Cloud Run
+## Deploying to Cloud Run (Artifact Registry + Cloud Run)
 
 The `api` and `frontend` containers run on Cloud Run in `us-east1`, next to the Cloud SQL instance. Their images are stored in Artifact Registry (`triage-artifact-repo`, in `us-central1`). The jobs (`ingester`, `llm-parser`, `embedder`, `patients`) aren't deployed; run them from your machine as described in [Loading trial data into Cloud SQL](#loading-trial-data-into-cloud-sql-shared-database).
 
@@ -794,6 +754,18 @@ The `api` and `frontend` containers run on Cloud Run in `us-east1`, next to the 
 - **Login:** the API runs as the `triage-service-acc` service account. It needs the **Cloud SQL Client**, **Vertex AI User** and **Secret Manager Secret Accessor** roles. The JSON key in `../secrets/` isn't used on Cloud Run.
 - **Password:** read from the `DB_PASSWORD` secret in Secret Manager.
 - **Frontend:** runs the Vite dev server. It forwards `/api/...` to the API's Cloud Run URL (`API_URL`). `changeOrigin: true` in `vite.config.js` is required: Cloud Run routes by hostname, so without it the API calls get a 404.
+
+Every redeploy is three steps: **build** the image locally, **push** it to Artifact Registry, then **deploy** that image to Cloud Run.
+
+In this section:
+- [Which service to redeploy](#which-service-to-redeploy)
+- [Variables](#variables) (set these first)
+- [Redeploy the API to Cloud Run](#redeploy-the-api-to-cloud-run)
+- [Redeploy the frontend to Cloud Run](#redeploy-the-frontend-to-cloud-run)
+- [Change a setting without rebuilding](#change-a-setting-without-rebuilding)
+- [Cloud Run logs](#cloud-run-logs)
+- [Versions and rollback](#versions-and-rollback)
+- [Cost](#cost)
 
 ### Which service to redeploy
 
@@ -825,14 +797,17 @@ gcloud config set project $PROJECT
 gcloud auth configure-docker us-central1-docker.pkg.dev   # once per machine, lets docker push to the registry
 ```
 
-### Redeploy the API
+### Redeploy the API to Cloud Run
 
 Always build with `--platform linux/amd64`. On an Apple Silicon Mac, a default build is arm64, and Cloud Run fails to start it ("exec format error").
 
 ```bash
+# 1. build the image
 docker build --platform linux/amd64 -t $REGISTRY/api:$TAG src/api
+# 2. push it to Artifact Registry
 docker push $REGISTRY/api:$TAG
 
+# 3. deploy that image to Cloud Run
 gcloud run deploy triage-api \
   --image=$REGISTRY/api:$TAG \
   --region=$REGION \
@@ -853,14 +828,17 @@ curl $API_URL/health
 
 The API's URL stays the same across redeploys, so the frontend doesn't need redeploying after an API change.
 
-### Redeploy the frontend
+### Redeploy the frontend to Cloud Run
 
 ```bash
 API_URL=$(gcloud run services describe triage-api --region=$REGION --format='value(status.url)')
 
+# 1. build the image
 docker build --platform linux/amd64 -t $REGISTRY/frontend:$TAG src/frontend
+# 2. push it to Artifact Registry
 docker push $REGISTRY/frontend:$TAG
 
+# 3. deploy that image to Cloud Run
 gcloud run deploy triage-frontend \
   --image=$REGISTRY/frontend:$TAG \
   --region=$REGION \
@@ -885,13 +863,61 @@ grep '^DB_PASSWORD=' .env | cut -d= -f2- | tr -d '"\n' | gcloud secrets versions
 gcloud run services update triage-api --region=$REGION --update-secrets=DB_PASSWORD=DB_PASSWORD:latest
 ```
 
-### Logs, versions and rollback
+### Cloud Run logs
+
+These are the logs of the **deployed** `triage-api` and `triage-frontend` services on Cloud Run. For the containers running locally, use `docker compose logs -f api` instead.
+
+Everything the Cloud Run containers print (the API's Python `logging` output, uvicorn's request lines, errors and tracebacks) goes to **Cloud Logging** automatically. Nothing needs to be set up.
+
+**In the terminal:**
 
 ```bash
-# logs
+# the last 50 lines of the API (newest last)
 gcloud run services logs read triage-api --region=$REGION --limit=50
 gcloud run services logs read triage-frontend --region=$REGION --limit=50
 
+# follow live while you send requests (Ctrl+C to stop; installs the log-streaming component on first use)
+gcloud beta run services logs tail triage-api --region=$REGION
+
+# search: one patient's matching run, or every rerank failure, in the last day
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="triage-api" AND textPayload:"V029"' \
+  --freshness=1d --limit=100 --order=asc --format='value(timestamp,textPayload)'
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="triage-api" AND textPayload:"rerank failed"' \
+  --freshness=1d --format='value(timestamp,textPayload)'
+
+# requests that failed (HTTP 5xx), with their URL and how long they took
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="triage-api" AND httpRequest.status>=500' \
+  --freshness=1d --format='table(timestamp,httpRequest.status,httpRequest.requestUrl,httpRequest.latency)'
+
+# only one revision, e.g. right after a deploy
+gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.revision_name="<revision>"' --freshness=1h --limit=50
+```
+
+**In the console:** Cloud Run → `triage-api` → **Logs** tab shows the same lines with a search box. For filters like the ones above, open **Logging → Logs Explorer** and paste the part in quotes as the query.
+
+**What to look for.** Each match prints one line per step, so a single request reads like the output of `try_match.py`:
+
+```
+matching patient V029 (k=50, model gemini-3.8-flash)
+[1] retrieved 50 criteria from 31 trials + 20 trial profiles (9 new) in 1.2s ...
+[2] 10 candidate trials by gemini rerank: ...
+[3] inclusion check done in 21.4s: ...
+[4] best pick: NCT05328258 (3.1s)
+[5] final: NCT05328258 -> confirmed (8.7s) | total 41.0s
+```
+
+| Log line | Meaning |
+|---|---|
+| `[2] rerank failed, using fused order` | Gemini rerank errored; the request still worked, with the fused semantic + profile order |
+| `[2] rerank scored N of M trials` | Gemini left some trials out of the rerank; they're placed after the scored ones |
+| `no trial_embeddings table yet` | The profile search was skipped; run the embedder against Cloud SQL |
+| `429` / `RESOURCE_EXHAUSTED` | Vertex rate limit; retried with backoff, so the request is just slower |
+| Traceback with `connection` / `could not connect` | Cloud SQL is off, or the `/cloudsql/...` connection is wrong (`/health` returns 503 too) |
+| `Container failed to start` / `exec format error` | The image was built for arm64; rebuild with `--platform linux/amd64` |
+
+### Versions and rollback
+
+```bash
 # image tags in Artifact Registry
 gcloud artifacts docker images list $REGISTRY --include-tags
 
