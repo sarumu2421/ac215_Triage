@@ -54,16 +54,76 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 - **Eval set v2.** 150 hand-labeled criteria: dev 50 + a new held-out test 100 (`data/eval/`, DVC tag `eval_v2.1`), with shared labeling rules (`src/ingester/eval/LABELING.md`) and 4 prompt versions (`src/ingester/prompts/`).
 - **Training data versioned.** `data/train/` (DVC tag `train_v1`): 1,500 criteria from the snapshot, none from an eval trial, labeled by Gemini with prompt v4.
 - **Fine-tuned tags in the app.** `llm_parse.py --prompt --adapter` tagged all 8,658 criteria in Cloud SQL with the fine-tuned model (99.7% valid JSON), and the deployed API serves them (`LLM_MODEL` / `LLM_PROMPT_VERSION` on Cloud Run).
+- **W&B eval runs for every model.** Base Qwen (prompts v2–v4), Gemini and the three fine-tuned adapters are scored with `score_qwen.py --wandb`, so they can be compared side by side in the W&B project `ac215-triage`.
+- **Vertex AI pipeline.** An automated Predict → Score evaluation pipeline (`src/workflow/`), with the ingester image built by Cloud Build (`src/ingester/cloudbuild.yaml`). `predict_qwen.py` and `score_qwen.py` got path flags (`--eval-dir`, `--out-dir`, `--scores`) so they can read and write the bucket. See [ML workflow](#ml-workflow-vertex-ai-pipelines).
+- **Cloud Run deployment.** The API and frontend now run on Cloud Run. See [Deploying to Cloud Run](#deploying-to-cloud-run).
+- **Better RAG retrieval.** An age and pregnancy pre-filter built from the fine-tuned Qwen tags (`src/api/rag_filters.py`), a second search over trial profiles (title and summary), a Gemini rerank step, and a larger k (50).
+- **Matching validation set.** Synthetic patients built to match known trials (`src/patients/generate_validation_patients.py`), and `src/patients/eval_matching.py` to score each step of the matching pipeline against them. Results are saved in `src/patients/eval_runs/`.
 
-### Evidence
+### Evidence & Explanations
 
 Screenshots are in `docs/evidence/ms3/`, one folder per MS3 objective (`1_training/`, `2_deployment/`, `3_ml_pipeline/`, `4_monitoring/`, `5_api/`).
 
 | MS3 objective | Evidence |
 |---|---|
 | 1. Experiment tracking (W&B) | `1_training/wandb_n1500_charts.png` (loss, learning rate, epoch), `1_training/wandb_n1500_config.png` (every setting + runtime + peak GPU memory), `1_training/wandb_qwen_train_loss.png` (the 3 runs overlaid) |
-| 1. Serverless training on Vertex AI | `1_training/vertex_jobs_us_east1.png` + `vertex_jobs_us_central1.png` (the 3 custom jobs, finished), `1_training/vertex_n1500_logs.png` (Cloud Logging: `gpu: Tesla T4`, training steps), `1_training/gcs_adapter_n1500.png` (the trained adapter in the bucket), `1_training/bootstrap_ci_test.png` (results with 95% CIs) |
-| 5. Working API | `5_api/curl_deployed_api.png`: `GET /trials/{nct_id}` on the deployed URL returns each criterion with its fine-tuned Qwen tags (`llm_types`) |
+| 2. Serverless training on Vertex AI | `1_training/vertex_jobs_us_east1.png` + `vertex_jobs_us_central1.png` (the 3 custom jobs, finished), `1_training/vertex_n1500_logs.png` (Cloud Logging: `gpu: Tesla T4`, training steps), `1_training/gcs_adapter_n1500.png` (the trained adapter in the bucket), `1_training/bootstrap_ci_test.png` (results with 95% CIs) |
+| 3. ML Workflows with Vertex AI | `3_ml_pipeline/vertex_pipeline_graph.png`: our automated **evaluation pipeline** on Vertex AI Pipelines, both steps succeeded (2/2, 19 min 54 s, serverless, us-central1, run as `triage-service-acc`). **Predict** runs our Qwen tagger on hand-labeled eval criteria on a T4 GPU; **Score** compares those tags to the hand labels and logs the run to W&B. **To run it:** `cd src/workflow && sh docker-shell.sh`, then `python cli.py --pipeline` (or `--predict` / `--score` for one step). Setup, image build and options: [ML workflow](#ml-workflow-vertex-ai-pipelines) |
+| 4. Production Monitoring | |
+| 5. Working API | `5_api/curl_deployed_api.png`: `GET /trials/{nct_id}` on the deployed URL returns each criterion with its fine-tuned Qwen tags (`llm_types`). Endpoints, input/output format, example requests and the API tests (`src/api/tests/`, 67 passing) are in [5. Working API: endpoints and examples](#5-working-api-endpoints-and-examples) below |
+
+### 5. Working API: endpoints and examples
+
+Our API is a FastAPI app (`src/api/`) that we deployed on Cloud Run. It's public at `https://triage-api-2h5jmnpc4q-ue.a.run.app`, but the Cloud SQL instance has to be on for it to work. When we run it locally it's at `http://localhost:8000`. You can also try every route from the browser at `<base URL>/docs`. Everything comes back as JSON.
+
+| Method | Path | What you send | What you get back |
+|---|---|---|---|
+| GET | `/health` | nothing | whether the database and GCP connection work (200 if both are ok, 503 if not) |
+| GET | `/trials` | nothing | all the trials we loaded: `nct_id`, `brief_title`, `overall_status`, `phase`, `n_criteria` |
+| GET | `/trials/{nct_id}` | a trial ID | that trial and its `criteria[]`, each with its text and the tags from our fine-tuned Qwen (`llm_types`, `llm_items`) |
+| GET | `/patients` | nothing | our synthetic patients |
+| POST | `/patients/criteria` | patient JSON, optional `?k=` | the retrieval step: the top-k inclusion criteria closest to the patient, with a `similarity` score |
+| POST | `/patients/match` | patient JSON, optional `?k=` | **our main endpoint:** the best trial for the patient, a `decision`, the reasoning, and a verdict for each criterion |
+| GET | `/patients/{id}/criteria`, `/patients/{id}/match` | a stored patient ID like `P005` | the same as the two POSTs, for a patient that's already in our database |
+
+**Input:** the patient JSON has the same fields as our synthetic patients (`data/patients/chatgpt_patients.json`). If a field is missing, we treat it as unknown. Here's a full example: `docs/evidence/ms2/running_pipeline/sample_P005_input.json`.
+
+**Example requests:**
+
+```bash
+API_URL=https://triage-api-2h5jmnpc4q-ue.a.run.app
+curl $API_URL/health
+curl $API_URL/trials/NCT01185132
+curl "$API_URL/patients/P005/match"
+curl -X POST "$API_URL/patients/match" -H "Content-Type: application/json" \
+  -d @docs/evidence/ms2/running_pipeline/sample_P005_input.json
+```
+
+**Example output:** this is what `/patients/match` returned for P005, cut down to the important parts (the full response is in `docs/evidence/ms2/running_pipeline/full_retrieval_pipeline_P005.json`):
+
+```json
+{
+  "patient_id": "P005",
+  "match": {
+    "nct_id": "NCT04986579",
+    "brief_title": "Scalp Cooling in MBC",
+    "decision": "needs_review",
+    "clinical_reasoning": "… eligibility cannot be confirmed because key criteria remain unknown. …",
+    "patient_explanation": "This clinical trial is studying scalp cooling to help prevent or reduce hair loss …",
+    "exclusion_criteria": [
+      {"text": "Baseline alopecia (defined CTCAE 5.0 grade > 0, see Appendix B)", "verdict": "unknown",
+       "reason": "The patient record does not document whether baseline alopecia … is present."}
+    ],
+    "tried": ["… the top 3 trials' full results"]
+  },
+  "trials": ["… ranked candidates, each with its inclusion verdicts"],
+  "timings_s": {"retrieve": 1.03, "inclusion_check": 14.66, "confirmation": 29.61, "…": "…"}
+}
+```
+If something goes wrong, you get a 404 for a trial or patient ID that doesn't exist, or a 502 if one of the Gemini steps fails.
+
+**Tests:** we have 67 tests in `src/api/tests/` and they all pass. To run them: `cd src/api && uv run --python 3.12 pytest`. They call the endpoints with FastAPI's `TestClient` and use a temporary local Postgres with pgvector (`pgserver`) that we fill with fake trials, criteria and embeddings, so you don't need Cloud SQL or Gemini to run them.
+
 
 ---
 
@@ -610,6 +670,7 @@ gcloud ai custom-jobs list --region us-central1
 - **GPU quota:** 1 T4 in `us-central1` and 1 in `us-east1`, so 2 runs can go at once. A job waits in "Pending" for 5–10 min while Vertex finds a machine.
 - **`LD_LIBRARY_PATH`:** `submit_job.sh` sets it to `/usr/local/nvidia/lib64` (where Vertex mounts the GPU driver). Our `python:3.12-slim` image doesn't look there otherwise, so PyTorch can't see the GPU, and `task.py` stops ("no gpu on vertex") instead of training on the CPU. It also sets `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` to avoid running out of GPU memory on long examples.
 - **Time / cost:** n500 35 min, n1000 56 min, n1500 82 min (peak GPU memory 9.5 GB); a few dollars in total for the 3 runs.
+- **No multi-GPU training:** we didn't need it. Qwen2.5-1.5B with LoRA fits on one T4 (peak 9.5 GB), and the longest run took 82 min.
 - Try it locally first (no GPU needed, 2 steps on 8 rows): `uv run --group llm --group train python train/task.py --n-train 8 --max-steps 2 --no-wandb`
 
 ### Evaluate
@@ -650,99 +711,45 @@ Outputs: `src/ingester/eval/predictions/`, `eval/scores.csv` (every scoring run)
 
 ## ML workflow (Vertex AI Pipelines)
 
-An automated evaluation pipeline on Vertex AI Pipelines (Agent Platform Pipelines). One command runs two steps in the cloud:
+An automated evaluation pipeline on Vertex AI Pipelines, with two steps:
 
-1. **Predict**: Qwen2.5-1.5B tags the 150 hand-labeled eval criteria (dev 50 + test 100) with prompt v4, on an NVIDIA T4 GPU (`src/ingester/eval/predict_qwen.py`).
-2. **Score**: compares those predictions with the hand labels: TP / FP / FN, precision, recall and F1 per type plus the macro average, and logs the run to W&B (`src/ingester/eval/score_qwen.py --wandb`).
+1. **Predict:** Qwen2.5-1.5B (prompt v4) tags the 150 hand-labeled eval criteria on a T4 GPU (`src/ingester/eval/predict_qwen.py`).
+2. **Score:** compares the tags with the hand labels (precision, recall and F1 per type, plus macro) and logs the run to W&B (`src/ingester/eval/score_qwen.py --wandb`).
 
-Score starts only after Predict succeeds, and reads the file Predict just wrote. Each run gets its own folder in the bucket, so runs never overwrite each other:
+Each run writes `predictions/` and `scores.csv` to its own folder, `gs://ac215-triage-data/pipeline_runs/<run id>/`. With the current labels, qwen_v4 scores 0.4596 (dev) / 0.3862 (test), the same as `scores.csv` and W&B.
 
-```
-gs://ac215-triage-data/
-├── eval/                          # hand labels: criterion_labels.csv (dev), criterion_labels_batch2.csv (test)
-│   └── predictions/qwen_v4.csv    # an existing predictions file, used by --score to test scoring alone
-└── pipeline_runs/<run id>/
-    ├── predictions/qwen_v4.csv    # written by Predict
-    └── scores.csv                 # written by Score
-```
+The structure follows the class tutorial ([dlops-io/ml-workflow](https://github.com/dlops-io/ml-workflow)):
+- `src/workflow/cli.py` defines the steps (`@dsl.container_component`), chains them with `.after()`, compiles to YAML and submits a `PipelineJob`.
+- Both steps run our ingester image (`ingester-train`), built with Cloud Build into Artifact Registry.
 
-Example run `nfvywe7m` (Predict → Score, both succeeded): macro F1 **0.4734 (dev)** and **0.3685 (test)**. That matches the local qwen_v4 results exactly, so the GPU run in the cloud reproduces the local predictions.
-
-### How it is built
-
-The layout follows the class tutorial ([dlops-io/ml-workflow](https://github.com/dlops-io/ml-workflow)):
-
-| Tutorial | This repo |
-|---|---|
-| Each step's container is callable: its entrypoint runs the arguments it's given | Both steps run the **ingester image** (`ingester-train`): ingester code + `llm`, `train` and `eval` dependency groups. Its `docker-entrypoint.sh` already runs any command it's given |
-| Images are built and pushed (`docker-build-push.sh` → Docker Hub) | Built with **Cloud Build** (`src/ingester/cloudbuild.yaml`) → **Artifact Registry** (`triage-artifact-repo/ingester-train:<commit>`), so no local disk space or Apple-silicon emulation is needed |
-| The scripts take `--bucket` to know where the data is | `predict_qwen.py` takes `--eval-dir` / `--out-dir`, and `score_qwen.py` takes `--eval-dir` / `--scores`. The pipeline passes `/gcs/ac215-triage-data/...`, Vertex's mount of the bucket. The defaults are unchanged, so local runs work as before |
-| `src/workflow/`: a container that compiles and submits the pipeline | Same: `Dockerfile`, `docker-shell.sh`, `docker-entrypoint.sh`, `pyproject.toml` (`kfp`, `google-cloud-aiplatform`) |
-| `cli.py`: `@dsl.container_component` per step, `@dsl.pipeline`, compile to YAML, `aip.PipelineJob(...).run(service_account=...)`, steps chained with `.after()` | Same, in `src/workflow/cli.py`: `predict_step()` and `score_step()`, used by `--predict`, `--score` and `--pipeline` |
-
-The Predict step requests 1 × T4, 4 CPUs and 15 GB of memory (like `train/submit_job.sh`). It also sets `LD_LIBRARY_PATH` so PyTorch finds Vertex's GPU driver, and `HF_HOME=/tmp/huggingface` because the default Hugging Face cache folder isn't writable in a pipeline step. The Score step gets `WANDB_API_KEY`.
-
-### One-time GCP setup
-
-All in project `ac215-triage`, region `us-central1`.
-
-- **APIs:** Vertex AI (Agent Platform), Cloud Storage, Artifact Registry, Cloud Build.
-- **`triage-service-acc`** (the pipeline steps and the Cloud Build build run as this account; `docker-shell.sh` uses its key): Agent Platform User, Storage Admin, Service Account User, Artifact Registry Writer, Logs Writer.
-- **Whoever submits builds or pipelines** (your own account): Cloud Build Editor, Service Account User (to run things as `triage-service-acc`), Service Usage Consumer, and Storage Admin (gcloud uploads build sources to `ac215-triage_cloudbuild`).
-- **Bucket:** upload the two label files to `gs://ac215-triage-data/eval/` (from `data/eval/` after `dvc pull`). `pipeline_root/` and `pipeline_runs/` are created automatically.
-- **GPU quota:** 1 T4 in us-central1. Don't run a training job and a pipeline there at the same time; the step waits for the GPU.
-
-### Build the image (after changing code the steps run)
-
-The image holds a copy of `src/ingester` from build time. So after changing anything there (eval scripts, prompts, `train/task.py`), rebuild it and point the workflow at the new tag. Run this from **Cloud Shell** (it has `gcloud`):
-
-```bash
-# once: gh auth login, then clone. after that: cd ~/ac215_Triage && git pull
-git clone https://github.com/sarumu2421/ac215_Triage.git && cd ac215_Triage
-git checkout <branch>
-gcloud config set project ac215-triage
-
-# commit + push your changes first: the tag is the commit, so each image matches real code
-gcloud builds submit src/ingester --config src/ingester/cloudbuild.yaml \
-  --substitutions _TAG=$(git rev-parse --short HEAD)
-```
-
-Watch it in **Cloud Build → History** (about 10–25 min, mostly installing PyTorch). Then set `INGESTER_IMAGE=...ingester-train:<new tag>` in `src/workflow/docker-shell.sh`. Changes to `src/workflow/cli.py` itself don't need a rebuild.
-
-### Run the pipeline
+### Run it
 
 From your machine, with Docker running:
 
 ```bash
 cd src/workflow
-sh docker-shell.sh            # builds the small workflow image + opens a shell in it
-
+sh docker-shell.sh            # builds the workflow image + opens a shell in it
 python cli.py --pipeline      # Predict -> Score (about 15-25 min)
-python cli.py --predict       # just Predict
-python cli.py --score         # just Score, on eval/predictions/qwen_v4.csv (no GPU; checks the setup)
+python cli.py --predict       # or just one step
+python cli.py --score         # just Score, on an existing predictions file (no GPU)
 ```
 
-`docker-shell.sh` mounts the key from `../../../secrets/` and reads `WANDB_API_KEY` from the repo's `.env`. `cli.py` prints the run's output folder (`pipeline_runs/<run id>/`) and waits for the run to finish. Follow it in **Agent Platform → Pipelines** (display name `triage-pipeline-<run id>`). Click a step and choose **View logs** to see its output: the Predict log shows `... on cuda` and `predicted 150`, and the Score log shows the score tables. The scores also appear as a new run in the W&B project `ac215-triage`.
+Follow the run in **Agent Platform → Pipelines** (`triage-pipeline-<run id>`). Click a step, then **View logs**, to see its output. The scores also show up as a new run in the W&B project `ac215-triage`.
 
-Check the outputs:
+To try another prompt or a fine-tuned adapter, change `PREDICT_PROMPT` or `ADAPTER` at the top of `cli.py`.
 
-```bash
-gcloud storage ls -r gs://ac215-triage-data/pipeline_runs/<run id>/
-gcloud storage cat gs://ac215-triage-data/pipeline_runs/<run id>/scores.csv
-```
+### Setup and rebuilding
 
-The compiled pipelines (`src/workflow/*.yaml`) include the W&B key, so they are git-ignored.
-
-### Trying another prompt, adapter or label set
-
-Two settings at the top of `src/workflow/cli.py`:
-
-| To… | Change | Rebuild the image? |
-|---|---|---|
-| use prompt v2 / v3 | `PREDICT_PROMPT = "prompts/prompt_v3.py"` (output `qwen_v3.csv`) | No |
-| evaluate a fine-tuned LoRA adapter (from `train/submit_job.sh`) | `ADAPTER = f"{GCS_MOUNT}/train/runs/<run>/model"` plus the prompt it was trained with (output e.g. `qwen_v4_lora_n500.csv`) | No |
-| score against updated hand labels | replace the files in `gs://ac215-triage-data/eval/` | No |
-| use a new prompt file, a new label batch or changed eval code | edit `src/ingester/`, commit, rebuild, update `INGESTER_IMAGE` | **Yes** |
+- **GCP (once):**
+  - `triage-service-acc` needs Agent Platform User, Storage Admin, Service Account User, Artifact Registry Writer and Logs Writer.
+  - Whoever submits needs Cloud Build Editor, Service Account User and Service Usage Consumer.
+  - Upload the two label files from `data/eval/` to `gs://ac215-triage-data/eval/`. Upload them again whenever the labels change (a new `data/eval.dvc`), because the pipeline scores against this copy.
+- **Rebuild the image** after changing anything in `src/ingester/`, since the image holds a copy of the code. In Cloud Shell, after committing:
+  ```bash
+  gcloud builds submit src/ingester --config src/ingester/cloudbuild.yaml --substitutions _TAG=$(git rev-parse --short HEAD)
+  ```
+  Then update `INGESTER_IMAGE` in `src/workflow/docker-shell.sh`. Changes to `cli.py` don't need a rebuild.
+- The compiled pipelines (`src/workflow/*.yaml`) contain the W&B key, so they are git-ignored.
 
 ---
 
