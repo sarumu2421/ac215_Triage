@@ -67,10 +67,11 @@ Screenshots are in `docs/evidence/ms3/`, one folder per MS3 objective (`1_traini
 | MS3 objective | Evidence |
 |---|---|
 | 1. Experiment tracking (W&B) | `1_training/wandb_n1500_charts.png` (loss, learning rate, epoch), `1_training/wandb_n1500_config.png` (every setting + runtime + peak GPU memory), `1_training/wandb_qwen_train_loss.png` (the 3 runs overlaid) |
-| 2. Serverless training on Vertex AI | `1_training/vertex_jobs_us_east1.png` + `vertex_jobs_us_central1.png` (the 3 custom jobs, finished), `1_training/vertex_n1500_logs.png` (Cloud Logging: `gpu: Tesla T4`, training steps), `1_training/gcs_adapter_n1500.png` (the trained adapter in the bucket), `1_training/bootstrap_ci_test.png` (results with 95% CIs) |
+| 1. Serverless training on Vertex AI | `1_training/vertex_jobs_us_east1.png` + `vertex_jobs_us_central1.png` (the 3 custom jobs, finished), `1_training/vertex_n1500_logs.png` (Cloud Logging: `gpu: Tesla T4`, training steps), `1_training/gcs_adapter_n1500.png` (the trained adapter in the bucket), `1_training/bootstrap_ci_test.png` (results with 95% CIs) |
+| 2. Serverless deployment (Cloud Run) | `2_deployment/cloudrun_revisions.png`: `triage-api` live and public in us-east1, its revisions (latest gets 100% of traffic, deployed with `gcloud`). `2_deployment/cloudrun_revision_config.png`: the deployment config (port 8000, 1 CPU / 1 GiB, env vars incl. `LLM_MODEL=…+lora_n1500` / `LLM_PROMPT_VERSION=v4`, `DB_PASSWORD` from Secret Manager, Cloud SQL connection). Config and redeploy commands: [Deploying to Cloud Run](#deploying-to-cloud-run-artifact-registry--cloud-run) |
 | 3. ML Workflows with Vertex AI | `3_ml_pipeline/vertex_pipeline_graph.png`: our automated **evaluation pipeline** on Vertex AI Pipelines, both steps succeeded (2/2, 19 min 54 s, serverless, us-central1, run as `triage-service-acc`). **Predict** runs our Qwen tagger on hand-labeled eval criteria on a T4 GPU; **Score** compares those tags to the hand labels and logs the run to W&B. **To run it:** `cd src/workflow && sh docker-shell.sh`, then `python cli.py --pipeline` (or `--predict` / `--score` for one step). Setup, image build and options: [ML workflow](#ml-workflow-vertex-ai-pipelines) |
-| 4. Production Monitoring | |
-| 5. Working API | `5_api/curl_deployed_api.png`: `GET /trials/{nct_id}` on the deployed URL returns each criterion with its fine-tuned Qwen tags (`llm_types`). Endpoints, input/output format, example requests and the API tests (`src/api/tests/`, 67 passing) are in [5. Working API: endpoints and examples](#5-working-api-endpoints-and-examples) below |
+| 4. Production Monitoring | `4_monitoring/cloudrun_logs_matching.png`: Cloud Logging for one match request on the deployed API (status, latency, then each matching step with its timing and result). `4_monitoring/cloudrun_metrics.png` + `cloudrun_metrics_containers.png`: Cloud Run metrics (request count by 2xx / 5xx, latency, instances, CPU, memory). What's logged and how to read it: [Cloud Run logs](#cloud-run-logs) |
+| 5. Working API | `5_api/curl_deployed_api.png`: `GET /trials/{nct_id}` on the deployed URL returns each criterion with its fine-tuned Qwen tags (`llm_types`). `5_api/frontend_live.png`: the deployed frontend showing a live match result. Endpoints, input/output format, example requests and the API tests (`src/api/tests/`, 67 passing) are in [5. Working API: endpoints and examples](#5-working-api-endpoints-and-examples) below |
 
 ### 5. Working API: endpoints and examples
 
@@ -821,7 +822,7 @@ gcloud run deploy triage-api \
   --port=8000 \
   --service-account=$SA \
   --add-cloudsql-instances=$SQL_CONN \
-  --set-env-vars="DB_HOST=/cloudsql/$SQL_CONN,DB_USER=postgres,DB_NAME=trials,GCP_PROJECT=$PROJECT,VERTEX_LOCATION=global" \
+  --set-env-vars="DB_HOST=/cloudsql/$SQL_CONN,DB_USER=postgres,DB_NAME=trials,GCP_PROJECT=$PROJECT,VERTEX_LOCATION=global,LLM_MODEL=Qwen/Qwen2.5-1.5B-Instruct+lora_n1500,LLM_PROMPT_VERSION=v4" \
   --set-secrets="DB_PASSWORD=DB_PASSWORD:latest" \
   --memory=1Gi \
   --timeout=300 \
