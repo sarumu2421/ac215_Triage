@@ -120,3 +120,80 @@ def test_confirm_all_rejected_is_no_match(monkeypatch):
     assert result["decision"] == "no_match" and result["nct_id"] is None
     assert result["patient_explanation"] == matching_api.NO_MATCH_EXPLANATION
     assert [r["nct_id"] for r in result["tried"]] == ["A", "B", "C"]  # only MAX_CONFIRM_TRIES tried
+
+
+# ---------- step 2b: rerank ----------
+
+def test_rerank_view_groups_by_trial_with_tags():
+    from matching_api import rerank_view
+    retrieved = [
+        {"nct_id": "A", "brief_title": "Trial A", "phase": ["PHASE2"], "text": "ECOG 0-1", "similarity": 0.7,
+         "tag_types": ["numeric"], "tag_items": [{"concept": "ECOG", "negated": False, "threshold": "0-1",
+                                                  "time_window": None}]},
+        {"nct_id": "B", "brief_title": "Trial B", "phase": None, "text": "HER2+", "similarity": 0.9,
+         "tag_types": None, "tag_items": None},
+        {"nct_id": "A", "brief_title": "Trial A", "phase": ["PHASE2"], "text": "No prior CDK4/6", "similarity": 0.8,
+         "tag_types": ["negation", "temporal"], "tag_items": [{"concept": "CDK4/6 inhibitor", "negated": True,
+                                                               "threshold": None, "time_window": None}]},
+    ]
+    view = rerank_view(retrieved)
+    assert [t["nct_id"] for t in view] == ["B", "A"]  # trial w the most similar criterion first
+    a = view[1]
+    assert [c["text"] for c in a["criteria"]] == ["No prior CDK4/6", "ECOG 0-1"]
+    assert a["criteria"][0]["checks"] == [{"concept": "CDK4/6 inhibitor", "negated": True}]  # nulls dropped
+    assert a["criteria"][1]["checks"] == [{"concept": "ECOG", "threshold": "0-1"}]
+    assert "types" not in view[0]["criteria"][0]  # untagged criterion: text only
+
+
+def test_rerank_order():
+    from matching_api import rerank_order
+    reranked = {"C": {"relevance": 90}, "A": {"relevance": 20}, "B": {"relevance": 90}, "Z": {"relevance": 100}}
+    # B + C tie at 90 -> semantic order; D left out by the model -> after the scored ones; Z made up
+    assert rerank_order(["A", "B", "C", "D"], reranked) == ["B", "C", "A", "D"]
+
+
+def test_rerank_view_adds_summary_conditions_and_found_by():
+    from matching_api import SUMMARY_CHARS, rerank_view
+    retrieved = [{"nct_id": "A", "brief_title": "Trial A", "text": "x", "similarity": 0.5}]
+    info = {"A": {"conditions": ["TNBC"], "brief_summary": "word " * 500}}
+    t = rerank_view(retrieved, info, {"A": "summary"})[0]
+    assert t["conditions"] == ["TNBC"] and t["found_by"] == "summary"
+    assert t["summary"].endswith(" ...") and len(t["summary"]) <= SUMMARY_CHARS + 4
+    assert list(t) == ["nct_id", "title", "phase", "conditions", "summary", "found_by", "criteria"]
+
+
+def test_fuse_rewards_trials_in_both_searches():
+    from matching_api import fuse
+    # B is 2nd in both -> beats A (1st in one only); D only in the profile search, still kept
+    assert fuse(["A", "B", "C"], ["D", "B"]) == ["B", "A", "D", "C"]
+    assert fuse(["A", "B"], []) == ["A", "B"]  # profile search off -> semantic order unchanged
+
+
+def test_rerank_errors_reach_the_caller(monkeypatch):
+    # match() catches these and falls back to the semantic order
+    import matching_api
+    calls = []
+
+    def boom(prompt, schema):
+        calls.append(schema.__name__)
+        raise RuntimeError("no valid json")
+
+    monkeypatch.setattr(matching_api, "generate_json", boom)
+    with pytest.raises(RuntimeError):
+        matching_api.rerank({"age": 50}, [{"nct_id": "A", "brief_title": "t", "text": "x", "similarity": 0.5}])
+    assert calls == ["Rerank"]
+
+
+def test_criterion_line_includes_tags():
+    from matching_api import criterion_line
+    c = {"criterion_id": "X-inclusion-0", "text": "No chemotherapy within 6 months; LVEF >= 50%",
+         "tag_types": ["negation", "temporal", "numeric"],
+         "tag_items": [{"concept": "chemotherapy", "negated": True, "threshold": None, "time_window": "within 6 months"},
+                       {"concept": "LVEF", "negated": False, "threshold": ">= 50%", "time_window": None}]}
+    assert criterion_line(c) == ("[X-inclusion-0] No chemotherapy within 6 months; LVEF >= 50%\n"
+                                 "    tags: types: negation, temporal, numeric | "
+                                 "checks: chemotherapy NOT (within 6 months); LVEF (>= 50%)")
+    untagged = {"criterion_id": "Y", "text": "HER2+", "tag_types": None, "tag_items": None}
+    assert criterion_line(untagged) == "[Y] HER2+"
+    assert criterion_line({**untagged, "tag_types": [], "tag_items": [{"concept": "HIV", "negated": False}]}) \
+        == "[Y] HER2+\n    tags: types: none | checks: HIV"

@@ -52,6 +52,8 @@ export default function PatientProfile({ form, setForm, onSubmit }) {
   }
 
   const missing = missingFields(form);
+  // live, for the sticky bar - which required fields are still empty right now
+  const emptyRequired = requiredErrors(form);
   const loaded = synthetic.find((p) => p.patient_id === loadedId);
 
   return (
@@ -216,6 +218,13 @@ export default function PatientProfile({ form, setForm, onSubmit }) {
             </p>
           )}
         </div>
+      </div>
+      {/* sticky: stays pinned to the bottom of the window while scrolling the form.
+          its own bar (not inside form-foot) because sticky only works within its parent */}
+      <div className="sticky-submit">
+        {emptyRequired.length > 0
+          ? <span className="error">{emptyRequired.length} required {emptyRequired.length === 1 ? "field" : "fields"} empty: {emptyRequired.join(", ")}</span>
+          : <span className="muted">All required fields filled</span>}
         <button type="submit" className="primary">Find Candidate Trials →</button>
       </div>
     </form>

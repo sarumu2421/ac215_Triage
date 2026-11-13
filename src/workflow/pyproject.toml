@@ -1,0 +1,14 @@
+[project]
+name = "triage-workflow"
+version = "0.1.0"
+description = "Compiles + submits our Vertex AI (Agent Platform) Pipelines: predict -> score"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # kubeflow pipelines sdk: the dsl to describe the steps + the compiler that writes the yaml
+    "kfp>=2.14",
+    # google's agent platform (vertex ai) sdk: submits the yaml as a PipelineJob
+    "google-cloud-aiplatform>=1.100",
+]
+
+[tool.uv]
+package = false

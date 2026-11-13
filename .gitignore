@@ -13,6 +13,8 @@ docker-volumes/
 /data/ctgov/
 /data/patients/
 /data/eval/
+/data/train/
+/src/ingester/train/adapters/
 
 # python
 __pycache__/
@@ -21,3 +23,5 @@ __pycache__/
 
 # misc
 .DS_Store
+# weights & biases local run cache (score_qwen.py --wandb)
+wandb/

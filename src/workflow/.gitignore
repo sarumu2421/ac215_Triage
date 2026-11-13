@@ -1,0 +1,2 @@
+# compiled pipelines (cli.py writes these) - they include the w&b key, so never commit them
+*.yaml

@@ -9,6 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Body, HTTPException
 from google.genai import errors, types
 from pydantic import BaseModel
+from rag_filters import TAG_MODEL, TAG_VERSION
 from retrieval_api import DEFAULT_K, get_genai_client, retrieve
 from trials_api import get_connection
 
@@ -17,8 +18,13 @@ router = APIRouter()
 log = logging.getLogger("triage.matching")
 
 # patient -> best matching trial, in 5 steps:
-#   1. retrieve: top-k inclusion criteria by embedding similarity (retrieval_api.py)
-#   2. semantic score per trial, from the retrieved criteria (no model calls)
+#   1. retrieve: top-k inclusion criteria by embedding similarity (retrieval_api.py), plus the
+#      closest trial profiles (title + conditions + summary), after dropping trials the patient
+#      fails on age / pregnancy (rag_filters.py)
+#   2. semantic score per trial, from the retrieved criteria, merged w the profile search by
+#      reciprocal rank fusion; then gemini reranks the retrieved trials from their criteria +
+#      qwen tags + summary + the full patient, and the top MAX_CANDIDATES go on (fused order if
+#      the rerank is off or fails)
 #   3. gemini judges every inclusion criterion of each candidate trial: met / not_met / unknown
 #   4. gemini picks the best trial from steps 2 + 3, w reasoning
 #   5. gemini confirms that pick against ALL its criteria (adds exclusion) and writes the
@@ -28,12 +34,16 @@ MAX_CANDIDATES = 10  # at most this many trials (best semantic scores) go to the
 MAX_CONFIRM_TRIES = 3  # step 5 tries at most this many trials (in ranking order)
 # gemini 3.x "thinks" before answering - more thinking is slower. env var so it can be tuned
 THINKING_LEVEL = os.environ.get("MATCH_THINKING_LEVEL", "low")
+# step 2 gemini rerank. on by default; ?rerank=false turns it off per request (for the eval)
+RERANK = os.environ.get("MATCH_RERANK", "1") == "1"
 MAX_PARALLEL = 5  # step 3 calls at once - vertex's shared quota answers 429 to big bursts
 # vertex returns 429 when shared capacity is busy -> retry w growing waits (2s, 4s, 8s, ...)
 RETRY = types.HttpRetryOptions(attempts=6, initial_delay=2, max_delay=30, http_status_codes=[429, 503])
 
 # tier names match trials.eligibility_tier in ingester/schema.sql
 TIER_ORDER = {"likely_eligible": 0, "needs_review": 1, "likely_excluded": 2}
+RRF_K = 60  # reciprocal rank fusion constant (the usual value): score = sum of 1 / (RRF_K + rank)
+SUMMARY_CHARS = 600  # trial summary length shown to the rerank (some run to thousands of chars)
 
 
 # ---------- step 2: semantic score ----------
@@ -60,6 +70,113 @@ def semantic_scores(retrieved, n_inclusion):
     return scores
 
 
+def fuse(*rankings):
+    # reciprocal rank fusion of several best-first lists of nct_ids -> one best-first list.
+    # a trial high in both searches wins; one found by a single search still gets a place
+    score = {}
+    for ranking in rankings:
+        for rank, n in enumerate(ranking, 1):
+            score[n] = score.get(n, 0) + 1 / (RRF_K + rank)
+    return sorted(score, key=lambda n: -score[n])
+
+
+# ---------- step 2b: gemini rerank of the retrieved trials ----------
+
+class RerankedTrial(BaseModel):
+    nct_id: str
+    relevance: int
+    reason: str
+
+
+class Rerank(BaseModel):
+    trials: list[RerankedTrial]
+
+
+RERANK_PROMPT = """You help pick which clinical trials to check in detail for one patient.
+Below are trials found by a similarity search, each w its title, conditions, a short summary of
+the study, and the eligibility criteria that matched the patient best - only some of each trial's
+criteria; the rest are checked in a later step. Some trials were found by their summary rather
+than their criteria (found_by: "summary") - those come w just their few best-matching criteria.
+Use the summary to judge what the trial is for (its treatment, setting, purpose) and whether that
+fits the patient's situation.
+Each criterion comes w tags from a criterion parser: its types (negation / temporal / numeric /
+demographic / administrative) and the separate checks it contains (concept, negated, threshold,
+time_window). Use them to compare the criterion to the patient record precisely: thresholds
+against the patient's values, time windows against treatment dates, negated checks as things
+the patient must NOT have. The tags come from a small model and can be wrong - when they
+disagree w the criterion text, the text wins.
+Score EVERY one of the {n} trials - return exactly {n} entries, not just the best ones.
+relevance 0-100, using the whole range so trials can be told apart:
+- 80-100: the trial's purpose and the criteria shown fit this patient's disease, subtype, stage
+  and treatment history
+- 40-79: they partly fit, or are too generic to tell
+- 0-39: a criterion shown clearly rules the patient out, or the trial is for a different situation
+Generic criteria (age, consent, organ function) say little - weigh disease-specific ones most.
+A missing patient value is not a reason to rule a trial out.
+reason: one short sentence naming the criteria and patient values you used.
+Return every trial, using its nct_id exactly as given.
+
+PATIENT RECORD (json):
+{patient}
+
+TRIALS (json):
+{trials}"""
+
+
+def short(text, n=SUMMARY_CHARS):
+    text = " ".join((text or "").split())
+    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0] + " ..."
+
+
+def rerank_view(retrieved, trial_info=None, found_by=None):
+    # retrieved criteria grouped by trial (most similar first), w their tags, for the prompt.
+    # trial_info: {nct_id: trials row} for the conditions + summary; found_by: {nct_id: how}
+    trial_info, found_by = trial_info or {}, found_by or {}
+    trials = {}
+    for c in sorted(retrieved, key=lambda c: -c["similarity"]):
+        n = c["nct_id"]
+        if n not in trials:
+            info = trial_info.get(n, {})
+            trials[n] = {"nct_id": n, "title": c["brief_title"], "phase": c.get("phase")}
+            if info.get("conditions"):
+                trials[n]["conditions"] = info["conditions"]
+            if info.get("brief_summary"):
+                trials[n]["summary"] = short(info["brief_summary"])
+            if n in found_by:
+                trials[n]["found_by"] = found_by[n]
+            trials[n]["criteria"] = []
+        t = trials[n]
+        crit = {"text": c["text"], "similarity": c["similarity"]}
+        if c.get("tag_types") is not None:
+            crit["types"] = c["tag_types"]
+            crit["checks"] = [{k: v for k, v in item.items() if v not in (None, False)}
+                              for item in c.get("tag_items") or []]
+        t["criteria"].append(crit)
+    return list(trials.values())
+
+
+def rerank(patient, retrieved, trial_info=None, found_by=None):
+    view = rerank_view(retrieved, trial_info, found_by)
+    prompt = RERANK_PROMPT.format(n=len(view), patient=json.dumps(patient, ensure_ascii=False),
+                                  trials=json.dumps(view, ensure_ascii=False))
+    scored = {t.nct_id: {"relevance": max(0, min(100, t.relevance)), "reason": t.reason}
+              for t in generate_json(prompt, Rerank).trials}
+    missing = {t["nct_id"] for t in view} - set(scored)
+    if missing:
+        # left-out trials go after every scored one (rerank_order) - effectively dropped
+        log.warning("[2] rerank scored %d of %d trials; left out: %s", len(view) - len(missing),
+                    len(view), ", ".join(sorted(missing)))
+    return scored
+
+
+def rerank_order(semantic_order, reranked):
+    # most relevant first; ties, and trials the model left out (after every scored trial),
+    # keep their semantic order. ids the model made up are ignored
+    position = {n: i for i, n in enumerate(semantic_order)}
+    return sorted(semantic_order, key=lambda n: (-reranked[n]["relevance"] if n in reranked else 1,
+                                                 position[n]))
+
+
 # ---------- step 3: gemini criterion check ----------
 
 class CriterionVerdict(BaseModel):
@@ -81,6 +198,11 @@ For EACH criterion below, decide:
   checkable condition (a heading, or a study-population description)
 Judge only from the patient record; don't invent facts. A criterion with several parts is
 "met" only if every part is met. Today's date is {today} (for time windows).
+Most criteria come w "tags" from a criterion parser: its types and the separate checks it
+contains - concept, threshold, time window, and NOT for a negated check (something the patient
+must not have). Use them to make sure you check every part, and to compare thresholds and time
+windows against the patient's values and dates. The parser is a small model and can be wrong -
+when a tag disagrees w the criterion text, the text wins.
 reason: one short sentence naming the patient values you used.
 Return one verdict per criterion, using its criterion_id exactly as given.
 
@@ -90,6 +212,25 @@ PATIENT RECORD (json):
 TRIAL {nct_id}: {title}
 INCLUSION CRITERIA:
 {criteria}"""
+
+
+def tag_text(c):
+    # a criterion's qwen tags as one line, e.g.
+    # "types: negation, temporal | checks: chemotherapy NOT (within 6 months); LVEF (>= 50%)"
+    if c.get("tag_types") is None:
+        return ""
+    checks = []
+    for item in c.get("tag_items") or []:
+        extra = ", ".join(v for v in (item.get("threshold"), item.get("time_window")) if v)
+        checks.append(f"{item.get('concept')}{' NOT' if item.get('negated') else ''}"
+                      + (f" ({extra})" if extra else ""))
+    return (f"types: {', '.join(c['tag_types']) or 'none'}"
+            + (f" | checks: {'; '.join(checks)}" if checks else ""))
+
+
+def criterion_line(c):
+    tags = tag_text(c)
+    return f"[{c['criterion_id']}] {c['text']}" + (f"\n    tags: {tags}" if tags else "")
 
 
 def generate_json(prompt, schema):
@@ -115,7 +256,7 @@ def judge_trial(patient, trial, criteria):
         patient=json.dumps(patient, ensure_ascii=False),
         nct_id=trial["nct_id"],
         title=trial["brief_title"],
-        criteria="\n".join(f"[{c['criterion_id']}] {c['text']}" for c in criteria),
+        criteria="\n".join(criterion_line(c) for c in criteria),
     )
     t0 = time.monotonic()
     verdicts = generate_json(prompt, TrialJudgement).verdicts
@@ -350,13 +491,22 @@ def confirm(patient, ranked_trials):
 
 def candidate_trials(conn, nct_ids):
     trials = conn.execute(
-        "select nct_id, brief_title, overall_status, phase from trials where nct_id = any(%s)",
+        "select nct_id, brief_title, overall_status, phase, conditions, brief_summary "
+        "from trials where nct_id = any(%s)",
         (nct_ids,),
     ).fetchall()
+    # each criterion w its qwen tags (null if untagged, or stale: text changed since tagging)
     criteria = conn.execute(
-        "select criterion_id, nct_id, position, text from criteria "
-        "where nct_id = any(%s) and section = 'inclusion' order by nct_id, position",
-        (nct_ids,),
+        """
+        select c.criterion_id, c.nct_id, c.position, c.text,
+               l.types as tag_types, l.items as tag_items
+        from criteria c
+        left join llm_criteria l on l.criterion_id = c.criterion_id and l.text = c.text
+            and l.model = %s and l.prompt_version = %s and l.valid_json
+        where c.nct_id = any(%s) and c.section = 'inclusion'
+        order by c.nct_id, c.position
+        """,
+        (TAG_MODEL, TAG_VERSION, nct_ids),
     ).fetchall()
     by_trial = {t["nct_id"]: {**t, "criteria": []} for t in trials}
     for c in criteria:
@@ -364,7 +514,8 @@ def candidate_trials(conn, nct_ids):
     return by_trial
 
 
-def match(patient, k=DEFAULT_K):
+def match(patient, k=DEFAULT_K, demo_filter=None, use_rerank=None, trial_search=None):
+    use_rerank = RERANK if use_rerank is None else use_rerank
     timings, start = {}, time.monotonic()
 
     def lap(step):
@@ -374,24 +525,51 @@ def match(patient, k=DEFAULT_K):
 
     # step 1: retrieve
     log.info("matching patient %s (k=%d, model %s)", patient.get("patient_id"), k, MATCH_MODEL)
-    retrieval = retrieve(patient, k)
+    retrieval = retrieve(patient, k, demo_filter, trial_search)
     lap("retrieve")
-    log.info("[1] retrieved %d criteria from %d trials in %.1fs", len(retrieval["criteria"]),
-             len({c["nct_id"] for c in retrieval["criteria"]}), timings["retrieve"])
+    filters = retrieval["filters"]
+    by_criteria = {c["nct_id"] for c in retrieval["criteria"]}
+    by_profile = [t["nct_id"] for t in retrieval["trials"]]
+    log.info("[1] retrieved %d criteria from %d trials + %d trial profiles (%d new) in %.1fs "
+             "(demo_filter=%s: %d trials removed)",
+             len(retrieval["criteria"]), len(by_criteria), len(by_profile),
+             len(set(by_profile) - by_criteria), timings["retrieve"], filters["demo_filter"],
+             len(filters["excluded_trials"]))
     if not retrieval["criteria"]:
         raise HTTPException(status_code=404, detail="no criteria retrieved - are criteria embedded?")
-    similarity = {c["criterion_id"]: c["similarity"] for c in retrieval["criteria"]}
+    # criteria from both searches: the top-k + the best few of each profile-only trial
+    retrieved = retrieval["criteria"] + retrieval["trial_criteria"]
+    similarity = {c["criterion_id"]: c["similarity"] for c in retrieved}
 
-    # step 2: semantic score, keep the best MAX_CANDIDATES trials
-    nct_ids = sorted({c["nct_id"] for c in retrieval["criteria"]})
+    # step 2: semantic score + profile search fused, then the gemini rerank picks the MAX_CANDIDATES
+    nct_ids = sorted({c["nct_id"] for c in retrieved})
     with get_connection() as conn:
         trials = candidate_trials(conn, nct_ids)
-    semantic = semantic_scores(retrieval["criteria"],
-                               {n: len(t["criteria"]) for n, t in trials.items()})
-    candidates = sorted(trials.values(), key=lambda t: -semantic[t["nct_id"]]["score"])[:MAX_CANDIDATES]
+    semantic = semantic_scores(retrieved, {n: len(t["criteria"]) for n, t in trials.items()})
+    by_score = sorted((n for n in trials if n in by_criteria), key=lambda n: -semantic[n]["score"])
+    # every retrieved trial, best first. profile-only trials w no embedded criteria can't be
+    # judged, so they're not in trials
+    shortlist = fuse(by_score, [n for n in by_profile if n in trials])
+    profile_rank = {n: i for i, n in enumerate(by_profile, 1)}
+    found_by = {n: ("criteria+summary" if n in by_criteria and n in profile_rank else
+                    "criteria" if n in by_criteria else "summary") for n in shortlist}
+    for n in trials:
+        semantic[n]["profile_rank"] = profile_rank.get(n)
+        semantic[n]["found_by"] = found_by[n]
     lap("semantic")
-    log.info("[2] %d candidate trials by semantic score: %s", len(candidates),
-             ", ".join(f"{t['nct_id']}={semantic[t['nct_id']]['score']:.3f}" for t in candidates))
+    reranked = {}
+    if use_rerank:
+        try:
+            reranked = rerank(patient, retrieved, trials, found_by)
+            shortlist = rerank_order(shortlist, reranked)
+        except (errors.APIError, RuntimeError) as e:
+            # the fused order still works - a failed rerank shouldn't fail the whole match
+            log.warning("[2] rerank failed, using fused order: %s", e)
+        lap("rerank")
+    candidates = [trials[n] for n in shortlist[:MAX_CANDIDATES]]
+    log.info("[2] %d candidate trials by %s: %s", len(candidates), "gemini rerank" if reranked else "semantic score",
+             ", ".join(f"{t['nct_id']}={reranked[t['nct_id']]['relevance'] if t['nct_id'] in reranked else '-'}"
+                       f"/{semantic[t['nct_id']]['score']:.3f}" for t in candidates))
     log.info("[3] gemini inclusion check, %d trials (%d at a time)...", len(candidates), MAX_PARALLEL)
 
     # step 3: gemini checks each candidate trial's inclusion criteria, all trials in parallel
@@ -407,7 +585,8 @@ def match(patient, k=DEFAULT_K):
             c["retrieved"] = c["criterion_id"] in similarity
             c["similarity"] = similarity.get(c["criterion_id"])
             del c["nct_id"]
-        results.append({**trial, "semantic": semantic[trial["nct_id"]], "llm": llm, "criteria": judged})
+        results.append({**trial, "semantic": semantic[trial["nct_id"]], "rerank": reranked.get(trial["nct_id"]),
+                        "llm": llm, "criteria": judged})
     lap("inclusion_check")
     log.info("[3] inclusion check done in %.1fs: %s", timings["inclusion_check"],
              ", ".join(f"{t['nct_id']}={t['llm']['tier']}" for t in results))
@@ -442,7 +621,11 @@ def match(patient, k=DEFAULT_K):
         "patient_id": patient.get("patient_id"),
         "model": MATCH_MODEL,
         "retrieval": {"k": k, "embedding_model": retrieval["model"], "query_text": retrieval["query_text"],
-                      "criteria": retrieval["criteria"]},  # the top-k from step 1
+                      "filters": filters, "criteria": retrieval["criteria"],  # the top-k from step 1
+                      "trials": retrieval["trials"],  # the profile search, best first
+                      "trial_criteria": retrieval["trial_criteria"]},
+        # step 2's gemini rerank of every retrieved trial (empty if off or failed)
+        "rerank": {"enabled": use_rerank, "trials": [{"nct_id": n, **reranked[n]} for n in shortlist if n in reranked]},
         # the final answer: confirmed trial + reasoning for the coordinator and the patient
         "match": final,
         # step 4's pick from inclusion criteria only (before the exclusion check)
@@ -457,16 +640,20 @@ def match(patient, k=DEFAULT_K):
 def match_patient(
     patient: dict = Body(..., description="patient json, same shape as chatgpt_patients.json"),
     k: int = DEFAULT_K,
+    demo_filter: bool | None = None,  # None -> env defaults (RAG_DEMO_FILTER, MATCH_RERANK)
+    rerank: bool | None = None,
+    trial_search: bool | None = None,  # None -> RAG_TRIAL_SEARCH
 ):
     # what the frontend calls when a patient is submitted ("Find Candidate Trials")
-    return match(patient, k)
+    return match(patient, k, demo_filter, rerank, trial_search)
 
 
 @router.get("/patients/{patient_id}/match")
-def match_stored_patient(patient_id: str, k: int = DEFAULT_K):
+def match_stored_patient(patient_id: str, k: int = DEFAULT_K, demo_filter: bool | None = None,
+                         rerank: bool | None = None, trial_search: bool | None = None):
     # same, for a patient already in the patients table (e.g. synthetic P001-P100)
     with get_connection() as conn:
         row = conn.execute("select record from patients where patient_id = %s", (patient_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail=f"patient {patient_id} not found")
-    return match(row["record"], k)
+    return match(row["record"], k, demo_filter, rerank, trial_search)

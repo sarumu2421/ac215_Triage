@@ -1,0 +1,16 @@
+split,model,compared_to,macro_f1,ci_low,ci_high,p_better
+test,qwen_v4,,0.3862,0.2917,0.4656,
+test,qwen_v4_lora_n500,,0.8933,0.8406,0.935,
+test,qwen_v4_lora_n1000,,0.9273,0.8843,0.9602,
+test,qwen_v4_lora_n1500,,0.9199,0.8705,0.9567,
+test,gemini_v4,,0.9634,0.934,0.9867,
+test,qwen_v4_lora_n500,qwen_v4,0.5071,0.4238,0.5993,1.0
+test,qwen_v4_lora_n1000,qwen_v4,0.5411,0.4537,0.6391,1.0
+test,qwen_v4_lora_n1500,qwen_v4,0.5337,0.4395,0.6389,1.0
+test,gemini_v4,qwen_v4,0.5772,0.4964,0.6716,1.0
+test,qwen_v4_lora_n1000,qwen_v4_lora_n500,0.034,0.0048,0.0695,0.9888
+test,qwen_v4_lora_n1500,qwen_v4_lora_n500,0.0267,-0.0241,0.0819,0.8542
+test,gemini_v4,qwen_v4_lora_n500,0.0702,0.028,0.1222,0.9996
+test,qwen_v4_lora_n1500,qwen_v4_lora_n1000,-0.0074,-0.0485,0.0329,0.3414
+test,gemini_v4,qwen_v4_lora_n1000,0.0361,-0.0054,0.0839,0.9588
+test,gemini_v4,qwen_v4_lora_n1500,0.0435,0.003,0.0909,0.9808

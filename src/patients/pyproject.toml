@@ -3,6 +3,7 @@ name = "triage-patients"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
+    "google-genai>=2.31.0",
     "psycopg[binary]>=3.2",
 ]
 
