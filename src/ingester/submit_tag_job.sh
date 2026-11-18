@@ -28,6 +28,9 @@ NAME=qwen-tag-$(date +%m%d-%H%M)
 # db settings from shell, else from .env - never printed or committed
 SQL_CONN=${CLOUD_SQL_CONNECTION_NAME:-$(grep '^CLOUD_SQL_CONNECTION_NAME=' .env 2>/dev/null | cut -d= -f2-)}
 DB_PASSWORD=${DB_PASSWORD:-$(grep '^DB_PASSWORD=' .env 2>/dev/null | cut -d= -f2-)}
+# .env values can be wrapped in quotes (DB_PASSWORD="...") - strip them, or the yaml below breaks
+SQL_CONN=${SQL_CONN#\"}; SQL_CONN=${SQL_CONN%\"}
+DB_PASSWORD=${DB_PASSWORD#\"}; DB_PASSWORD=${DB_PASSWORD%\"}
 if [ -z "$SQL_CONN" ] || [ -z "$DB_PASSWORD" ]; then
     echo "need CLOUD_SQL_CONNECTION_NAME + DB_PASSWORD in shell or .env"; exit 1
 fi
@@ -57,6 +60,9 @@ workerPoolSpecs:
         - {name: DB_USER, value: "postgres"}
         - {name: DB_NAME, value: "trials"}
         - {name: DB_PASSWORD, value: "$DB_PASSWORD"}
+        # qwen download cache: ~/.cache isn't writable in the vertex container -> use /tmp
+        # (same fix as the pipeline in src/workflow/cli.py)
+        - {name: HF_HOME, value: "/tmp/huggingface"}
         # same gpu fix as training: torch finds vertex's gpu driver here
         - {name: LD_LIBRARY_PATH, value: "/usr/local/nvidia/lib64:/usr/local/nvidia/lib"}
 serviceAccount: $SA
