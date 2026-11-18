@@ -20,6 +20,9 @@ ENV UV_LINK_MODE=copy \
 # uv binary from the official image (pinned to match local uv)
 COPY --from=ghcr.io/astral-sh/uv:0.10.9 /uv /uvx /bin/
 
+# cloud sql proxy binary, so vertex jobs can reach cloud sql (compose uses the proxy container instead)
+COPY --from=gcr.io/cloud-sql-connectors/cloud-sql-proxy:2 /cloud-sql-proxy /bin/
+
 # Apply security updates and create a user so we don't run the app as root
 RUN set -ex; \
     apt-get update && \
