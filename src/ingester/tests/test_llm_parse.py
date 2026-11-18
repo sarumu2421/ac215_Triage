@@ -183,3 +183,13 @@ def test_parse_batch_keeps_order(monkeypatch):
     results = parse_batch(None, None, "cpu", ["age > 18", "pregnant", "age < 75"])
     assert [raw for raw, _ in results] == [GOOD, "not json", GOOD]
     assert [data is not None for _, data in results] == [True, False, True]
+
+
+def test_by_length_puts_short_criteria_first():
+    # batching: similar-length criteria end up in the same batch
+    from llm_parse import by_length
+
+    todo = [{"criterion_id": "a", "text": "a long criterion text"},
+            {"criterion_id": "b", "text": "short"},
+            {"criterion_id": "c", "text": "medium text"}]
+    assert [c["criterion_id"] for c in by_length(todo)] == ["b", "c", "a"]

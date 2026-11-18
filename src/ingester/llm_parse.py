@@ -109,6 +109,12 @@ def parse_batch(tok, model, device, texts, system=SYSTEM_PROMPT):
     return [(raw, parse_output(raw)) for raw in raws]
 
 
+def by_length(criteria):
+    # shortest text first. a batch is only done when its longest reply is done, so
+    # similar-length criteria in the same batch = less time waiting on 1 long one
+    return sorted(criteria, key=lambda c: len(c["text"]))
+
+
 def chunks(items, size):
     # [a, b, c, d, e], 2 -> [a, b], [c, d], [e]
     for i in range(0, len(items), size):
@@ -211,6 +217,9 @@ if __name__ == "__main__":
             model.eval()
         print(f"parsing {len(todo)} criteria from {scope} w {model_name} + prompt {version} "
               f"on {device}, batch size {args.batch_size}")
+
+        if args.batch_size > 1:
+            todo = by_length(todo)  # each row is saved by id, so the order doesn't matter
 
         start = time.time()
         n_done = 0
