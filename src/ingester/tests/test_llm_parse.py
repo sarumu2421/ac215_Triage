@@ -158,3 +158,38 @@ def test_adapter_must_match_prompt(tmp_path):
     assert adapter_n_train(str(tmp_path), "v4") == 1500
     with pytest.raises(SystemExit):
         adapter_n_train(str(tmp_path), "v2")
+
+
+def test_chunks_splits_into_batches():
+    # --batch-size: criteria go to the model in groups, last group can be smaller
+    from llm_parse import chunks
+
+    assert list(chunks([1, 2, 3, 4, 5], 2)) == [[1, 2], [3, 4], [5]]
+    assert list(chunks([1, 2, 3], 1)) == [[1], [2], [3]]  # batch size 1 = old one-at-a-time
+    assert list(chunks([], 4)) == []
+
+
+def test_parse_batch_keeps_order(monkeypatch):
+    # fake try_qwen (no torch/model needed): ask_batch answers each prompt in order.
+    # checks every criterion gets its own reply back, + invalid replies stay invalid
+    import types
+
+    from llm_parse import parse_batch
+
+    def fake_ask_batch(tok, model, device, prompts, system=None, max_new_tokens=200):
+        return [GOOD if "age" in p else "not json" for p in prompts]
+
+    monkeypatch.setitem(sys.modules, "try_qwen", types.SimpleNamespace(ask_batch=fake_ask_batch))
+    results = parse_batch(None, None, "cpu", ["age > 18", "pregnant", "age < 75"])
+    assert [raw for raw, _ in results] == [GOOD, "not json", GOOD]
+    assert [data is not None for _, data in results] == [True, False, True]
+
+
+def test_by_length_puts_short_criteria_first():
+    # batching: similar-length criteria end up in the same batch
+    from llm_parse import by_length
+
+    todo = [{"criterion_id": "a", "text": "a long criterion text"},
+            {"criterion_id": "b", "text": "short"},
+            {"criterion_id": "c", "text": "medium text"}]
+    assert [c["criterion_id"] for c in by_length(todo)] == ["b", "c", "a"]
