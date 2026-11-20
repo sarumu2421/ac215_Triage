@@ -40,8 +40,10 @@ if [ -z "$SQL_CONN" ] || [ -z "$DB_PASSWORD" ]; then
     echo "need CLOUD_SQL_CONNECTION_NAME + DB_PASSWORD in shell or .env"; exit 1
 fi
 
-# batch 32 by default; extra args come after, so e.g. --batch-size 16 overrides it
-TAG_CMD="python llm_parse.py --prompt prompts/prompt_v4.py --adapter $ADAPTER --batch-size 32 $*"
+# batch 24 by default: 32 was ~2x faster than 16 but hit a gpu out-of-memory warning on the t4
+# (15gb) in the 600-trial test, and the longest criteria come last (sorted) -> 24 = safer for a
+# long run. extra args come after, so e.g. --batch-size 16 overrides it
+TAG_CMD="python llm_parse.py --prompt prompts/prompt_v4.py --adapter $ADAPTER --batch-size 24 $*"
 # 1. start the proxy in the background (logs in as the job's service account -> needs cloud sql client role)
 # 2. stop if the snapshot isn't there - otherwise main.py would quietly fetch live from ct.gov instead
 # 3. load -> tag -> embed. && = each step only runs if the one before worked
