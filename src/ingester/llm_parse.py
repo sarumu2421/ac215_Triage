@@ -179,7 +179,8 @@ def adapter_n_train(adapter, version):
     return train_config["n_train"]
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    # the whole command-line run, in a function so tests can call it w their own args
     ap = argparse.ArgumentParser()
     ap.add_argument("nct_id", nargs="?", help="just this trial (default: all loaded trials)")
     ap.add_argument("--prompt", help="prompt file, e.g. prompts/prompt_v4.py (default: v2 in this file)")
@@ -187,7 +188,7 @@ if __name__ == "__main__":
     ap.add_argument("--limit", type=int, help="only the first N criteria")
     ap.add_argument("--batch-size", type=int, default=1,
                     help="criteria per model call (default 1 = one at a time; e.g. 16 on a gpu)")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)  # argv=None -> the command line, same as before
 
     from try_qwen import MODEL_NAME, load_model
 
@@ -238,3 +239,7 @@ if __name__ == "__main__":
     secs = time.time() - start
     print(f"\nparsed {len(todo)}, valid json {n_valid}/{len(todo)}, batch size {args.batch_size}, "
           f"{secs / 60:.1f} min ({secs / len(todo):.2f} s per criterion)")
+
+
+if __name__ == "__main__":
+    main()
