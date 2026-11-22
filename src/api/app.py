@@ -61,7 +61,8 @@ def health():
     for name, check in [("database", check_database), ("gcp", check_gcp)]:
         try:
             results[name] = check()
-        except Exception as e:
+        # any error = that check failed -> report it in /health instead of crashing
+        except Exception as e:  # noqa: BLE001
             results[name] = {"status": "error", "error": f"{type(e).__name__}: {e}"}
 
     all_ok = all(r["status"] == "ok" for r in results.values())

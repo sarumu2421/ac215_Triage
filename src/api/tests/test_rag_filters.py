@@ -4,8 +4,13 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import pytest
-
-from rag_filters import criterion_rules, excluded_trials, parse_age_range, patient_facts, violation
+from rag_filters import (
+    criterion_rules,
+    excluded_trials,
+    parse_age_range,
+    patient_facts,
+    violation,
+)
 
 
 @pytest.mark.parametrize("threshold, expected", [

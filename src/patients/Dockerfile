@@ -1,5 +1,8 @@
+# 3 stages: base (deps) -> test (runs pytest) -> final image. the final image copies a marker file
+# from the test stage, so `docker build` fails if any test fails (same build in ci + on a laptop)
+
 # Use the official Debian-hosted Python image (pinned to bookworm)
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-bookworm AS base
 
 # Prevent apt from showing prompts
 ENV DEBIAN_FRONTEND=noninteractive
@@ -40,6 +43,23 @@ COPY --chown=app:app pyproject.toml uv.lock ./
 # Install dependencies in a separate layer (fails if uv.lock is out of date)
 RUN --mount=type=cache,target=/home/app/.cache/uv,uid=1000,gid=1000 \
     uv sync --locked --no-dev
+
+# ---------- test stage: + dev deps (pytest, pgserver = throwaway postgres), run the tests ----------
+FROM base AS test
+RUN --mount=type=cache,target=/home/app/.cache/uv,uid=1000,gid=1000 \
+    uv sync --locked
+COPY --chown=app:app . ./
+# coverage minimum (%): 0 = just print the coverage table. ci passes --build-arg COV_FAIL_UNDER=85
+# (not the default: mac builds skip the db tests -> lower coverage than in ci)
+ARG COV_FAIL_UNDER=0
+# any failed test (or coverage under the minimum) -> the build stops here. passed -> leave a
+# marker for the final stage
+RUN pytest -q --cov=. --cov-report=term --cov-fail-under=$COV_FAIL_UNDER && touch /tmp/tests-passed
+
+# ---------- final image: no test deps ----------
+FROM base
+# needs the test stage's marker -> docker can't skip the test stage
+COPY --from=test /tmp/tests-passed /tmp/tests-passed
 
 # Copy the rest of the source code
 COPY --chown=app:app . ./

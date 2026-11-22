@@ -1,0 +1,39 @@
+# ci.yml - checks every push to github. step 1: lint. tests + docker builds get added step by step
+name: CI
+
+on:
+  push:               # every push, any branch
+  workflow_dispatch:  # + a "run workflow" button under the actions tab
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # ruff = python linter, rules in ruff.toml. version pinned so ci + laptop give the same result
+      - run: uvx ruff@0.17.6 check src
+
+  # build every image (from the class tutorial's ci.yml "images" job). the python dockerfiles run
+  # pytest in a test stage, so a failing test fails the build. matrix = 1 job per service, in parallel
+  build:
+    name: build ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false  # one service failing doesn't cancel the others -> see every failure at once
+      matrix:
+        service: [api, ingester, patients, frontend]
+        # coverage minimum per service (%): the build fails under it. 0 = only print the table.
+        # raise each one to 85 once that service's tests get there (ingester already has)
+        include:
+          - {service: api, min_cov: 0}
+          - {service: ingester, min_cov: 85}
+          - {service: patients, min_cov: 0}
+          - {service: frontend, min_cov: 0}  # no python tests, the arg is just unused
+    steps:
+      - uses: actions/checkout@v4
+      # the python images print their coverage table in this step's log
+      - run: >
+          docker build --progress=plain
+          --build-arg COV_FAIL_UNDER=${{ matrix.min_cov }}
+          -t triage-${{ matrix.service }}:ci src/${{ matrix.service }}

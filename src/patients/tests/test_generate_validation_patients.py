@@ -5,12 +5,22 @@ from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import pytest
-
 import generate_validation_patients as gen
 import load_patients
+import pytest
 
 POOL = [f"NCT{i:08d}" for i in range(gen.N_TRIALS)]
+
+
+def read_json(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def data_rows(path):
+    # tab-separated rows of the matches file, skipping the # comment lines
+    with open(path) as f:
+        return [line.split("\t") for line in f if not line.startswith("#")]
 
 
 def plan_json(n_none=gen.N_NO_MATCH, n=gen.N_PATIENTS):
@@ -134,7 +144,7 @@ def test_fetch_trials_picks_embedded_trials_deterministically(conn):
 def fake_gemini(prompt, temperature):
     # plan -> plan_json over the real pool; patient -> a minimal record; check -> agree w
     # the targets named in the prompt, except V002's first try (to exercise the retry)
-    pool = sorted(set(l.split()[1].rstrip(":") for l in prompt.splitlines() if l.startswith("TRIAL NCT")))
+    pool = sorted({l.split()[1].rstrip(":") for l in prompt.splitlines() if l.startswith("TRIAL NCT")})
     if prompt.startswith("I'm building a validation set"):
         return {"patients": [{"targets": [] if i == 0 else [pool[i % len(pool)]], "sketch": "s"}
                              for i in range(gen.N_PATIENTS)]}
@@ -160,13 +170,13 @@ def test_full_run(conn, tmp_path, monkeypatch):
 
     gen.main(load=True)
 
-    patients = json.load(open(gen.PATIENTS_FILE))
+    patients = read_json(gen.PATIENTS_FILE)
     assert len(patients) == 50 and patients[0]["patient_id"] == "V001"  # model's id overridden
     assert "targets" not in patients[0]  # answer key stays out of the patient record
-    rows = [l.split("\t") for l in open(gen.MATCHES_FILE) if not l.startswith("#")]
+    rows = data_rows(gen.MATCHES_FILE)
     assert rows[0][:3] == ["V001", "none", "yes"]
     assert sum(r[1] == "none" for r in rows) == gen.N_NO_MATCH
-    reasons = json.load(open(gen.REASONS_FILE))["patients"]
+    reasons = read_json(gen.REASONS_FILE)["patients"]
     assert reasons["V002"]["attempts"] == 2 and reasons["V002"]["verified"]  # retried after mismatch
     n = conn.execute("select count(*) from patients where source = 'patients_file'").fetchone()["count"]
     assert n == 50
@@ -192,7 +202,7 @@ def test_resume_after_crash(conn, tmp_path, monkeypatch):
     monkeypatch.setattr(gen, "generate_json", crashing)
     with pytest.raises(RuntimeError):
         gen.main(load=False)
-    progress = json.load(open(gen.PROGRESS_FILE))
+    progress = read_json(gen.PROGRESS_FILE)
     # V010 lost; the others finished before or while it crashed are saved
     assert "V010" not in progress["results"]
     assert {f"V{i:03d}" for i in range(1, 10)} <= set(progress["results"])
@@ -201,6 +211,6 @@ def test_resume_after_crash(conn, tmp_path, monkeypatch):
     monkeypatch.setattr(gen, "generate_json", fake_gemini)
     gen.main(load=False)
     assert fake_gemini.calls["V001"] == calls_before["V001"]  # not regenerated
-    rows = [l.split("\t") for l in open(gen.MATCHES_FILE) if not l.startswith("#")]
+    rows = data_rows(gen.MATCHES_FILE)
     assert len(rows) == 50
     assert [r[1] for r in rows] == [",".join(p["targets"]) or "none" for p in progress["plan"]]  # same plan

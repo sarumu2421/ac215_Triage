@@ -178,16 +178,16 @@ def print_detail(r):
         print(f"    by criteria: {', '.join(r['retrieved_by']['criteria']) or '-'}"
               f" | by profile: {', '.join(r['retrieved_by']['profile'])}")
     if r.get("rerank_expected"):
-        print(f"  rerank:     " + ", ".join(f"{n} placed {pos}/{r['n_reranked']} (relevance {rel})"
+        print("  rerank:     " + ", ".join(f"{n} placed {pos}/{r['n_reranked']} (relevance {rel})"
                                          for n, (pos, rel) in r["rerank_expected"].items()))
     marks = [f"{n}{'*' if n in r['expected'] else ''}" for n in r["candidates"]]
     print(f"  ranking:    {', '.join(marks)}  (* = expected)")
-    print(f"  step 3:     " + ", ".join(f"{n}={t}" for n, t in r["tiers"].items()))
-    print(f"  step 5:     " + ", ".join(f"{n}={d}" for n, d in r["tried"].items()))
+    print("  step 3:     " + ", ".join(f"{n}={t}" for n, t in r["tiers"].items()))
+    print("  step 5:     " + ", ".join(f"{n}={d}" for n, d in r["tried"].items()))
     verdict = {True: "RIGHT", False: "WRONG", None: "outside the pool, can't score"}[r["final_correct"]]
     print(f"  final:      {r['final'] or 'no match'} ({r['final_decision']}) -> {verdict}")
     if r["filtered_out_expected"]:
-        print(f"  REMOVED BY FILTER (expected!): " + ", ".join(f"{n} ({why})" for n, why in r["filtered_out_expected"].items()))
+        print("  REMOVED BY FILTER (expected!): " + ", ".join(f"{n} ({why})" for n, why in r["filtered_out_expected"].items()))
     if r["false_positives"]:
         print(f"  false positives (built to fail, but confirmed): {', '.join(r['false_positives'])}")
 

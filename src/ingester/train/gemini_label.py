@@ -19,7 +19,7 @@ import json
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
-from typing import Literal, Optional
+from typing import Literal
 
 from google import genai
 from google.genai import types
@@ -28,7 +28,7 @@ from pydantic import BaseModel
 HERE = os.path.dirname(os.path.abspath(__file__))
 # prompt v4 from the repo (the agreed label rules) - same prompt qwen is scored w
 sys.path.insert(0, os.path.join(HERE, "..", "prompts"))
-from prompt_v4 import PROMPT_VERSION, SYSTEM_PROMPT  # noqa: E402
+from prompt_v4 import PROMPT_VERSION, SYSTEM_PROMPT
 
 # same model + settings as the matching api (src/api/matching_api.py)
 LABEL_MODEL = os.environ.get("LABEL_MODEL", "gemini-3.8-flash")
@@ -46,8 +46,8 @@ TypeName = Literal["negation", "temporal", "numeric", "demographic", "administra
 class Item(BaseModel):
     concept: str
     negated: bool
-    threshold: Optional[str]
-    time_window: Optional[str]
+    threshold: str | None
+    time_window: str | None
 
 
 class Parsed(BaseModel):
@@ -130,7 +130,7 @@ if __name__ == "__main__":
         def safe(r):
             try:
                 return r, label_one(client, r["text"]), None
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - any error = skip this row, keep going
                 return r, None, e
         n_failed = 0
         for r, parsed, err in pool.map(safe, todo):
