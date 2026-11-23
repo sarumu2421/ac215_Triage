@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.0  # this action has no "v10" shortcut tag, only exact versions
       # ruff = python linter, rules in ruff.toml. version pinned so ci + laptop give the same result
       - run: uvx ruff@0.17.6 check src
 
