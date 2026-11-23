@@ -60,13 +60,24 @@ jobs:
           KEY: ${{ secrets.GCP_CI_KEY }}
         run: |
           mkdir -p ../secrets
-          (umask 077 && printf '%s' "$KEY" > ../secrets/ci-key.json)
+          printf '%s' "$KEY" > ../secrets/ci-key.json
+          # readable by the container's app user (a different uid than the runner's). fine here:
+          # the runner machine is thrown away after the job
+          chmod 644 ../secrets/ci-key.json
       # --wait = return once every container's healthcheck passes (fails if one never does)
       - run: $COMPOSE up -d --build --wait api frontend
       - run: uvx pytest -v tests/smoke
-      # if anything above failed, print what the containers said
+      # if anything above failed, print what the containers said + /health's answer (which check failed)
       - if: failure()
-        run: $COMPOSE logs
+        run: |
+          $COMPOSE logs
+          $COMPOSE exec -T api python -c "
+          import urllib.error, urllib.request
+          try:
+              print(urllib.request.urlopen('http://localhost:8000/health').read().decode())
+          except urllib.error.HTTPError as e:  # 503 = a check failed, the body says which
+              print(e.read().decode())
+          " || true
       - if: always()
         run: $COMPOSE down -v
 
