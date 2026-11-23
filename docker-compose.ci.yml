@@ -32,6 +32,10 @@ services:
 
     api:
         container_name: triage-ci-api
+        # !override = replace the dev volumes instead of adding to them: no code folder mounted, so
+        # ci runs the code built into the image (the dev mount also breaks on github's file owners)
+        volumes: !override
+            - ../secrets:/secrets:ro
         build:
             args:
                 SKIP_TESTS: "1"  # the ci build job already ran the tests on this commit
@@ -45,3 +49,5 @@ services:
 
     frontend:
         container_name: triage-ci-frontend
+        # no code folder mount (see api): vite couldn't write its temp file into it on github
+        volumes: !reset []
