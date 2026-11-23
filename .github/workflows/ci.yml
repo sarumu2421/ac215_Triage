@@ -9,8 +9,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
       # ruff = python linter, rules in ruff.toml. version pinned so ci + laptop give the same result
       - run: uvx ruff@0.17.6 check src
 
@@ -31,7 +31,7 @@ jobs:
           - {service: patients, min_cov: 0}
           - {service: frontend, min_cov: 0}  # no python tests, the arg is just unused
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # the python images print their coverage table in this step's log.
       # extra contexts = folders a dockerfile can COPY from besides its own (api's tests need the
       # ingester + patients schemas); unused by the other images
@@ -41,3 +41,37 @@ jobs:
           --build-context ingester=src/ingester
           --build-context patients=src/patients
           -t triage-${{ matrix.service }}:ci src/${{ matrix.service }}
+
+  # push the images to artifact registry, so deploy (pulumi) can use them. only on the integrate
+  # branch, or by hand ("run workflow" button). needs = runs after lint + build pass for this commit
+  push:
+    name: push ${{ matrix.service }}
+    needs: [lint, build]
+    if: github.ref == 'refs/heads/integrate' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [api, ingester, patients, frontend]
+    env:
+      REGISTRY: us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo
+    steps:
+      - uses: actions/checkout@v7
+      # log in to gcp as the github-ci service account (key in the repo secret GCP_CI_KEY,
+      # only allowed to push to artifact registry)
+      - uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_CI_KEY }}
+      - uses: google-github-actions/setup-gcloud@v3
+      # docker push uses gcloud's login for this registry
+      - run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      # tag = first 7 chars of the commit (same as git rev-parse --short) + latest.
+      # SKIP_TESTS=1: the build job already ran the tests on this exact commit
+      - name: build + push
+        run: |
+          TAG=${GITHUB_SHA::7}
+          IMG=$REGISTRY/${{ matrix.service }}
+          docker build --build-arg SKIP_TESTS=1 \
+            --build-context ingester=src/ingester --build-context patients=src/patients \
+            -t $IMG:$TAG -t $IMG:latest src/${{ matrix.service }}
+          docker push --all-tags $IMG
+          echo "pushed $IMG:$TAG"
