@@ -10,7 +10,9 @@ pgserver = pytest.importorskip("pgserver")  # throwaway local postgres, no docke
 
 import load_patients
 
-PATIENTS_FILE = load_patients.DEFAULT_FILE  # data/patients, from `dvc pull`
+# first 3 patients of data/patients/chatgpt_patients.json (synthetic), copied here so the tests run
+# w/o `dvc pull` - e.g. in ci, which doesn't have the dvc data
+PATIENTS_FILE = os.path.join(os.path.dirname(__file__), "sample_patients.json")
 
 
 @pytest.fixture
@@ -30,10 +32,10 @@ def conn(tmp_path):
 def test_load_and_reload_is_idempotent(conn):
     n1 = load_patients.load_file(conn, PATIENTS_FILE)
     n2 = load_patients.load_file(conn, PATIENTS_FILE)
-    assert n1 == n2 == 100
+    assert n1 == n2 == 3
 
     n_rows = conn.execute("select count(*) from patients").fetchone()["count"]
-    assert n_rows == 100  # not duplicated
+    assert n_rows == 3  # not duplicated
 
 
 def test_fields_land_in_the_right_columns(conn):
@@ -49,7 +51,7 @@ def test_fields_land_in_the_right_columns(conn):
     assert p["recent_labs"]["ANC_x10_9_per_L"] == 1.7
     assert "denosumab" in p["current_medications"]
     assert p["record"]["patient_id"] == "P001"  # full original record kept
-    assert p["source"] == "chatgpt_patients.json"
+    assert p["source"] == "sample_patients.json"  # source = the file's name
 
 
 def test_missing_key_loads_as_null(conn):

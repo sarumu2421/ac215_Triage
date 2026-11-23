@@ -49,12 +49,22 @@ FROM base AS test
 RUN --mount=type=cache,target=/home/app/.cache/uv,uid=1000,gid=1000 \
     uv sync --locked
 COPY --chown=app:app . ./
+# db tests build their tables from the schemas in the ingester + patients folders (they read
+# /app/tests/../../<folder>/schema.sql = /<folder>/schema.sql). those folders come in as extra
+# build contexts: --build-context ingester=src/ingester (ci.yml) / additional_contexts (compose)
+COPY --from=ingester schema.sql embeddings_schema.sql /ingester/
+COPY --from=patients schema.sql /patients/
 # coverage minimum (%): 0 = just print the coverage table. ci passes --build-arg COV_FAIL_UNDER=85
 # (not the default: mac builds skip the db tests -> lower coverage than in ci)
 ARG COV_FAIL_UNDER=0
 # any failed test (or coverage under the minimum) -> the build stops here. passed -> leave a
 # marker for the final stage
-RUN pytest -q --cov=. --cov-report=term --cov-fail-under=$COV_FAIL_UNDER && touch /tmp/tests-passed
+# SKIP_TESTS=1 only for --platform linux/amd64 builds on a mac (cloud run images): x86 emulation
+# crashes pgserver's postgres. the same tests run natively in ci on every push
+ARG SKIP_TESTS=0
+RUN if [ "$SKIP_TESTS" = "1" ]; then echo "tests skipped (SKIP_TESTS=1)"; \
+    else pytest -q --cov=. --cov-report=term --cov-fail-under=$COV_FAIL_UNDER; fi \
+    && touch /tmp/tests-passed
 
 # ---------- final image: no test deps ----------
 FROM base

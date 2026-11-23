@@ -32,8 +32,12 @@ jobs:
           - {service: frontend, min_cov: 0}  # no python tests, the arg is just unused
     steps:
       - uses: actions/checkout@v4
-      # the python images print their coverage table in this step's log
+      # the python images print their coverage table in this step's log.
+      # extra contexts = folders a dockerfile can COPY from besides its own (api's tests need the
+      # ingester + patients schemas); unused by the other images
       - run: >
           docker build --progress=plain
           --build-arg COV_FAIL_UNDER=${{ matrix.min_cov }}
+          --build-context ingester=src/ingester
+          --build-context patients=src/patients
           -t triage-${{ matrix.service }}:ci src/${{ matrix.service }}
