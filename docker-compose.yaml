@@ -148,7 +148,12 @@ services:
                 condition: service_healthy
     api:
         image: triage-api
-        build: ./src/api
+        build:
+            context: ./src/api
+            # the api's tests (run during the build) need the ingester + patients schemas
+            additional_contexts:
+                ingester: ./src/ingester
+                patients: ./src/patients
         container_name: triage-api
         ports:
             - 8000:8000

@@ -1,0 +1,266 @@
+[
+  {
+    "patient_id": "P001",
+    "age": 54,
+    "sex": "female",
+    "diagnosis_date": "2021-04-12",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "cT2N1M1",
+    "ER": "positive (90%)",
+    "PR": "positive (65%)",
+    "HER2": "negative",
+    "Ki-67_percent": 28,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "bone",
+        "details": "diffuse sclerotic lesions in thoracic spine, pelvis, and ribs"
+      },
+      {
+        "site": "liver",
+        "details": "multiple measurable hepatic metastases"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": false,
+      "stable": null
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "anastrozole plus ribociclib",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2021-05-03",
+        "end_date": "2023-02-14",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "fulvestrant plus capivasertib",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2023-03-01",
+        "end_date": "2025-11-18",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "capecitabine",
+        "setting": "metastatic",
+        "line": 3,
+        "start_date": "2025-12-02",
+        "end_date": null,
+        "reason_stopped": null
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "ultrasound-guided liver biopsy",
+        "date": "2021-04-22"
+      }
+    ],
+    "radiation": [
+      {
+        "site": "T8-T10 spine",
+        "start_date": "2024-07-08",
+        "end_date": "2024-07-19",
+        "purpose": "palliation of painful bone metastases"
+      }
+    ],
+    "recent_labs": {
+      "date": "2026-10-03",
+      "ANC_x10_9_per_L": 1.7,
+      "platelets_x10_9_per_L": 142,
+      "hemoglobin_g_per_dL": 10.4,
+      "creatinine_mg_per_dL": 0.82,
+      "creatinine_clearance_mL_per_min": 82,
+      "total_bilirubin_mg_per_dL": 0.8,
+      "AST_U_per_L": 42,
+      "ALT_U_per_L": 39
+    },
+    "LVEF_percent": null,
+    "comorbidities": [
+      "well-controlled hypertension",
+      "osteopenia"
+    ],
+    "current_medications": [
+      "capecitabine",
+      "denosumab",
+      "lisinopril",
+      "calcium/vitamin D",
+      "ondansetron as needed"
+    ],
+    "pregnancy_contraception_status": "not applicable; postmenopausal",
+    "missing_fields": [],
+    "one_line_summary": "54-year-old postmenopausal woman with heavily pretreated ER/PR-positive, HER2-negative metastatic breast cancer involving liver and bone, currently receiving third-line capecitabine."
+  },
+  {
+    "patient_id": "P002",
+    "age": 43,
+    "sex": "female",
+    "diagnosis_date": "2026-08-21",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IIIA",
+    "TNM": "cT3N1M0",
+    "ER": "positive (95%)",
+    "PR": "positive (80%)",
+    "HER2": "negative",
+    "Ki-67_percent": 18,
+    "germline_BRCA1_2_status": "not tested",
+    "metastatic_sites": [],
+    "brain_CNS_metastases": {
+      "present": false,
+      "treated": false,
+      "stable": null
+    },
+    "menopausal_status": "premenopausal",
+    "ECOG_performance_status": 0,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "dose-dense doxorubicin plus cyclophosphamide",
+        "setting": "neoadjuvant",
+        "line": 1,
+        "start_date": "2026-09-18",
+        "end_date": null,
+        "reason_stopped": null
+      }
+    ],
+    "surgeries": [],
+    "radiation": [],
+    "recent_labs": {
+      "date": "2026-10-12",
+      "ANC_x10_9_per_L": 1.4,
+      "platelets_x10_9_per_L": 178,
+      "hemoglobin_g_per_dL": 11.2,
+      "creatinine_mg_per_dL": 0.71,
+      "creatinine_clearance_mL_per_min": 101,
+      "total_bilirubin_mg_per_dL": 0.5,
+      "AST_U_per_L": 21,
+      "ALT_U_per_L": 24
+    },
+    "LVEF_percent": 63,
+    "comorbidities": [
+      "none"
+    ],
+    "current_medications": [
+      "doxorubicin",
+      "cyclophosphamide",
+      "pegfilgrastim",
+      "dexamethasone",
+      "prochlorperazine as needed"
+    ],
+    "pregnancy_contraception_status": "serum pregnancy test negative on 2026-09-17; uses levonorgestrel intrauterine device",
+    "missing_fields": [],
+    "one_line_summary": "43-year-old premenopausal woman with newly diagnosed high-risk stage IIIA HR-positive/HER2-negative breast cancer, receiving neoadjuvant dose-dense AC with recent chemotherapy exposure."
+  },
+  {
+    "patient_id": "P003",
+    "age": 61,
+    "sex": "female",
+    "diagnosis_date": "2020-11-06",
+    "histology": "invasive ductal carcinoma",
+    "stage": "IV",
+    "TNM": "pT2N1M1",
+    "ER": "negative (<1%)",
+    "PR": "negative (<1%)",
+    "HER2": "positive",
+    "Ki-67_percent": 46,
+    "germline_BRCA1_2_status": "negative",
+    "metastatic_sites": [
+      {
+        "site": "brain/CNS",
+        "details": "three cerebellar metastases treated with stereotactic radiosurgery; no progression on MRI"
+      },
+      {
+        "site": "lung",
+        "details": "bilateral pulmonary nodules"
+      },
+      {
+        "site": "bone",
+        "details": "left iliac and lumbar vertebral metastases"
+      }
+    ],
+    "brain_CNS_metastases": {
+      "present": true,
+      "treated": true,
+      "stable": true,
+      "last_brain_MRI_date": "2026-09-28"
+    },
+    "menopausal_status": "postmenopausal",
+    "ECOG_performance_status": 1,
+    "treatment_history": [
+      {
+        "drug_or_procedure": "docetaxel plus trastuzumab plus pertuzumab",
+        "setting": "metastatic",
+        "line": 1,
+        "start_date": "2020-12-01",
+        "end_date": "2022-06-14",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "trastuzumab deruxtecan",
+        "setting": "metastatic",
+        "line": 2,
+        "start_date": "2022-07-05",
+        "end_date": "2025-08-26",
+        "reason_stopped": "progression"
+      },
+      {
+        "drug_or_procedure": "tucatinib plus trastuzumab plus capecitabine",
+        "setting": "metastatic",
+        "line": 3,
+        "start_date": "2025-09-16",
+        "end_date": null,
+        "reason_stopped": null
+      }
+    ],
+    "surgeries": [
+      {
+        "procedure": "left modified radical mastectomy",
+        "date": "2020-01-14"
+      }
+    ],
+    "radiation": [
+      {
+        "site": "left chest wall and regional nodes",
+        "start_date": "2020-03-02",
+        "end_date": "2020-04-10",
+        "purpose": "adjuvant local therapy"
+      },
+      {
+        "site": "cerebellar metastases",
+        "start_date": "2025-10-06",
+        "end_date": "2025-10-06",
+        "purpose": "stereotactic radiosurgery"
+      }
+    ],
+    "recent_labs": {
+      "date": "2026-10-06",
+      "ANC_x10_9_per_L": 2.2,
+      "platelets_x10_9_per_L": 119,
+      "hemoglobin_g_per_dL": 10.1,
+      "creatinine_mg_per_dL": 0.91,
+      "creatinine_clearance_mL_per_min": 69,
+      "total_bilirubin_mg_per_dL": 0.6,
+      "AST_U_per_L": 34,
+      "ALT_U_per_L": 31
+    },
+    "LVEF_percent": 58,
+    "comorbidities": [
+      "hypothyroidism",
+      "history of grade 1 trastuzumab deruxtecan-associated pneumonitis, resolved in 2024"
+    ],
+    "current_medications": [
+      "tucatinib",
+      "capecitabine",
+      "trastuzumab",
+      "levothyroxine",
+      "denosumab"
+    ],
+    "pregnancy_contraception_status": "not applicable; postmenopausal",
+    "missing_fields": [],
+    "one_line_summary": "61-year-old woman with HER2-positive metastatic breast cancer previously treated with THP and T-DXd, now on tucatinib/trastuzumab/capecitabine with treated stable cerebellar metastases."
+  }
+]

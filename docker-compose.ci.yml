@@ -1,0 +1,53 @@
+# docker-compose.ci.yml - ci only (github actions smoke test). layered on top of docker-compose.yaml:
+#   docker compose -f docker-compose.yaml -f docker-compose.ci.yml up -d --wait api frontend
+# swaps cloud sql for a throwaway postgres (same service name, so the api's DB_HOST stays
+# cloud-postgres) w the real schemas + tests/smoke/seed.sql. no cloud sql, no gemini calls
+
+# own container + network names, so this can run next to the normal dev containers on a laptop
+networks:
+    default:
+        name: triage-ci-network
+
+services:
+    cloud-postgres:
+        container_name: triage-ci-postgres
+        image: pgvector/pgvector:pg17  # postgres w the vector extension (embeddings_schema.sql needs it)
+        command: ["postgres"]
+        environment:
+            POSTGRES_PASSWORD: ci
+            POSTGRES_DB: trials
+        volumes:
+            # the image runs every .sql in this folder once, in name order, when the db is created
+            - ./src/ingester/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+            - ./src/ingester/embeddings_schema.sql:/docker-entrypoint-initdb.d/02_embeddings_schema.sql:ro
+            - ./src/patients/schema.sql:/docker-entrypoint-initdb.d/03_patients_schema.sql:ro
+            - ./tests/smoke/seed.sql:/docker-entrypoint-initdb.d/04_seed.sql:ro
+        healthcheck:
+            test: ["CMD", "pg_isready", "-U", "postgres", "-d", "trials"]
+            interval: 2s
+            timeout: 5s
+            retries: 30
+            start_period: 5s
+            start_interval: 1s
+
+    api:
+        container_name: triage-ci-api
+        # !override = replace the dev volumes instead of adding to them: no code folder mounted, so
+        # ci runs the code built into the image (the dev mount also breaks on github's file owners)
+        volumes: !override
+            - ../secrets:/secrets:ro
+        build:
+            args:
+                SKIP_TESTS: "1"  # the ci build job already ran the tests on this commit
+        environment:
+            DB_PASSWORD: ci
+            DB_NAME: trials
+            GCP_PROJECT: ac215-triage
+            # ci writes the GCP_CI_KEY secret here (../secrets is mounted at /secrets). /health only
+            # fetches a login token w it to prove gcp works - free, no gemini calls
+            GOOGLE_APPLICATION_CREDENTIALS: /secrets/ci-key.json
+
+    frontend:
+        container_name: triage-ci-frontend
+        # no code folder mount (see api): vite couldn't write its temp file into it on github
+        volumes: !reset []

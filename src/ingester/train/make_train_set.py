@@ -19,8 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(HERE, "..", "eval"))
 
-from make_eval_set import EXCLUDE, load_criteria, pick_random, write_csv  # noqa: E402
-from snapshot_trials import load_snapshot  # noqa: E402
+from make_eval_set import EXCLUDE, load_criteria, pick_random, write_csv
+from snapshot_trials import load_snapshot
 
 TRAIN_SEED = 3150
 N_TRAIN = 1500

@@ -7,7 +7,13 @@ import psycopg
 from fastapi import APIRouter, Body, HTTPException, Query
 from google import genai
 from google.genai import errors, types
-from rag_filters import TAG_MODEL, TAG_VERSION, demographic_rows, excluded_trials, patient_facts
+from rag_filters import (
+    TAG_MODEL,
+    TAG_VERSION,
+    demographic_rows,
+    excluded_trials,
+    patient_facts,
+)
 from trials_api import get_connection
 
 router = APIRouter()

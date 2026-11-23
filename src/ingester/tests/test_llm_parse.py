@@ -193,3 +193,92 @@ def test_by_length_puts_short_criteria_first():
             {"criterion_id": "b", "text": "short"},
             {"criterion_id": "c", "text": "medium text"}]
     assert [c["criterion_id"] for c in by_length(todo)] == ["b", "c", "a"]
+
+
+# main() = the whole `python llm_parse.py ...` run, w a fake qwen (no torch, no model download)
+# against the throwaway db above. checks what gets saved, not how the model is called
+
+def fake_qwen(monkeypatch):
+    # stands in for try_qwen: same names llm_parse imports, canned replies
+    # ("age" criteria -> valid json, anything else -> not json)
+    import types
+
+    def ask(tok, model, device, prompt, system=None, max_new_tokens=200):
+        return GOOD if "age" in prompt else "not json"
+
+    def ask_batch(tok, model, device, prompts, system=None, max_new_tokens=200):
+        return [ask(tok, model, device, p) for p in prompts]
+
+    fake = types.SimpleNamespace(MODEL_NAME="fake-qwen", load_model=lambda: (None, None, "cpu"),
+                                 ask=ask, ask_batch=ask_batch)
+    monkeypatch.setitem(sys.modules, "try_qwen", fake)
+
+
+def saved(conn):
+    return conn.execute("select criterion_id, model, prompt_version, valid_json from llm_criteria "
+                        "order by criterion_id").fetchall()
+
+
+def test_main_tags_every_criterion(conn, monkeypatch, capsys):
+    from llm_parse import main
+
+    fake_qwen(monkeypatch)
+    conn.commit()  # main opens its own connection -> it only sees committed rows
+    main(["--batch-size", "2"])
+    rows = saved(conn)
+    assert len(rows) == 4  # every criterion, batched 2 at a time
+    assert {(r["model"], r["prompt_version"]) for r in rows} == {("fake-qwen", PROMPT_VERSION)}
+    assert sum(r["valid_json"] for r in rows) == 2  # the 2 "age > 18" criteria
+    assert "parsed 4, valid json 2/4, batch size 2" in capsys.readouterr().out
+
+
+def test_main_second_run_has_nothing_to_do(conn, monkeypatch, capsys):
+    # everything already tagged -> stops before loading the model (= safe to rerun the cloud job)
+    from llm_parse import main
+
+    fake_qwen(monkeypatch)
+    conn.commit()
+    main([])
+    with pytest.raises(SystemExit) as stop:
+        main([])
+    assert stop.value.code == 0
+    assert "nothing to parse" in capsys.readouterr().out
+
+
+def test_main_one_trial_and_limit(conn, monkeypatch):
+    from llm_parse import main
+
+    fake_qwen(monkeypatch)
+    conn.commit()
+    main(["NCT00000002", "--limit", "1"])
+    assert [r["criterion_id"] for r in saved(conn)] == ["NCT00000002-inclusion-0"]
+
+
+def test_main_prompt_file_sets_version(conn, monkeypatch):
+    # --prompt prompts/prompt_v4.py -> rows saved under that file's version (v4), like the cloud run
+    from llm_parse import main
+
+    fake_qwen(monkeypatch)
+    conn.commit()
+    prompt = os.path.join(os.path.dirname(__file__), "..", "prompts", "prompt_v4.py")
+    main(["--prompt", prompt, "--limit", "1"])
+    assert saved(conn)[0]["prompt_version"] == "v4"
+
+
+def test_main_stops_on_wrong_adapter_prompt(tmp_path, monkeypatch):
+    # adapter trained w v4, run w the default v2 prompt -> exit before touching the db
+    from llm_parse import main
+
+    fake_qwen(monkeypatch)
+    (tmp_path / "train_config.json").write_text('{"prompt_version": "v4", "n_train": 1500}')
+    with pytest.raises(SystemExit):
+        main(["--adapter", str(tmp_path)])
+
+
+def test_parse_criterion_one_at_a_time(monkeypatch):
+    from llm_parse import parse_criterion
+
+    fake_qwen(monkeypatch)
+    raw, data = parse_criterion(None, None, "cpu", "age > 18")
+    assert raw == GOOD and data["types"] == ["numeric"]
+    assert parse_criterion(None, None, "cpu", "pregnant")[1] is None

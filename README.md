@@ -654,7 +654,8 @@ Each run is a Vertex AI **custom job** on `n1-standard-4` + 1 × NVIDIA T4, runn
 ```bash
 # 1. build + push the image, tagged with the commit
 cd src/ingester
-docker build --platform linux/amd64 --build-arg UV_SYNC_ARGS="--group llm --group train" \
+# SKIP_TESTS=1: the tests crash under x86 emulation on a mac - they run in ci on every push instead
+docker build --platform linux/amd64 --build-arg SKIP_TESTS=1 --build-arg UV_SYNC_ARGS="--group llm --group train" \
   -t us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:$(git rev-parse --short HEAD) .
 docker push us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:$(git rev-parse --short HEAD)
 
@@ -811,7 +812,11 @@ Always build with `--platform linux/amd64`. On an Apple Silicon Mac, a default b
 
 ```bash
 # 1. build the image
-docker build --platform linux/amd64 -t $REGISTRY/api:$TAG src/api
+# --build-context: the api's tests need the ingester + patients schemas. SKIP_TESTS=1: the tests
+# crash under x86 emulation on a mac - they run in ci (github actions) on every push instead
+docker build --platform linux/amd64 --build-arg SKIP_TESTS=1 \
+  --build-context ingester=src/ingester --build-context patients=src/patients \
+  -t $REGISTRY/api:$TAG src/api
 # 2. push it to Artifact Registry
 docker push $REGISTRY/api:$TAG
 

@@ -19,7 +19,7 @@ import sys
 from itertools import combinations
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from score_qwen import SPLITS, TYPES, is_tagged, read_csv, score  # noqa: E402
+from score_qwen import SPLITS, TYPES, is_tagged, read_csv, score
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "bootstrap_ci.csv")

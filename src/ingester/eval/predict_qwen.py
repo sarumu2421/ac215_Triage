@@ -28,8 +28,8 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import llm_parse # noqa: E402
-from llm_parse import TYPES, parse_output # noqa: E402
+import llm_parse
+from llm_parse import TYPES, parse_output
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVAL_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "..", "data", "eval"))
