@@ -42,11 +42,39 @@ jobs:
           --build-context patients=src/patients
           -t triage-${{ matrix.service }}:ci src/${{ matrix.service }}
 
+  # smoke test: start the whole app (api + frontend + a throwaway postgres instead of cloud sql,
+  # see docker-compose.ci.yml), then check the containers start + talk to each other
+  # (tests/smoke = the "build environment" test suite; e2e / acceptance tests go there too)
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE: docker compose -f docker-compose.yaml -f docker-compose.ci.yml
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      # /health's gcp check needs a key: the GCP_CI_KEY secret, written where compose mounts
+      # ../secrets. it only fetches a login token (free); no gemini calls in these tests
+      - name: write the gcp key for /health
+        env:
+          KEY: ${{ secrets.GCP_CI_KEY }}
+        run: |
+          mkdir -p ../secrets
+          (umask 077 && printf '%s' "$KEY" > ../secrets/ci-key.json)
+      # --wait = return once every container's healthcheck passes (fails if one never does)
+      - run: $COMPOSE up -d --build --wait api frontend
+      - run: uvx pytest -v tests/smoke
+      # if anything above failed, print what the containers said
+      - if: failure()
+        run: $COMPOSE logs
+      - if: always()
+        run: $COMPOSE down -v
+
   # push the images to artifact registry, so deploy (pulumi) can use them. only on the integrate
-  # branch, or by hand ("run workflow" button). needs = runs after lint + build pass for this commit
+  # branch, or by hand ("run workflow" button). needs = runs after lint + build + smoke pass
   push:
     name: push ${{ matrix.service }}
-    needs: [lint, build]
+    needs: [lint, build, smoke]
     if: github.ref == 'refs/heads/integrate' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
