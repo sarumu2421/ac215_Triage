@@ -167,7 +167,7 @@ If something goes wrong, you get a 404 for a trial or patient ID that doesn't ex
 
    `DB_HOST` is not in `.env`. Compose sets it to `cloud-postgres` for every service that needs the database.
 
-   The API code also reads `MATCH_MODEL`, `MATCH_THINKING_LEVEL`, `LLM_MODEL` and `LLM_PROMPT_VERSION`, but `docker-compose.yaml` doesn't pass them to the container, so putting them in `.env` has no effect and the code defaults are used. The `LLM_*` defaults (`Qwen/Qwen2.5-1.5B-Instruct` / `v2`) are the base-Qwen tags; the deployed API serves the fine-tuned ones (`LLM_MODEL=Qwen/Qwen2.5-1.5B-Instruct+lora_n1500`, `LLM_PROMPT_VERSION=v4`, set on Cloud Run with `gcloud run services update triage-api --update-env-vars=...`). To override one for a run, stop the running API (`docker compose stop api`) and start it with the variable set: `docker compose run --rm --service-ports -e MATCH_MODEL=<model> api`.
+   The API code also reads `MATCH_MODEL`, `MATCH_THINKING_LEVEL`, `LLM_MODEL` and `LLM_PROMPT_VERSION`, but `docker-compose.yaml` doesn't pass them to the container, so putting them in `.env` has no effect and the code defaults are used. The `LLM_*` defaults (`Qwen/Qwen2.5-1.5B-Instruct+lora_n1500` / `v4`) are the fine-tuned tags, the same ones matching uses; the deployed API sets the same values explicitly (`LLM_MODEL=Qwen/Qwen2.5-1.5B-Instruct+lora_n1500`, `LLM_PROMPT_VERSION=v4`, set on Cloud Run with `gcloud run services update triage-api --update-env-vars=...`). To override one for a run, stop the running API (`docker compose stop api`) and start it with the variable set: `docker compose run --rm --service-ports -e MATCH_MODEL=<model> api`.
 
 3. **Build the images:**
 

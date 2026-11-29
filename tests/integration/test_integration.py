@@ -27,6 +27,8 @@ def test_trial_detail_has_its_criteria():
     status, trial = call(f"{API}/trials/NCT00000002")
     assert status == 200
     assert [c["section"] for c in trial["criteria"]] == ["inclusion", "inclusion", "exclusion"]
+    # the fine-tuned qwen tags (seed.sql) show up, same model as matching uses
+    assert trial["criteria"][0]["llm_items"][0]["concept"] == "HER2-positive breast cancer"
 
 
 def test_unknown_trial_is_404():
