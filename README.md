@@ -979,7 +979,7 @@ Settings are in `deploy/Pulumi.dev.yaml`: `scaledownSeconds` (idle time before s
 
 ```bash
 brew install pulumi                                  # the Pulumi CLI
-gcloud components install gke-gcloud-auth-plugin    # kubectl + Pulumi log in to GKE through it
+gcloud components install gke-gcloud-auth-plugin    # kubectl logs in to GKE through it (Pulumi uses an access token)
 gcloud auth application-default login               # Pulumi's GCP provider uses these credentials
 
 # Pulumi state goes in a GCS bucket (no Pulumi Cloud account needed)
