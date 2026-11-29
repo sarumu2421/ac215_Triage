@@ -41,7 +41,8 @@ def test_health_db_and_gcp_ok():
 
 def test_trials_come_from_the_db():
     _, trials = get_json(f"{API}/trials")
-    assert [t["nct_id"] for t in trials] == ["NCT00000001"]
+    # sorted by nct_id; tests/integration/seed.sql adds NCT00000002-3 after it
+    assert trials[0]["nct_id"] == "NCT00000001"
     assert trials[0]["n_criteria"] == 1
 
 

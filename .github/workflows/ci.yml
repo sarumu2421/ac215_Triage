@@ -42,10 +42,11 @@ jobs:
           --build-context patients=src/patients
           -t triage-${{ matrix.service }}:ci src/${{ matrix.service }}
 
-  # smoke test: start the whole app (api + frontend + a throwaway postgres instead of cloud sql,
-  # see docker-compose.ci.yml), then check the containers start + talk to each other
-  # (tests/smoke = the "build environment" test suite; e2e / acceptance tests go there too)
+  # smoke + integration tests: start the whole app (api + frontend + a throwaway postgres instead
+  # of cloud sql + a fake gemini, see docker-compose.ci.yml), then check the containers start +
+  # talk to each other (tests/smoke) and the full matching flow works across them (tests/integration)
   smoke:
+    name: smoke + integration
     needs: build
     runs-on: ubuntu-latest
     env:
@@ -54,7 +55,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.0
       # /health's gcp check needs a key: the GCP_CI_KEY secret, written where compose mounts
-      # ../secrets. it only fetches a login token (free); no gemini calls in these tests
+      # ../secrets. it only fetches a login token (free); gemini calls go to fake-gemini
       - name: write the gcp key for /health
         env:
           KEY: ${{ secrets.GCP_CI_KEY }}
@@ -66,7 +67,7 @@ jobs:
           chmod 644 ../secrets/ci-key.json
       # --wait = return once every container's healthcheck passes (fails if one never does)
       - run: $COMPOSE up -d --build --wait api frontend
-      - run: uvx pytest -v tests/smoke
+      - run: uvx pytest -v tests/smoke tests/integration
       # if anything above failed, print what the containers said + /health's answer (which check failed)
       - if: failure()
         run: |
