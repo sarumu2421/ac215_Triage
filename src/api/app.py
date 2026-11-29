@@ -66,4 +66,6 @@ def health():
             results[name] = {"status": "error", "error": f"{type(e).__name__}: {e}"}
 
     all_ok = all(r["status"] == "ok" for r in results.values())
+    # the deployed build: its commit tag on GKE (APP_VERSION, set by deploy/__main__.py), "dev" elsewhere
+    results["version"] = os.environ.get("APP_VERSION", "dev")
     return JSONResponse(results, status_code=200 if all_ok else 503)

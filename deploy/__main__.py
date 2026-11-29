@@ -1,5 +1,7 @@
 # __main__.py - pulumi program: the triage api + frontend on GKE Autopilot, scaling to zero.
-# the same images as cloud run (Artifact Registry), the same cloud sql db + service account.
+# the newest images in Artifact Registry (<service>:latest, built + pushed by ci.yml on the integrate
+# branch), the same cloud sql db + service account as cloud run. a push to the deploy branch runs
+# this program in github actions (.github/workflows/deploy.yml).
 #
 #   browser -> edge (nginx, LoadBalancer = the public IP)
 #                -> keda http interceptor -> frontend pods (0..N)   /...
@@ -19,9 +21,6 @@ cfg = pulumi.Config()
 project = pulumi.Config("gcp").require("project")
 region = pulumi.Config("gcp").require("region")
 
-REGISTRY = f"us-central1-docker.pkg.dev/{project}/triage-artifact-repo"
-API_IMAGE = f"{REGISTRY}/api:{cfg.get('apiTag') or 'v3'}"
-FRONTEND_IMAGE = f"{REGISTRY}/frontend:{cfg.get('frontendTag') or 'v3'}"
 SQL_CONN = f"{project}:us-east1:trial-matcher-postgres"
 GSA = f"triage-service-acc@{project}.iam.gserviceaccount.com"
 KSA = "triage-api"  # kubernetes service account the api pods run as, linked to GSA
@@ -34,6 +33,23 @@ KEDA_REPO = k8s.helm.v3.RepositoryOptsArgs(repo="https://kedacore.github.io/char
 # the http add-on's request router, named after its chart: <chart>-interceptor-proxy in ns keda
 INTERCEPTOR = "http://keda-add-ons-http-interceptor-proxy.keda.svc.cluster.local:8080"
 API_HOST, FRONTEND_HOST = "triage-api", "triage-frontend"  # Host headers keda routes on
+
+
+def newest_image(service):
+    # the image to deploy: whatever <service>:latest points to in artifact registry (ci.yml's push
+    # job moves latest on every integrate build), or a pinned commit tag to roll back
+    # (pulumi config set apiTag <sha>). -> (image by digest, version = its commit tag).
+    # by digest, not by tag: a new build changes the spec, so kubernetes rolls out new pods
+    tag = cfg.get(f"{service}Tag") or "latest"
+    image = gcp.artifactregistry.get_docker_image_output(
+        project=project, location="us-central1", repository_id="triage-artifact-repo",
+        image_name=f"{service}:{tag}")
+    version = image.tags.apply(lambda tags: next((t for t in tags if t != "latest"), tag))
+    return image.self_link, version
+
+
+API_IMAGE, API_VERSION = newest_image("api")
+FRONTEND_IMAGE, FRONTEND_VERSION = newest_image("frontend")
 
 
 # ---------- GCP: cluster + permissions ----------
@@ -184,7 +200,7 @@ api = k8s.apps.v1.Deployment(
         # no `replicas`: KEDA owns the pod count (0..N), so `pulumi up` doesn't reset it
         "selector": {"match_labels": api_labels},
         "template": {
-            "metadata": {"labels": api_labels},
+            "metadata": {"labels": {**api_labels, "app.kubernetes.io/version": API_VERSION}},
             "spec": {
                 "service_account_name": KSA,
                 "init_containers": [{
@@ -201,6 +217,7 @@ api = k8s.apps.v1.Deployment(
                     "ports": [{"container_port": 8000}],
                     "env_from": [{"config_map_ref": {"name": api_config.metadata.name}},
                                  {"secret_ref": {"name": db_secret.metadata.name}}],
+                    "env": [{"name": "APP_VERSION", "value": API_VERSION}],  # commit tag of the image
                     "resources": {"requests": {"cpu": "500m", "memory": "1Gi"}},
                     # /health checks the db + gcp login -> not ready (no traffic) while cloud sql is off
                     "readiness_probe": {"http_get": {"path": "/health", "port": 8000},
@@ -231,7 +248,7 @@ frontend = k8s.apps.v1.Deployment(
     spec={
         "selector": {"match_labels": frontend_labels},
         "template": {
-            "metadata": {"labels": frontend_labels},
+            "metadata": {"labels": {**frontend_labels, "app.kubernetes.io/version": FRONTEND_VERSION}},
             "spec": {
                 "containers": [{
                     "name": "frontend",
@@ -239,7 +256,8 @@ frontend = k8s.apps.v1.Deployment(
                     "ports": [{"container_port": 3000}],
                     # not used for browser traffic (the edge sends /api/... straight to the api),
                     # but vite needs a valid target to start its proxy
-                    "env": [{"name": "API_URL", "value": "http://triage-api:8000"}],
+                    "env": [{"name": "API_URL", "value": "http://triage-api:8000"},
+                            {"name": "APP_VERSION", "value": FRONTEND_VERSION}],
                     "resources": {"requests": {"cpu": "250m", "memory": "1Gi"}},
                     # ready once vite listens, so the interceptor doesn't forward too early
                     "readiness_probe": {"tcp_socket": {"port": 3000}, "period_seconds": 2},
@@ -358,6 +376,10 @@ edge_svc = k8s.core.v1.Service(
 # ---------- outputs (pulumi stack output) ----------
 
 pulumi.export("url", edge_svc.status.load_balancer.ingress[0].ip.apply(lambda ip: f"http://{ip}"))
+pulumi.export("api_version", API_VERSION)  # the commit tags now deployed
+pulumi.export("frontend_version", FRONTEND_VERSION)
+pulumi.export("api_image", API_IMAGE)
+pulumi.export("frontend_image", FRONTEND_IMAGE)
 pulumi.export("cluster", cluster.name)
 pulumi.export("kubectl_login", pulumi.Output.concat(
     "gcloud container clusters get-credentials ", cluster.name, f" --region={region} --project={project}"))

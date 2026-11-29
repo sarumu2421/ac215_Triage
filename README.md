@@ -379,7 +379,7 @@ docker compose run --rm data-versioning dvc pull
 ### `api`: HTTP API
 
 - FastAPI, served by `uvicorn app:app` on port **8000**.
-- Endpoints in `app.py`: `GET /` (placeholder) and `GET /health` (checks the database connection and that GCP credentials match `GCP_PROJECT`).
+- Endpoints in `app.py`: `GET /` (placeholder) and `GET /health` (checks the database connection and that GCP credentials match `GCP_PROJECT`, and returns `version`: the deployed commit tag on GKE from `APP_VERSION`, `dev` elsewhere).
 - `trials_api.py`: `GET /trials` and `GET /trials/{nct_id}` (trial list, and one trial with its criteria, keyword tags and Qwen results).
 - `patients_api.py`: `GET /patients` (every row of the `patients` table, as the full original record, same shape as `chatgpt_patients.json`). The frontend's patient dropdown uses it.
 - `retrieval_api.py` (RAG retrieval): the top-k inclusion criteria most similar to a patient, by cosine similarity over `criterion_embeddings` (filled by `embedder`).
@@ -971,7 +971,9 @@ What `deploy/__main__.py` creates:
 | `HTTPScaledObject` per app | 0 to `maxReplicas` pods; a new API pod per 2 requests in flight, a new frontend pod per 20 |
 | `triage-edge` (nginx) + LoadBalancer Service | The public IP. Sends `/api/...` (prefix stripped) and everything else to the interceptor, with the Host header KEDA routes on. A plain L4 load balancer, so no HTTP timeout cuts off 60–90 s matches |
 
-Settings are in `deploy/Pulumi.dev.yaml`: `apiTag` / `frontendTag` (image tags), `scaledownSeconds` (idle time before scaling to 0, default 300) and `maxReplicas` (default 3).
+Images: Pulumi deploys the **newest build** of each one, i.e. whatever `api:latest` / `frontend:latest` points to in Artifact Registry (moved by every `integrate` build, see [Continuous deployment](#continuous-deployment)). It deploys the image by digest, so a new build always rolls out new pods, and puts the build's commit tag on the pods as `APP_VERSION` (and the label `app.kubernetes.io/version`).
+
+Settings are in `deploy/Pulumi.dev.yaml`: `scaledownSeconds` (idle time before scaling to 0, default 300), `maxReplicas` (default 3), and optionally `apiTag` / `frontendTag` to pin a commit tag instead of the newest build (for a rollback).
 
 ### One-time setup
 
@@ -1002,7 +1004,61 @@ pulumi up               # create / update (~10 min the first time: cluster + KED
 pulumi stack output url # http://<ip>  (plain http, no certificate)
 ```
 
-To deploy a new image: build and push a new tag as in [Redeploy the API to Cloud Run](#redeploy-the-api-to-cloud-run) (steps 1 and 2 only), then `pulumi config set apiTag <tag>` (or `frontendTag`) and `pulumi up`. To roll back, set the previous tag and `pulumi up` again.
+Normally you don't run this by hand: a merge into the `deploy` branch runs it in GitHub Actions (see [Continuous deployment](#continuous-deployment)). Running it locally deploys the same thing, the newest images.
+
+```bash
+pulumi stack output api_version        # the commit now deployed (also: kubectl get pods -L app.kubernetes.io/version, or curl <url>/api/health)
+
+# roll back: pin the previous commit tag (from the Actions history or `gcloud artifacts docker images list`)
+pulumi config set apiTag <sha>         # and/or frontendTag
+pulumi up
+# back to the newest build
+pulumi config rm apiTag && pulumi up
+```
+
+A pin is saved in `Pulumi.dev.yaml`: commit it to the `deploy` branch, or the next CD run goes back to the newest build.
+
+### Continuous deployment
+
+Three branches, each merge done by hand; GitHub Actions does the rest:
+
+```
+feature branch ─PR─► main ─merge─► integrate ─────────────────────────► deploy
+                     │             │                                    │
+                     ci.yml:       ci.yml: the same tests, then         deploy.yml: pulumi up
+                     lint, build,  build all images + push them to      with the newest images
+                     unit, smoke,  Artifact Registry as <sha> + latest  (no tests, no builds)
+                     integration,
+                     e2e tests
+```
+
+| You do | GitHub Actions does |
+|---|---|
+| PR: feature branch → `main` | `ci.yml`: lint, build (+ unit tests), then the whole app in Docker: smoke, integration and browser e2e tests. Nothing is pushed |
+| Merge `main` → `integrate` | `ci.yml`: the same tests, then the `push` job builds every image and pushes it as `<commit sha>` and `latest` |
+| **Wait for that run to be green** | |
+| Merge `integrate` → `deploy` | `deploy.yml`: `pulumi up`, which looks up `api:latest` / `frontend:latest` and rolls them out on GKE. The run's summary shows the deployed versions and the URL |
+
+```bash
+# the two merges, from the command line (or open PRs on GitHub: base integrate <- main, then deploy <- integrate)
+git checkout integrate && git pull && git merge origin/main && git push
+#   ... wait until the Actions run on integrate passes ...
+git checkout deploy && git pull && git merge origin/integrate && git push
+```
+
+- **Merge to `deploy` only after the `integrate` run passes.** Until then `latest` still points to the previous build, and that's what gets deployed.
+- `ci.yml` doesn't run on the `deploy` branch: those images were already tested on `integrate`.
+- **Redeploy without a new commit** (e.g. after the cluster was destroyed and recreated): Actions → Deploy → **Run workflow** on `deploy`.
+- **Cloud SQL must be on during a deploy** if an API pod is running: Pulumi waits for the new pod to pass `/health`. If the API is scaled to 0, the deploy only updates the template.
+- Only one deploy runs at a time (`concurrency` in `deploy.yml`); a second merge waits for the first.
+
+GitHub secrets it uses (added by the repo owner under Settings → Secrets and variables → Actions):
+
+| Secret | What |
+|---|---|
+| `GCP_DEPLOY_KEY` | JSON key of the `triage-deploy` service account, used only by `deploy.yml`. Roles: Kubernetes Engine Admin and Browser (project), Service Account User on the Compute Engine default service account, Service Account Admin on `triage-service-acc`, Artifact Registry Administrator on `triage-artifact-repo`, Secret Manager Secret Accessor + Viewer on `DB_PASSWORD`, Storage Object Admin on `gs://ac215-triage-pulumi` |
+| `PULUMI_CONFIG_PASSPHRASE` | The `dev` stack's passphrase (decrypts the DB password in Pulumi's state) |
+| `GCP_CI_KEY` | (existing) `ci.yml`'s key: pushes images, `/health` in the smoke test. It can't deploy |
 
 ### Scale to zero in practice
 

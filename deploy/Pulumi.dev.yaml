@@ -1,9 +1,9 @@
 config:
   gcp:project: ac215-triage
   gcp:region: us-east1
-  # image tags in Artifact Registry - change + `pulumi up` to deploy a new version
-  triage:apiTag: v3
-  triage:frontendTag: v3
+  # images: the newest build (api:latest / frontend:latest in Artifact Registry) by default.
+  # to roll back, pin a commit tag: pulumi config set apiTag <sha> (or frontendTag) + pulumi up;
+  # pulumi config rm apiTag goes back to the newest
   # scale to zero: pods go to 0 after this many seconds w no requests
   triage:scaledownSeconds: "300"
   triage:maxReplicas: "3"

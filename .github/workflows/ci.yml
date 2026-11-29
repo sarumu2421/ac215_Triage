@@ -2,7 +2,9 @@
 name: CI
 
 on:
-  push:               # every push, any branch
+  push:               # every push, any branch except deploy: that one only deploys
+    branches-ignore:  # images already tested + pushed on integrate (see deploy.yml)
+      - deploy
   workflow_dispatch:  # + a "run workflow" button under the actions tab
 
 jobs:
