@@ -1,9 +1,13 @@
 # docker-compose.ci.yml - ci only (github actions smoke test). layered on top of docker-compose.yaml:
 #   docker compose -f docker-compose.yaml -f docker-compose.ci.yml up -d --wait api frontend
 # swaps cloud sql for a throwaway postgres (same service name, so the api's DB_HOST stays
-# cloud-postgres) w the real schemas + tests/smoke/seed.sql. no cloud sql, no gemini calls
+# cloud-postgres) w the real schemas + tests/smoke/seed.sql + tests/integration/seed.sql, and
+# gemini for a fake (fake-gemini). no cloud sql, no real gemini calls
 
-# own container + network names, so this can run next to the normal dev containers on a laptop
+# own project, container + network names, so this can run next to the normal dev containers on a
+# laptop (w/o its own project name, `down` here would also remove the dev containers)
+name: triage-ci
+
 networks:
     default:
         name: triage-ci-network
@@ -22,6 +26,7 @@ services:
             - ./src/ingester/embeddings_schema.sql:/docker-entrypoint-initdb.d/02_embeddings_schema.sql:ro
             - ./src/patients/schema.sql:/docker-entrypoint-initdb.d/03_patients_schema.sql:ro
             - ./tests/smoke/seed.sql:/docker-entrypoint-initdb.d/04_seed.sql:ro
+            - ./tests/integration/seed.sql:/docker-entrypoint-initdb.d/05_integration_seed.sql:ro
         healthcheck:
             test: ["CMD", "pg_isready", "-U", "postgres", "-d", "trials"]
             interval: 2s
@@ -46,6 +51,19 @@ services:
             # ci writes the GCP_CI_KEY secret here (../secrets is mounted at /secrets). /health only
             # fetches a login token w it to prove gcp works - free, no gemini calls
             GOOGLE_APPLICATION_CREDENTIALS: /secrets/ci-key.json
+            # google-genai sends every gemini call here instead of vertex ai (no cost, same answers)
+            GOOGLE_VERTEX_BASE_URL: http://fake-gemini:8080/
+        depends_on:
+            fake-gemini:
+                condition: service_started
+
+    # stand-in for gemini in the integration tests (tests/integration/fake_gemini.py, std lib only)
+    fake-gemini:
+        container_name: triage-ci-fake-gemini
+        image: python:3.12-slim
+        command: ["python", "/fake_gemini.py"]
+        volumes:
+            - ./tests/integration/fake_gemini.py:/fake_gemini.py:ro
 
     frontend:
         container_name: triage-ci-frontend

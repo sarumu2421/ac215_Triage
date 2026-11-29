@@ -7,10 +7,11 @@ from psycopg.rows import dict_row
 router = APIRouter()
 
 # which llm results the api serves - api can't import ingester/llm_parse.py
-# (separate container), so set here. env vars let us switch to 7b / a fine-tuned
-# model later w/o code changes
-LLM_MODEL = os.environ.get("LLM_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
-LLM_PROMPT_VERSION = os.environ.get("LLM_PROMPT_VERSION", "v2")
+# (separate container), so set here. env vars let us switch models w/o code changes.
+# default = the fine-tuned tags the full gcp run saved, same as rag_filters.TAG_MODEL /
+# TAG_VERSION (matching). was base qwen v2 -> detail page showed empty tags locally
+LLM_MODEL = os.environ.get("LLM_MODEL", "Qwen/Qwen2.5-1.5B-Instruct+lora_n1500")
+LLM_PROMPT_VERSION = os.environ.get("LLM_PROMPT_VERSION", "v4")
 
 
 def get_connection():
