@@ -5,7 +5,7 @@ Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and 
 
 All services run in Docker and are orchestrated with `docker compose`. This README is the single source of setup documentation for every service.
 
-**Deployed app:** the `api` and `frontend` run on Cloud Run. To rebuild an image, push it to Artifact Registry and redeploy it, see [Deploying to Cloud Run](#deploying-to-cloud-run-artifact-registry--cloud-run). To read the deployed services' logs, see [Cloud Run logs](#cloud-run-logs).
+**Deployed app:** the `api` and `frontend` run on Cloud Run. To rebuild an image, push it to Artifact Registry and redeploy it, see [Deploying to Cloud Run](#deploying-to-cloud-run-artifact-registry--cloud-run). To read the deployed services' logs, see [Cloud Run logs](#cloud-run-logs). The same images also run on Kubernetes (GKE), scaling to zero, from the Pulumi project in `deploy/`: see [Deploying to Kubernetes (GKE + Pulumi)](#deploying-to-kubernetes-gke--pulumi).
 
 ---
 
@@ -23,6 +23,7 @@ ac215_Triage/
 │   ├── patients.dvc        #   -> data/patients/: synthetic patients
 │   ├── eval.dvc            #   -> data/eval/: hand-labeled criterion eval set
 │   └── train.dvc           #   -> data/train/: Gemini-labeled training set for fine-tuning Qwen
+├── deploy/                 # Pulumi project: GKE cluster + KEDA scale-to-zero (see Deploying to Kubernetes)
 ├── docs/                   # evidence/ms3/ (screenshots per milestone objective)
 └── src/
     ├── api/                # FastAPI service (port 8000)
@@ -945,6 +946,105 @@ gcloud run services update-traffic triage-api --region=$REGION --to-revisions=<r
 - **Cloud Run:** scales to zero when idle, so it costs nothing between requests. `--max-instances=2` caps how many copies can run at once. That limits how fast a burst of requests to the public URL can run up the Gemini bill, but doesn't stop it.
 - **Cloud SQL:** bills all the time while it's on, even when nothing connects. This is most of the cost. Stop it when you're done; see [Loading trial data into Cloud SQL](#loading-trial-data-into-cloud-sql-shared-database). While it's stopped, the deployed API's `/health` returns 503 and matching fails.
 - **Artifact Registry:** billed for image storage. Delete old tags you no longer need.
+
+## Deploying to Kubernetes (GKE + Pulumi)
+
+The same `api` and `frontend` images also run on **GKE Autopilot**, managed by the **Pulumi** project in `deploy/` (Python). One `pulumi up` creates everything below, and `pulumi destroy` removes it. Both pods **scale to zero** after 5 minutes without requests and start again on the next one.
+
+```
+browser ─► triage-edge (nginx, LoadBalancer = public IP, always on)
+             ├─ /api/...  ─► KEDA HTTP interceptor ─► triage-api pods (0..3)  + Cloud SQL proxy sidecar ─► Cloud SQL
+             └─ /...      ─► KEDA HTTP interceptor ─► triage-frontend pods (0..3)
+```
+
+What `deploy/__main__.py` creates:
+
+| Resource | What it does |
+|---|---|
+| GKE Autopilot cluster `triage-cluster` (`us-east1`) | Google manages the nodes; Workload Identity is on by default |
+| IAM: Artifact Registry Reader for the nodes' service account | Lets the nodes pull the images (without it: `ImagePullBackOff`, 403) |
+| IAM: Workload Identity link | Pods running as the Kubernetes service account `triage-api` act as `triage-service-acc` (Cloud SQL Client, Vertex AI User). No key file |
+| Secret `db-password` | Copied from the `DB_PASSWORD` secret in Secret Manager (kept encrypted in Pulumi's state) |
+| `triage-api` Deployment + Service | The API image, with the **Cloud SQL Auth Proxy as a sidecar** (GKE has no built-in Cloud SQL connector like Cloud Run). `DB_HOST=127.0.0.1` |
+| `triage-frontend` Deployment + Service | The frontend image |
+| KEDA + KEDA HTTP add-on (Helm charts `keda` 2.21.0, `keda-add-ons-http` 0.16.0) | Scale to zero: the interceptor counts requests per app, holds a request while a pod starts from zero, then forwards it |
+| `HTTPScaledObject` per app | 0 to `maxReplicas` pods; a new API pod per 2 requests in flight, a new frontend pod per 20 |
+| `triage-edge` (nginx) + LoadBalancer Service | The public IP. Sends `/api/...` (prefix stripped) and everything else to the interceptor, with the Host header KEDA routes on. A plain L4 load balancer, so no HTTP timeout cuts off 60–90 s matches |
+
+Settings are in `deploy/Pulumi.dev.yaml`: `apiTag` / `frontendTag` (image tags), `scaledownSeconds` (idle time before scaling to 0, default 300) and `maxReplicas` (default 3).
+
+### One-time setup
+
+```bash
+brew install pulumi                                  # the Pulumi CLI
+gcloud components install gke-gcloud-auth-plugin    # kubectl + Pulumi log in to GKE through it
+gcloud auth application-default login               # Pulumi's GCP provider uses these credentials
+
+# Pulumi state goes in a GCS bucket (no Pulumi Cloud account needed)
+gcloud storage buckets create gs://ac215-triage-pulumi --location=us-east1 --project=ac215-triage
+cd deploy
+pulumi login gs://ac215-triage-pulumi
+export PULUMI_CONFIG_PASSPHRASE='<pick one, share it with the team>'   # encrypts secrets in the state
+pulumi stack select dev --create
+```
+
+If a `triage-cluster` was already created by hand with `gcloud`, delete it first (`gcloud container clusters delete triage-cluster --region=us-east1`), or Pulumi fails with "already exists".
+
+### Deploy
+
+Cloud SQL must be on, or the API pod never becomes ready and `pulumi up` waits until it times out.
+
+```bash
+cd deploy
+export PULUMI_CONFIG_PASSPHRASE='<the passphrase>'
+pulumi preview          # what would change
+pulumi up               # create / update (~10 min the first time: cluster + KEDA)
+pulumi stack output url # http://<ip>  (plain http, no certificate)
+```
+
+To deploy a new image: build and push a new tag as in [Redeploy the API to Cloud Run](#redeploy-the-api-to-cloud-run) (steps 1 and 2 only), then `pulumi config set apiTag <tag>` (or `frontendTag`) and `pulumi up`. To roll back, set the previous tag and `pulumi up` again.
+
+### Scale to zero in practice
+
+```bash
+$(pulumi stack output kubectl_login)   # point kubectl at the cluster
+kubectl get pods -w                    # watch pods come and go (one line per status change); Ctrl+C
+kubectl get httpscaledobjects          # the scaling rules
+```
+
+- After `scaledownSeconds` with no requests, `triage-api` and `triage-frontend` go to **0 pods**. The edge, the interceptor and KEDA keep running.
+- The next request is held while a pod starts: about 30 s, or up to ~3 min if Autopilot has to add a node first. The page just loads slowly; it doesn't error.
+- The patient list calls the API too, so the first page load after idle wakes both apps.
+
+### Kubernetes logs
+
+Container output goes to **Cloud Logging** automatically, with nothing to set up. CPU and memory go to **Cloud Monitoring**.
+
+```bash
+kubectl logs -f deploy/triage-api -c api              # the API: one [1]..[5] line per matching step
+kubectl logs -f deploy/triage-api -c cloud-sql-proxy  # database connection
+kubectl logs -f deploy/triage-frontend
+kubectl logs -n keda -l app.kubernetes.io/component=interceptor   # routing + cold starts
+kubectl top pods                                      # CPU / memory per pod
+
+# history, kept after pods scale to 0 (kubectl logs only shows running pods)
+gcloud logging read 'resource.type="k8s_container" AND resource.labels.cluster_name="triage-cluster" AND resource.labels.container_name="api" AND textPayload:"V029"' \
+  --freshness=1d --order=asc --format='value(timestamp,textPayload)'
+```
+
+In the console: **Kubernetes Engine → Workloads → triage-api** (Logs and Observability tabs), **Logging → Logs Explorer** with the filter above, and **Monitoring → Dashboards → GKE**.
+
+### Troubleshooting
+
+- **`ImagePullBackOff`:** the Artifact Registry Reader binding is missing or new (it can take a minute). `kubectl describe pod <pod>` shows the 403.
+- **API pod `1/2`:** `/health` is failing. Cloud SQL is off, or the proxy can't log in: `kubectl logs deploy/triage-api -c cloud-sql-proxy` (a `403` means the Workload Identity link is wrong).
+- **Page hangs, then 502/504:** the pod didn't become ready within the interceptor's 300 s `readinessTimeout`. Check `kubectl get pods` and the interceptor logs.
+
+### Cost
+
+- **Always on while the cluster exists:** the GKE cluster fee (the free tier covers one Autopilot cluster per billing account), the load balancer, and the small KEDA, interceptor and edge pods.
+- **Only while in use:** the API and frontend pods.
+- So scaling to zero saves the app pods, not the cluster. When you're done, remove everything with `pulumi destroy`, and stop Cloud SQL.
 
 ## Credits
 

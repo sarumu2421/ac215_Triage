@@ -1,0 +1,10 @@
+config:
+  gcp:project: ac215-triage
+  gcp:region: us-east1
+  # image tags in Artifact Registry - change + `pulumi up` to deploy a new version
+  triage:apiTag: v3
+  triage:frontendTag: v3
+  # scale to zero: pods go to 0 after this many seconds w no requests
+  triage:scaledownSeconds: "300"
+  triage:maxReplicas: "3"
+encryptionsalt: v1:R9VD83HRIb8=:v1:F7mp9MYYXgT13p2w:9Wh5wF9cE4hqDiG7uMZIsrGV+tmoNA==
