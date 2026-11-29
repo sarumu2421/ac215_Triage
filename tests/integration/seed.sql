@@ -35,8 +35,10 @@ insert into trial_embeddings (nct_id, model, text, embedding)
 select t.nct_id, 'gemini-embedding-2', t.brief_title, ('[1' || repeat(',0', 767) || ']')::vector
 from trials t where t.nct_id in ('NCT00000002', 'NCT00000003');
 
--- a fuller patient than smoke's P001 (same json shape as the frontend sends)
+-- a fuller patient than smoke's P001 (same json shape as the frontend sends). has every field
+-- the frontend form requires (age, sex, stage, ER, PR, HER2), so tests/e2e can submit it as is
 insert into patients (patient_id, source, age, record) values
     ('P002', 'integration-seed', 54,
-     '{"patient_id": "P002", "age": 54, "sex": "female", "stage": "IV", "HER2": "positive",
-       "ECOG_performance_status": 1, "comorbidities": ["hypertension"]}');
+     '{"patient_id": "P002", "age": 54, "sex": "female", "stage": "IV", "ER": "positive (90%)",
+       "PR": "negative", "HER2": "positive", "ECOG_performance_status": 1,
+       "comorbidities": ["hypertension"]}');
