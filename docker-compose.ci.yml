@@ -4,7 +4,10 @@
 # cloud-postgres) w the real schemas + tests/smoke/seed.sql + tests/integration/seed.sql, and
 # gemini for a fake (fake-gemini). no cloud sql, no real gemini calls
 
-# own container + network names, so this can run next to the normal dev containers on a laptop
+# own project, container + network names, so this can run next to the normal dev containers on a
+# laptop (w/o its own project name, `down` here would also remove the dev containers)
+name: triage-ci
+
 networks:
     default:
         name: triage-ci-network

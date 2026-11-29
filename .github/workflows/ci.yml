@@ -42,11 +42,12 @@ jobs:
           --build-context patients=src/patients
           -t triage-${{ matrix.service }}:ci src/${{ matrix.service }}
 
-  # smoke + integration tests: start the whole app (api + frontend + a throwaway postgres instead
-  # of cloud sql + a fake gemini, see docker-compose.ci.yml), then check the containers start +
-  # talk to each other (tests/smoke) and the full matching flow works across them (tests/integration)
+  # smoke + integration + e2e tests: start the whole app (api + frontend + a throwaway postgres
+  # instead of cloud sql + a fake gemini, see docker-compose.ci.yml), then check the containers start
+  # + talk to each other (tests/smoke), the full matching flow works across them (tests/integration),
+  # and a real browser can click through it (tests/e2e)
   smoke:
-    name: smoke + integration
+    name: smoke + integration + e2e
     needs: build
     runs-on: ubuntu-latest
     env:
@@ -67,7 +68,9 @@ jobs:
           chmod 644 ../secrets/ci-key.json
       # --wait = return once every container's healthcheck passes (fails if one never does)
       - run: $COMPOSE up -d --build --wait api frontend
-      - run: uvx pytest -v tests/smoke tests/integration
+      # e2e tests drive a real browser: download chromium + the linux libraries it needs
+      - run: uvx --from playwright==1.65.2 playwright install --with-deps chromium
+      - run: uvx --with pytest-playwright==0.10.0 --with playwright==1.65.2 pytest -v tests/smoke tests/integration tests/e2e
       # if anything above failed, print what the containers said + /health's answer (which check failed)
       - if: failure()
         run: |
