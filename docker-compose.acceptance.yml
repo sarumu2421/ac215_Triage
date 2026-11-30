@@ -1,0 +1,27 @@
+# docker-compose.acceptance.yml - ci only (the acceptance job in ci.yml). layered on top of
+# docker-compose.yaml:
+#   docker compose -f docker-compose.yaml -f docker-compose.acceptance.yml up -d --build --wait api
+# unlike docker-compose.ci.yml, nothing is faked: the api built from this commit talks to the real
+# cloud sql database (through the cloud-postgres proxy) and real gemini on vertex ai, so the full
+# RAG pipeline runs exactly like in production. ci sets GOOGLE_APPLICATION_CREDENTIALS,
+# CLOUD_SQL_CONNECTION_NAME, GCP_PROJECT + DB_PASSWORD in the shell; compose fills them in here
+
+# own project, container + network names (see docker-compose.ci.yml)
+name: triage-acceptance
+
+networks:
+    default:
+        name: triage-acceptance-network
+
+services:
+    cloud-postgres:
+        container_name: triage-acceptance-cloud-postgres
+
+    api:
+        container_name: triage-acceptance-api
+        # no code folder mount: run the code built into the image (see docker-compose.ci.yml)
+        volumes: !override
+            - ../secrets:/secrets:ro
+        build:
+            args:
+                SKIP_TESTS: "1"  # the ci build job already ran the tests on this commit

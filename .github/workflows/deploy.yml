@@ -31,9 +31,8 @@ jobs:
       - uses: google-github-actions/auth@v3
         with:
           credentials_json: ${{ secrets.GCP_DEPLOY_KEY }}
+      # pulumi logs in to the cluster w an access token from these credentials (no gke plugin needed)
       - uses: google-github-actions/setup-gcloud@v3
-        with:
-          install_components: gke-gcloud-auth-plugin  # pulumi's kubernetes provider logs in through it
       - name: install pulumi
         run: |
           curl -fsSL https://get.pulumi.com | sh

@@ -19,6 +19,9 @@
 #   python eval_matching.py --api https://triage-api-....run.app   -> the cloud run api
 #   python eval_matching.py --param demo_filter=true --label demo  -> any api query param
 #   python eval_matching.py --rescore eval_runs/<run>.json  -> re-summarize a saved run (no api calls)
+#   python eval_matching.py V005 --markdown report.md --fail-on-miss  -> ci's acceptance test:
+#      a markdown report (github's job summary) + exit 1 unless every patient got an expected trial
+#      (or, the no-match patient, no match) - a pick outside the pool counts as a miss here
 #      (demo_filter, rerank, trial_search - see api/retrieval_api.py + matching_api.py)
 # each run's results are saved to eval_runs/ (one json per run), so variants (chunking, k,
 # model) can be compared later
@@ -214,6 +217,43 @@ def print_summary(s):
               f"{s['expected_filtered_out']} of them expected (should be 0)")
 
 
+def write_markdown(path, api, rows, s):
+    # the run as markdown, for github's job summary (ci.yml's acceptance job)
+    verdict = {True: "✅ right", False: "❌ wrong", None: "⚪ outside the pool, can't score"}
+    out = [f"### Matching acceptance test: {len(rows)} patient(s) via `{api}`", "",
+           "| patient | expected | confirmed match | result | first expected rank | seconds |",
+           "|---|---|---|---|---|---|"]
+    for r in rows:
+        expected = ", ".join(r["expected"]) or "none"
+        if "error" in r:
+            out.append(f"| {r['patient_id']} | {expected} | - | ❌ error | - | - |")
+            continue
+        out.append(f"| {r['patient_id']} | {expected} | {r['final'] or 'no match'} ({r['final_decision']}) "
+                   f"| {verdict[r['final_correct']]} | {r.get('first_expected_rank') or '-'} "
+                   f"| {sum(r['timings_s'].values()):.0f} |")
+    out += ["", "| metric | value |", "|---|---|"]
+    for name, k in [("retrieval recall", "retrieval_recall"), ("candidate recall", "candidate_recall"),
+                    ("inclusion kept", "inclusion_kept"), ("MRR", "mrr"), ("top-3 match rate", "top3_match_rate"),
+                    ("final accuracy", "final_accuracy")]:
+        out.append(f"| {name} | {fmt(s[k])} |")
+    out.append(f"| false positives | {s['patients_w_false_positives']} patient(s) |")
+    for r in rows:  # each patient's steps, folded
+        if "error" in r:
+            out += ["", f"**{r['patient_id']} error:** `{r['error']}`"]
+            continue
+        out += ["", f"<details><summary>{r['patient_id']} step by step</summary>", "",
+                f"{r['summary']}", "",
+                f"- retrieved (pool trials): {', '.join(r['retrieved_pool_trials']) or '-'}",
+                "- ranking: " + ", ".join(f"{n}{'*' if n in r['expected'] else ''}" for n in r["candidates"])
+                + " (* = expected)",
+                "- step 3: " + (", ".join(f"{n}={t}" for n, t in r["tiers"].items()) or "-"),
+                "- step 5: " + (", ".join(f"{n}={d}" for n, d in r["tried"].items()) or "-"),
+                "- timings (s): " + ", ".join(f"{k} {v:.0f}" for k, v in r["timings_s"].items()),
+                "", "</details>"]
+    with open(path, "w") as f:
+        f.write("\n".join(out) + "\n")
+
+
 def run_one(api, pid, entry, pool, params):
     row = {"patient_id": pid, **entry}
     t0 = time.monotonic()
@@ -256,6 +296,10 @@ def main():
                         help="extra api query param, repeatable, e.g. --param demo_filter=true")
     parser.add_argument("--parallel", type=int, default=DEFAULT_PARALLEL)
     parser.add_argument("--label", default="", help="name for this run in eval_runs/, e.g. title-ctx")
+    parser.add_argument("--markdown", metavar="PATH", help="also write the results as markdown here")
+    parser.add_argument("--fail-on-miss", action="store_true",
+                        help="exit 1 unless every patient's match is right - errors and picks outside "
+                             "the pool count as misses (ci's acceptance test)")
     parser.add_argument("--rescore", metavar="RUN_JSON",
                         help="recompute the summary of a saved run (e.g. after adding a metric), no api calls")
     args = parser.parse_args()
@@ -297,6 +341,10 @@ def main():
         json.dump({"api": args.api, "params": params, "label": args.label, "summary": summary, "patients": rows},
                   f, indent=2)
     print(f"\nsaved to {out}")
+    if args.markdown:
+        write_markdown(args.markdown, args.api, rows, summary)
+    if args.fail_on_miss and not all(r.get("final_correct") is True for r in rows):
+        sys.exit("acceptance test failed: not every patient got its expected match")
 
 
 if __name__ == "__main__":

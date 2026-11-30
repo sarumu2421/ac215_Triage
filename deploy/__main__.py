@@ -90,10 +90,17 @@ db_password = pulumi.Output.secret(
     gcp.secretmanager.get_secret_version_output(secret="DB_PASSWORD", project=project).secret_data)
 
 
-# ---------- kubernetes provider: talks to the new cluster as your gcloud login ----------
+# ---------- kubernetes provider: talks to the new cluster as whoever runs pulumi ----------
+# w a short-lived access token from the google provider (your gcloud login locally, triage-deploy
+# in github actions), not the gke-gcloud-auth-plugin: pulumi starts one plugin process per
+# resource in parallel, and those can collide on gcloud's token store ("exit code 1" in ci).
+# the token lasts ~1 h, far longer than a deploy, and is kept encrypted in the state
+
+access_token = pulumi.Output.secret(gcp.organizations.get_client_config_output().access_token)
+
 
 def make_kubeconfig(args):
-    name, endpoint, ca = args
+    name, endpoint, ca, token = args
     return f"""apiVersion: v1
 kind: Config
 clusters:
@@ -108,16 +115,12 @@ current-context: {name}
 users:
 - name: {name}
   user:
-    exec:
-      apiVersion: client.authentication.k8s.io/v1beta1
-      command: gke-gcloud-auth-plugin
-      provideClusterInfo: true
-      installHint: "gcloud components install gke-gcloud-auth-plugin"
+    token: {token}
 """
 
 
 kubeconfig = pulumi.Output.all(cluster.name, cluster.endpoint,
-                               cluster.master_auth.cluster_ca_certificate).apply(make_kubeconfig)
+                               cluster.master_auth.cluster_ca_certificate, access_token).apply(make_kubeconfig)
 provider = k8s.Provider("gke", kubeconfig=kubeconfig)
 on_gke = pulumi.ResourceOptions(provider=provider)
 
