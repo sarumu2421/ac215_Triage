@@ -1035,7 +1035,7 @@ feature branch ─PR─► main ─merge─► integrate ───────�
 | You do | GitHub Actions does |
 |---|---|
 | PR: feature branch → `main` | `ci.yml`: lint, build (+ unit tests), then the whole app in Docker: smoke, integration and browser e2e tests. Nothing is pushed |
-| Merge `main` → `integrate` | `ci.yml`: the same tests, then the `push` job builds every image and pushes it as `<commit sha>` and `latest` |
+| Merge `main` → `integrate` | `ci.yml`: the same tests, then the `push` job builds every image and pushes it as `<commit sha>` and `latest`. Alongside, the non-blocking **acceptance** test (below) |
 | **Wait for that run to be green** | |
 | Merge `integrate` → `deploy` | `deploy.yml`: `pulumi up`, which looks up `api:latest` / `frontend:latest` and rolls them out on GKE. The run's summary shows the deployed versions and the URL |
 
@@ -1052,13 +1052,15 @@ git checkout deploy && git pull && git merge origin/integrate && git push
 - **Cloud SQL must be on during a deploy** if an API pod is running: Pulumi waits for the new pod to pass `/health`. If the API is scaled to 0, the deploy only updates the template.
 - Only one deploy runs at a time (`concurrency` in `deploy.yml`); a second merge waits for the first.
 
+**Acceptance test (non-blocking).** On `integrate` (and the Run workflow button), the `acceptance` job in `ci.yml` runs the full RAG pipeline for real on one validation patient (`V005`): the API built from this commit, the real Cloud SQL database and real Gemini (`docker-compose.acceptance.yml`), scored by `src/patients/eval_matching.py` the same way as the full eval. The result table (expected vs. confirmed trial, rank, metrics, each step folded) appears on the run's summary page. A wrong match or an error shows as a warning there and never blocks `push` or a deploy. It needs Cloud SQL running; if Cloud SQL is stopped, the job fails, and that doesn't block anything either. Change the patient with `PATIENT:` in the job. To run the same check locally against your running API: `python src/patients/eval_matching.py V005 --markdown report.md --fail-on-miss`.
+
 GitHub secrets it uses (added by the repo owner under Settings → Secrets and variables → Actions):
 
 | Secret | What |
 |---|---|
 | `GCP_DEPLOY_KEY` | JSON key of the `triage-deploy` service account, used only by `deploy.yml`. Roles: Kubernetes Engine Admin and Browser (project), Service Account User on the Compute Engine default service account, Service Account Admin on `triage-service-acc`, Artifact Registry Administrator on `triage-artifact-repo`, Secret Manager Secret Accessor + Viewer on `DB_PASSWORD`, Storage Object Admin on `gs://ac215-triage-pulumi` |
 | `PULUMI_CONFIG_PASSPHRASE` | The `dev` stack's passphrase (decrypts the DB password in Pulumi's state) |
-| `GCP_CI_KEY` | (existing) `ci.yml`'s key: pushes images, `/health` in the smoke test. It can't deploy |
+| `GCP_CI_KEY` | (existing) `ci.yml`'s key (`github-ci`): pushes images (Artifact Registry Writer), `/health` in the smoke test, and the acceptance test (Cloud SQL Client + Vertex AI User on the project, Secret Manager Secret Accessor on `DB_PASSWORD`). It can't deploy |
 
 ### Scale to zero in practice
 

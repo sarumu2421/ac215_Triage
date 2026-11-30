@@ -87,6 +87,65 @@ jobs:
       - if: always()
         run: $COMPOSE down -v
 
+  # acceptance test: the full RAG pipeline for real - the api built from this commit + the real cloud
+  # sql database + real gemini (docker-compose.acceptance.yml) - on ONE validation patient, scored w
+  # src/patients/eval_matching.py like the full eval. NON-BLOCKING: continue-on-error, and push
+  # doesn't wait for it, so a wrong match (or cloud sql being stopped) never stops a deploy - the
+  # result just shows up in the run's summary page. same branches as push (integrate + the button):
+  # each run costs ~15 gemini calls + needs cloud sql running
+  acceptance:
+    name: acceptance (1 patient, real gemini + cloud sql)
+    needs: build
+    if: github.ref == 'refs/heads/integrate' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    env:
+      COMPOSE: docker compose -f docker-compose.yaml -f docker-compose.acceptance.yml
+      # right + ranked 1st in every full eval run so far (eval_runs/), so a miss means something changed
+      PATIENT: V005
+      CLOUD_SQL_CONNECTION_NAME: ac215-triage:us-east1:trial-matcher-postgres
+      GCP_PROJECT: ac215-triage
+    steps:
+      - uses: actions/checkout@v7
+      # github-ci needs cloud sql client + vertex ai user + access to the DB_PASSWORD secret for this
+      - uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_CI_KEY }}
+      - uses: google-github-actions/setup-gcloud@v3
+      # the same key for the containers: the proxy logs in to cloud sql w it, the api to vertex ai
+      - name: write the gcp key for the containers
+        env:
+          KEY: ${{ secrets.GCP_CI_KEY }}
+        run: |
+          mkdir -p ../secrets
+          printf '%s' "$KEY" > ../secrets/ci-key.json
+          chmod 644 ../secrets/ci-key.json  # readable by the container's app user (see smoke)
+      # GOOGLE_APPLICATION_CREDENTIALS is set inline: the auth step above sets its own (a runner path)
+      - name: start the api (real cloud sql + gemini)
+        run: |
+          DB_PASSWORD=$(gcloud secrets versions access latest --secret=DB_PASSWORD --project=$GCP_PROJECT)
+          echo "::add-mask::$DB_PASSWORD"
+          DB_PASSWORD=$DB_PASSWORD GOOGLE_APPLICATION_CREDENTIALS=/secrets/ci-key.json \
+            $COMPOSE up -d --build --wait api cloud-postgres
+      - name: match ${{ env.PATIENT }}
+        id: match
+        run: python3 src/patients/eval_matching.py $PATIENT --markdown acceptance.md --fail-on-miss
+      # the report on the run's summary page (+ a warning annotation if it failed)
+      - name: share the results
+        if: always()
+        run: |
+          if [ -f acceptance.md ]; then cat acceptance.md >> "$GITHUB_STEP_SUMMARY"
+          else echo "### Matching acceptance test: didn't run (the api never started, see the logs)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "${{ steps.match.outcome }}" != "success" ]; then
+            echo "::warning title=acceptance test::$PATIENT didn't get its expected match (non-blocking) - see the summary"
+          fi
+      - if: failure()
+        run: $COMPOSE logs
+      - if: always()
+        run: $COMPOSE down -v
+
   # push the images to artifact registry, so deploy (pulumi) can use them. only on the integrate
   # branch, or by hand ("run workflow" button). needs = runs after lint + build + smoke pass
   push:
