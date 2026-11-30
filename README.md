@@ -24,7 +24,7 @@ ac215_Triage/
 │   ├── eval.dvc            #   -> data/eval/: hand-labeled criterion eval set
 │   └── train.dvc           #   -> data/train/: Gemini-labeled training set for fine-tuning Qwen
 ├── deploy/                 # Pulumi project: GKE cluster + KEDA scale-to-zero (see Deploying to Kubernetes)
-├── docs/                   # evidence/ms3/ (screenshots per milestone objective)
+├── docs/                   # ci-cd.md (CI/CD reference), evidence/ (screenshots per milestone objective)
 └── src/
     ├── api/                # FastAPI service (port 8000)
     ├── ingester/           # one-off job: fetch trials -> parse -> load into DB; + train/ (LoRA fine-tuning on Vertex), eval/ (scoring)
@@ -1019,6 +1019,8 @@ pulumi config rm apiTag && pulumi up
 A pin is saved in `Pulumi.dev.yaml`: commit it to the `deploy` branch, or the next CD run goes back to the newest build.
 
 ### Continuous deployment
+
+Full reference (every job, credentials, procedures, troubleshooting): [docs/ci-cd.md](docs/ci-cd.md).
 
 Three branches, each merge done by hand; GitHub Actions does the rest:
 

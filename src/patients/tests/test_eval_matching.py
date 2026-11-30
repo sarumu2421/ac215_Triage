@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import eval_matching as ev
+import pytest
 
 POOL = ["NCT1", "NCT2", "NCT3", "NCT4"]
 
@@ -118,3 +119,40 @@ def test_profile_search_counts_as_retrieved_and_is_reported_separately():
     assert r["retrieved_by"] == {"criteria": ["NCT1"], "profile": ["NCT2"]}
     # no profile search in the response (off, or an old run) -> not scored
     assert ev.score(["NCT1"], POOL, response(["NCT1"], [], {}, None, "no_match", {}))["profile_search_recall"] is None
+
+
+def test_markdown_report_has_each_patient_and_the_metrics(tmp_path):
+    right = {"patient_id": "V002", "expected": ["NCT1"], "verified": True, "summary": "HER2+",
+             **ev.score(["NCT1"], POOL, response(["NCT1"], ["NCT1"], {"NCT1": "likely_eligible"},
+                                                  "NCT1", "confirmed", {"NCT1": "confirmed"}))}
+    failed = {"patient_id": "V003", "expected": ["NCT2"], "verified": True, "summary": "x", "error": "500: boom"}
+    path = tmp_path / "r.md"
+    ev.write_markdown(str(path), "http://api", [right, failed], ev.summarize([right, failed]))
+    md = path.read_text()
+    assert "| V002 | NCT1 | NCT1 (confirmed) | ✅ right | 1 | 3 |" in md
+    assert "| V003 | NCT2 | - | ❌ error | - | - |" in md
+    assert "| final accuracy | 1.00 |" in md
+    assert "<summary>V002 step by step</summary>" in md
+
+
+def run_main(monkeypatch, tmp_path, final):
+    # eval_matching.py V002 --fail-on-miss, w the api answering `final` for V002 (expects NCT1)
+    key = tmp_path / "m.txt"
+    key.write_text("# trial pool: NCT1, NCT2\nV002\tNCT1\tyes\tHER2+\n")
+    monkeypatch.setattr(ev, "MATCHES_FILE", str(key))
+    monkeypatch.setattr(ev, "RUNS_DIR", str(tmp_path / "runs"))
+    monkeypatch.setattr(ev.load_answer_key, "__defaults__", (str(key),))
+    monkeypatch.setattr(ev, "fetch_match", lambda api, pid, params: response(
+        [final], [final], {}, final, "confirmed", {final: "confirmed"}))
+    monkeypatch.setattr(sys, "argv", ["eval_matching.py", "V002", "--fail-on-miss"])
+    ev.main()
+
+
+def test_fail_on_miss_passes_on_the_expected_match(monkeypatch, tmp_path):
+    run_main(monkeypatch, tmp_path, "NCT1")  # no SystemExit
+
+
+def test_fail_on_miss_fails_on_a_wrong_or_outside_pool_match(monkeypatch, tmp_path):
+    for final in ["NCT2", "NCT99"]:  # wrong pool trial, then one outside the pool (unscored)
+        with pytest.raises(SystemExit):
+            run_main(monkeypatch, tmp_path, final)
