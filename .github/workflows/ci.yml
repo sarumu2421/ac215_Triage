@@ -31,7 +31,7 @@ jobs:
           - {service: api, min_cov: 0}
           - {service: ingester, min_cov: 85}
           - {service: patients, min_cov: 0}
-          - {service: frontend, min_cov: 0}  # no python tests, the arg is just unused
+          - {service: frontend, min_cov: 85}  # vitest (src/frontend/src/tests), same build arg
     steps:
       - uses: actions/checkout@v7
       # the python images print their coverage table in this step's log.
