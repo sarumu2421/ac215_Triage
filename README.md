@@ -165,6 +165,8 @@ If something goes wrong, you get a 404 for a trial or patient ID that doesn't ex
    | `DB_USER` | Postgres user | `postgres` |
    | `DB_NAME` | Database name | `trials` |
    | `DB_PORT` | Postgres port | `5432` |
+   | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` | Login (Firebase). Firebase console → Project settings → Your apps → web app config. Not secret | — (login page says "isn't configured" without them) |
+   | `AUTH_DISABLED` | `1` skips login locally: every request counts as `dev-user`. Never set on the deployed app | `0` |
 
    `DB_HOST` is not in `.env`. Compose sets it to `cloud-postgres` for every service that needs the database.
 
@@ -379,9 +381,14 @@ docker compose run --rm data-versioning dvc pull
 ### `api`: HTTP API
 
 - FastAPI, served by `uvicorn app:app` on port **8000**.
+- **Login required:** every route except `GET /` and `GET /health` needs a Firebase login token (`Authorization: Bearer <id token>`, sent by the frontend); without one → 401. `auth.py` checks the token with Google's public keys against the Firebase project (= `GCP_PROJECT`). `AUTH_DISABLED=1` turns this off (local dev and CI tests only).
 - Endpoints in `app.py`: `GET /` (placeholder) and `GET /health` (checks the database connection and that GCP credentials match `GCP_PROJECT`, and returns `version`: the deployed commit tag on GKE from `APP_VERSION`, `dev` elsewhere).
 - `trials_api.py`: `GET /trials` and `GET /trials/{nct_id}` (trial list, and one trial with its criteria, keyword tags and Qwen results).
-- `patients_api.py`: `GET /patients` (every row of the `patients` table, as the full original record, same shape as `chatgpt_patients.json`). The frontend's patient dropdown uses it.
+- `patients_api.py`: patients, per user. Saved patients have an `owner_id` (the Firebase user); synthetic ones have none and are shared, read-only.
+  - `GET /patients`: the synthetic patients + **the signed-in user's saved ones** (`mine: true`, `label` = the Patient ID they typed), as full records (same shape as `chatgpt_patients.json`). The frontend's patient dropdown uses it.
+  - `POST /patients`: save the form for the signed-in user. Gets a generated id (`U-xxxxxxxx`). Needs a Patient ID (422 without one); the same Patient ID twice for one user → 409 (not case-sensitive; other users can reuse it).
+  - `PUT /patients/{patient_id}`: update one of your own saved patients (404 for synthetic or someone else's).
+  - `GET /patients/{patient_id}/criteria` and `/match` return 404 for another user's patient.
 - `retrieval_api.py` (RAG retrieval): the top-k inclusion criteria most similar to a patient, by cosine similarity over `criterion_embeddings` (filled by `embedder`).
   - `POST /patients/criteria?k=30`: body is the patient JSON (same shape as `chatgpt_patients.json` and the frontend's `toPatient()`). Retrieval only; the frontend calls `POST /patients/match`, which runs this as its first step. The patient doesn't need to be in the DB.
   - `GET /patients/{patient_id}/criteria?k=30`: the same search for a patient already in the `patients` table, e.g. `curl localhost:8000/patients/P001/criteria`.
@@ -473,13 +480,15 @@ docker compose run --rm data-versioning dvc pull
 
 ### `frontend`: web app
 
-- React 18 + Vite dev server on port **3000** (http://localhost:3000). Pages follow the mockups from MS1: Patient Profile, Candidate Trials, Review Queue.
-- **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. "Load synthetic patient" fills the form from the `patients` table in Cloud SQL, via the API's `GET /patients`. The table must have been loaded first (`docker compose run --rm patients`).
+- React 18 + Vite dev server on port **3000** (http://localhost:3000). Pages follow the mockups from MS1: Patient Profile, Candidate Trials, Review Queue, shown in the header as numbered steps (1 › 2 › 3) that get a ✓ when done.
+- **Login** (`Login.jsx`, `AuthGate.jsx`, `firebase.js`): Firebase Authentication with **Continue with Google** or email + password (create account, forgot password). Until someone signs in, only the login page shows. The user icon in the top right shows the email and **Sign out**. Needs the `VITE_FIREBASE_*` values in `.env`; `AUTH_DISABLED=1` skips login locally. Every API call sends the user's token (`apiFetch` in `src/api.js`).
+- **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. The dropdown fills the form from **My patients** (your saved ones) or **Synthetic patients** (the `patients` table, loaded with `docker compose run --rm patients`), via the API's `GET /patients`. **Save patient** saves the form to My patients (needs a Patient ID; **Save changes** when one of yours is loaded). Matching doesn't need saving.
 - `src/patient.js` converts between the form and patient JSON in the same shape as the synthetic patients, plus `tumor_genomics` and `flags`. **Find Candidate Trials** sends that JSON to the API's `POST /patients/match` (about 25–90 s) and opens **Candidate Trials**, which shows:
   - a card for each of the top 3 trials from the final check, in ranking order, with its decision (Confirmed / Needs review / Not a match), the coordinator's `clinical_reasoning` and collapsible inclusion and exclusion verdicts. The best match is outlined.
   - a "No matching trial" message when all 3 are rejected.
   - the rest of the top 10 (#4–#10) below, with Gemini's one-line summary, marked "Needs review (exclusions not checked)".
-  - The patient-facing `patient_explanation` isn't shown yet. Review Queue isn't connected yet.
+  - The patient-facing `patient_explanation` isn't shown yet.
+- **Review Queue** lists the criteria the model marked unknown in the top 3 trials. The coordinator answers them and clicks **Save answers**, and each trial's status (Confirmed / Needs review / Not a match) updates on both pages.
 - No profile; waits for `api` to be healthy, so `docker compose up` starts it.
 - **Calling the API:** the browser calls `/api/...` on port 3000, and Vite's dev server forwards it to the API with `/api` stripped (`server.proxy` in `vite.config.js`; target `API_URL`, set to `http://api:8000` by compose, or `http://localhost:8000` outside Docker). Same origin for the browser, so the API needs no CORS setup. `src/api.js` has `fetchMatch(patient)` for `POST /patients/match` (full matching) and `fetchTopCriteria(patient, k)` for `POST /patients/criteria` (retrieval only). `findTrials()` in `App.jsx` calls `fetchMatch`; `fetchTopCriteria` isn't used by the UI.
 - Mounts: `./src/frontend → /app` (hot reload).
@@ -600,15 +609,26 @@ docker compose up --build -V frontend    # -V: don't reuse the old node_modules 
 
 ## Tests
 
-Tests run locally with uv. The `pgserver` dev dependency provides a throwaway local Postgres, so Cloud SQL is not needed:
+Every service's tests also run inside its `docker build` (CI fails a build under **85%** coverage). To run them locally: the Python ones with uv (the `pgserver` dev dependency provides a throwaway local Postgres, so Cloud SQL is not needed), the frontend with npm:
 
 ```bash
 cd src/api && uv run pytest
 cd src/ingester && uv run pytest
 cd src/patients && uv run --python 3.12 pytest
+cd src/frontend && npm test          # vitest + coverage (unit + component tests, firebase + api faked)
 ```
 
-- The patients tests load `data/patients/chatgpt_patients.json`, so run `docker compose run --rm data-versioning dvc pull` first.
+| Suite | Tests | Coverage |
+|---|---|---|
+| ingester | 74 | 87% |
+| api | 90 | 91% |
+| patients | 35 | 91% |
+| frontend | 66 | 98% |
+| smoke + integration + e2e (`tests/`, whole app in compose) | 15 | — |
+
+- API tests run with login off by default (`src/api/tests/conftest.py`); `test_auth.py` tests login itself, and `as_user("alice")` picks who's calling.
+- The whole-app tests (`tests/`) run against `docker-compose.ci.yml` with login off (`AUTH_DISABLED=1`).
+- The patients tests use `src/patients/tests/sample_patients.json`, so no `dvc pull` is needed.
 - `pgserver` only ships Python 3.12 wheels. If `uv` picks a newer Python (e.g. "pgserver only has wheels with … `cp312`"), add `--python 3.12`.
 
 ---
@@ -952,9 +972,10 @@ gcloud run services update-traffic triage-api --region=$REGION --to-revisions=<r
 The same `api` and `frontend` images also run on **GKE Autopilot**, managed by the **Pulumi** project in `deploy/` (Python). One `pulumi up` creates everything below, and `pulumi destroy` removes it. Both pods **scale to zero** after 5 minutes without requests and start again on the next one.
 
 ```
-browser ─► triage-edge (nginx, LoadBalancer = public IP, always on)
-             ├─ /api/...  ─► KEDA HTTP interceptor ─► triage-api pods (0..3)  + Cloud SQL proxy sidecar ─► Cloud SQL
-             └─ /...      ─► KEDA HTTP interceptor ─► triage-frontend pods (0..3)
+browser ─https─► Gateway (Google load balancer: static IP, managed cert, TLS 1.2+; http → https)
+                   └─► triage-edge (nginx, internal, always on)
+                         ├─ /api/...  ─► KEDA HTTP interceptor ─► triage-api pods (0..3)  + Cloud SQL proxy sidecar ─► Cloud SQL
+                         └─ /...      ─► KEDA HTTP interceptor ─► triage-frontend pods (0..3)
 ```
 
 What `deploy/__main__.py` creates:
@@ -969,11 +990,12 @@ What `deploy/__main__.py` creates:
 | `triage-frontend` Deployment + Service | The frontend image |
 | KEDA + KEDA HTTP add-on (Helm charts `keda` 2.21.0, `keda-add-ons-http` 0.16.0) | Scale to zero: the interceptor counts requests per app, holds a request while a pod starts from zero, then forwards it |
 | `HTTPScaledObject` per app | 0 to `maxReplicas` pods; a new API pod per 2 requests in flight, a new frontend pod per 20 |
-| `triage-edge` (nginx) + LoadBalancer Service | The public IP. Sends `/api/...` (prefix stripped) and everything else to the interceptor, with the Host header KEDA routes on. A plain L4 load balancer, so no HTTP timeout cuts off 60–90 s matches |
+| `triage-edge` (nginx) + internal Service | Sends `/api/...` (prefix stripped) and everything else to the interceptor, with the Host header KEDA routes on. Answers the load balancer's health check at `/healthz` itself, so checks don't wake the app |
+| **HTTPS** (Gateway API, like the course's GKE tutorial): `GlobalAddress` `triage-gateway-ip`, `ManagedSslCertificate` `triage-cert`, `SSLPolicy` `triage-tls`, `Gateway` + 2 `HTTPRoute`s, `GCPGatewayPolicy`, `GCPBackendPolicy`, `HealthCheckPolicy` | The public entry point: `https://triage-<ip with dashes>.sslip.io` (sslip.io needs no DNS setup; set `triage:domain` for a real domain). TLS 1.2/1.3 only, `http://` redirects to `https://`, 600 s timeout so long matches aren't cut off |
 
 Images: Pulumi deploys the **newest build** of each one, i.e. whatever `api:latest` / `frontend:latest` points to in Artifact Registry (moved by every `integrate` build, see [Continuous deployment](#continuous-deployment)). It deploys the image by digest, so a new build always rolls out new pods, and puts the build's commit tag on the pods as `APP_VERSION` (and the label `app.kubernetes.io/version`).
 
-Settings are in `deploy/Pulumi.dev.yaml`: `scaledownSeconds` (idle time before scaling to 0, default 300), `maxReplicas` (default 3), and optionally `apiTag` / `frontendTag` to pin a commit tag instead of the newest build (for a rollback).
+Settings are in `deploy/Pulumi.dev.yaml`: `scaledownSeconds` (idle time before scaling to 0, default 300), `maxReplicas` (default 3), `firebaseApiKey` (the login page's Firebase web config, not secret), and optionally `apiTag` / `frontendTag` to pin a commit tag instead of the newest build (for a rollback) and `domain` (a real domain instead of sslip.io).
 
 ### One-time setup
 
@@ -1001,8 +1023,12 @@ cd deploy
 export PULUMI_CONFIG_PASSPHRASE='<the passphrase>'
 pulumi preview          # what would change
 pulumi up               # create / update (~10 min the first time: cluster + KEDA)
-pulumi stack output url # http://<ip>  (plain http, no certificate)
+pulumi stack output url # https://triage-<ip>.sslip.io
 ```
+
+After the first HTTPS deploy:
+- The certificate takes ~15–60 min: `gcloud compute ssl-certificates describe triage-cert --global --format="value(managed.status)"` goes from `PROVISIONING` to `ACTIVE`. Until then `https://` fails.
+- Add the domain (`pulumi stack output domain`) to Firebase → Authentication → Settings → **Authorized domains**, or login fails on the deployed site.
 
 Normally you don't run this by hand: a merge into the `deploy` branch runs it in GitHub Actions (see [Continuous deployment](#continuous-deployment)). Running it locally deploys the same thing, the newest images.
 
