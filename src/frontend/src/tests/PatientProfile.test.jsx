@@ -36,7 +36,7 @@ describe("PatientProfile", () => {
     expect(screen.getByText(/6 required fields empty/)).toBeInTheDocument();
     // the synthetic patient dropdown fills from GET /api/patients
     expect(await screen.findByRole("option", { name: /P001 · 55F · stage IV · HER2 positive/ })).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith("/api/patients");
+    expect(fetch).toHaveBeenCalledWith("/api/patients", expect.anything());
   });
 
   it("loading a synthetic patient fills the form; Clear empties it", async () => {
@@ -45,7 +45,8 @@ describe("PatientProfile", () => {
     await user.selectOptions(screen.getByLabelText("Load synthetic patient"), "P001");
 
     expect(screen.getByRole("heading", { name: "Patient #P001" })).toBeInTheDocument();
-    expect(screen.getByText(SYNTHETIC_PATIENT.one_line_summary)).toBeInTheDocument();
+    // the summary box above the form was removed
+    expect(screen.queryByText(SYNTHETIC_PATIENT.one_line_summary)).not.toBeInTheDocument();
     expect(screen.getByText("All required fields filled")).toBeInTheDocument();
     expect(screen.getByLabelText(/^Age/)).toHaveValue(55);
     // CNS mets present -> the follow-up questions appear
@@ -58,7 +59,7 @@ describe("PatientProfile", () => {
 
   it("shows a message when the api can't be reached", async () => {
     setup({ fetchImpl: vi.fn().mockResolvedValue(jsonResponse({}, 500)) });
-    expect(await screen.findByText(/Couldn't load synthetic patients \(api returned 500\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't load patients \(loading patients failed \(500\)\)/)).toBeInTheDocument();
   });
 
   it("submitting w required fields empty lists them and doesn't search", async () => {
