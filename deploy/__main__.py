@@ -3,7 +3,8 @@
 # branch), the same cloud sql db + service account as cloud run. a push to the deploy branch runs
 # this program in github actions (.github/workflows/deploy.yml).
 #
-#   browser -> edge (nginx, LoadBalancer = the public IP)
+#   browser -https-> gateway (google load balancer: static IP, managed certificate, TLS 1.2+)
+#                -> edge (nginx, internal service)
 #                -> keda http interceptor -> frontend pods (0..N)   /...
 #                -> keda http interceptor -> api pods (0..N)        /api/... (prefix stripped)
 #
@@ -60,6 +61,8 @@ cluster = gcp.container.Cluster(
     location=region,
     enable_autopilot=True,  # google manages the nodes; workload identity is on by default
     deletion_protection=False,  # so `pulumi destroy` can remove it
+    # lets Gateway objects create google load balancers (the https entry point, bottom of the file)
+    gateway_api_config={"channel": "CHANNEL_STANDARD"},
 )
 
 # autopilot nodes pull images as the project's default compute service account, which can't
@@ -260,7 +263,12 @@ frontend = k8s.apps.v1.Deployment(
                     # not used for browser traffic (the edge sends /api/... straight to the api),
                     # but vite needs a valid target to start its proxy
                     "env": [{"name": "API_URL", "value": "http://triage-api:8000"},
-                            {"name": "APP_VERSION", "value": FRONTEND_VERSION}],
+                            {"name": "APP_VERSION", "value": FRONTEND_VERSION},
+                            # firebase web config for the login page (src/firebase.js) - not secret,
+                            # every browser gets it. from Pulumi.dev.yaml (triage:firebase*)
+                            {"name": "VITE_FIREBASE_API_KEY", "value": cfg.require("firebaseApiKey")},
+                            {"name": "VITE_FIREBASE_AUTH_DOMAIN", "value": f"{project}.firebaseapp.com"},
+                            {"name": "VITE_FIREBASE_PROJECT_ID", "value": project}],
                     "resources": {"requests": {"cpu": "250m", "memory": "1Gi"}},
                     # ready once vite listens, so the interceptor doesn't forward too early
                     "readiness_probe": {"tcp_socket": {"port": 3000}, "period_seconds": 2},
@@ -305,9 +313,9 @@ scaled_object("triage-api", API_HOST, api, api_svc, 8000, concurrency=2)  # matc
 scaled_object("triage-frontend", FRONTEND_HOST, frontend, frontend_svc, 3000, concurrency=20)
 
 
-# ---------- edge: the public entry point ----------
-# a tiny always-on nginx behind a LoadBalancer (plain L4, so no HTTP timeout cuts off long
-# matches). it sets the Host header keda routes on and sends everything to the interceptor
+# ---------- edge: nginx in front of keda ----------
+# a tiny always-on nginx behind the https gateway (below). it sets the Host header keda routes on
+# and sends everything to the interceptor
 
 NGINX_CONF = f"""
 map $http_upgrade $connection_upgrade {{
@@ -321,6 +329,12 @@ server {{
     proxy_send_timeout 600s;
     client_max_body_size 5m;
 
+    # the gateway's health check: answered by nginx itself, so checks never wake the scaled-to-zero
+    # frontend / api (see HealthCheckPolicy below)
+    location = /healthz {{
+        access_log off;
+        return 200 "ok";
+    }}
     location /api/ {{
         proxy_pass {INTERCEPTOR}/;   # trailing / strips the /api prefix, like vite's proxy
         proxy_set_header Host {API_HOST};
@@ -368,17 +382,120 @@ k8s.apps.v1.Deployment(
     opts=pulumi.ResourceOptions(provider=provider, depends_on=[keda_http]),
 )
 
+# internal only (ClusterIP): the gateway is the public entry point now
 edge_svc = k8s.core.v1.Service(
     "triage-edge-svc",
     metadata={"name": "triage-edge"},
-    spec={"type": "LoadBalancer", "selector": edge_labels, "ports": [{"port": 80, "target_port": 80}]},
+    spec={"type": "ClusterIP", "selector": edge_labels, "ports": [{"port": 80, "target_port": 80}]},
     opts=on_gke,
+)
+
+
+# ---------- https entry point: gke gateway api (like the course's cheese-app tutorial) ----------
+# a google global load balancer w a static IP, a google-managed certificate for the domain, TLS 1.2+
+# only, and http -> https redirect. the tutorial's gateway serves plain http; this adds the https
+# listener, certificate, ssl policy and redirect.
+#   browser -https-> gateway -> edge (nginx) -> keda -> frontend / api
+# the certificate takes ~15-60 min to become ACTIVE after the first deploy; until then https fails:
+#   gcloud compute ssl-certificates describe triage-cert --global --format="value(managed.status)"
+
+# a public IP that stays the same across deploys
+gateway_ip = gcp.compute.GlobalAddress("triage-gateway-ip", name="triage-gateway-ip")
+
+# domain: sslip.io answers <anything>-<ip w dashes>.sslip.io w that ip, so no dns setup is needed.
+# a certificate needs a name, not a bare ip. for a real domain, point its A record at gateway_ip
+# and put it here (pulumi config set domain triage.example.org)
+domain = cfg.get("domain") or gateway_ip.address.apply(lambda ip: f"triage-{ip.replace('.', '-')}.sslip.io")
+
+cert = gcp.compute.ManagedSslCertificate("triage-cert", name="triage-cert", managed={"domains": [domain]})
+
+# TLS 1.2 + 1.3 only (MODERN = strong ciphers; 1.3 is always on), refuses 1.0 / 1.1
+ssl_policy = gcp.compute.SSLPolicy("triage-tls", name="triage-tls", min_tls_version="TLS_1_2", profile="MODERN")
+
+GATEWAY = "triage-gateway"
+gateway = k8s.apiextensions.CustomResource(
+    "triage-gateway",
+    api_version="gateway.networking.k8s.io/v1",
+    kind="Gateway",
+    metadata={"name": GATEWAY},
+    spec={
+        "gatewayClassName": "gke-l7-global-external-managed",
+        "addresses": [{"type": "NamedAddress", "value": gateway_ip.name}],
+        "listeners": [
+            {"name": "http", "protocol": "HTTP", "port": 80},  # only redirects to https
+            {"name": "https", "protocol": "HTTPS", "port": 443,
+             "tls": {"mode": "Terminate", "options": {"networking.gke.io/pre-shared-certs": cert.name}}},
+        ],
+    },
+    opts=pulumi.ResourceOptions(provider=provider, depends_on=[cluster]),
+)
+on_gateway = pulumi.ResourceOptions(provider=provider, depends_on=[gateway])
+
+# https -> the edge (nginx), which forwards to the frontend or the api
+k8s.apiextensions.CustomResource(
+    "triage-route",
+    api_version="gateway.networking.k8s.io/v1",
+    kind="HTTPRoute",
+    metadata={"name": "triage-route"},
+    spec={"parentRefs": [{"name": GATEWAY, "sectionName": "https"}],
+          "rules": [{"backendRefs": [{"name": "triage-edge", "port": 80}]}]},
+    opts=on_gateway,
+)
+
+# http -> 301 to the same address on https
+k8s.apiextensions.CustomResource(
+    "triage-redirect",
+    api_version="gateway.networking.k8s.io/v1",
+    kind="HTTPRoute",
+    metadata={"name": "triage-redirect"},
+    spec={"parentRefs": [{"name": GATEWAY, "sectionName": "http"}],
+          "rules": [{"filters": [{"type": "RequestRedirect",
+                                  "requestRedirect": {"scheme": "https", "statusCode": 301}}]}]},
+    opts=on_gateway,
+)
+
+# the ssl policy (TLS 1.2+) on the gateway's load balancer
+k8s.apiextensions.CustomResource(
+    "triage-gateway-policy",
+    api_version="networking.gke.io/v1",
+    kind="GCPGatewayPolicy",
+    metadata={"name": "triage-gateway-policy"},
+    spec={"default": {"sslPolicy": ssl_policy.name},
+          "targetRef": {"group": "gateway.networking.k8s.io", "kind": "Gateway", "name": GATEWAY}},
+    opts=on_gateway,
+)
+
+edge_target = {"group": "", "kind": "Service", "name": "triage-edge"}
+on_edge = pulumi.ResourceOptions(provider=provider, depends_on=[edge_svc])
+
+# the load balancer's default 30 s timeout would cut off a match (60-90 s, + a cold start):
+# same 600 s as nginx's proxy_read_timeout
+k8s.apiextensions.CustomResource(
+    "triage-backend-policy",
+    api_version="networking.gke.io/v1",
+    kind="GCPBackendPolicy",
+    metadata={"name": "triage-backend-policy"},
+    spec={"default": {"timeoutSec": 600}, "targetRef": edge_target},
+    opts=on_edge,
+)
+
+# health checks hit nginx's own /healthz, so they don't keep the frontend / api awake
+k8s.apiextensions.CustomResource(
+    "triage-healthcheck",
+    api_version="networking.gke.io/v1",
+    kind="HealthCheckPolicy",
+    metadata={"name": "triage-healthcheck"},
+    spec={"default": {"config": {"type": "HTTP", "httpHealthCheck": {"requestPath": "/healthz", "port": 80}}},
+          "targetRef": edge_target},
+    opts=on_edge,
 )
 
 
 # ---------- outputs (pulumi stack output) ----------
 
-pulumi.export("url", edge_svc.status.load_balancer.ingress[0].ip.apply(lambda ip: f"http://{ip}"))
+pulumi.export("url", pulumi.Output.concat("https://", domain))
+pulumi.export("domain", domain)  # also add this to firebase: authentication -> settings -> authorized domains
+pulumi.export("gateway_ip", gateway_ip.address)
 pulumi.export("api_version", API_VERSION)  # the commit tags now deployed
 pulumi.export("frontend_version", FRONTEND_VERSION)
 pulumi.export("api_image", API_IMAGE)
