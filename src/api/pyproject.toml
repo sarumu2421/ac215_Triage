@@ -26,6 +26,7 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
-# coverage (pytest --cov): the tests themselves don't count toward it
+# coverage (pytest --cov): the tests themselves don't count toward it, and neither does
+# try_match.py (a terminal script for running one match by hand - not part of the api)
 [tool.coverage.run]
-omit = ["tests/*"]
+omit = ["tests/*", "try_match.py"]

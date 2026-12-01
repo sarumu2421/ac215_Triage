@@ -17,4 +17,21 @@ export default defineConfig({
       "/api": { target: API_URL, changeOrigin: true, rewrite: (path) => path.replace(/^\/api/, "") },
     },
   },
+  // unit + component tests (npm test = vitest run --coverage). jsdom = a fake browser DOM in node,
+  // so react components render without a real browser. the real-browser test is tests/e2e (playwright)
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./src/tests/setup.js"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{js,jsx}"],
+      // main.jsx only mounts <App /> into index.html; tests/ is the tests themselves
+      exclude: ["src/main.jsx", "src/tests/**"],
+      reporter: ["text"],
+      // under this % -> npm test fails -> the docker build fails. the dockerfile's COV_FAIL_UNDER
+      // build arg overrides it (same as the python services; ci.yml passes min_cov)
+      thresholds: Object.fromEntries(["lines", "statements", "functions", "branches"]
+        .map((k) => [k, Number(process.env.COV_FAIL_UNDER ?? 85)])),
+    },
+  },
 });

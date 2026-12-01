@@ -53,6 +53,9 @@ services:
             GOOGLE_APPLICATION_CREDENTIALS: /secrets/ci-key.json
             # google-genai sends every gemini call here instead of vertex ai (no cost, same answers)
             GOOGLE_VERTEX_BASE_URL: http://fake-gemini:8080/
+            # sign-in off (auth.py): the smoke / integration / e2e tests call the api w/o a firebase
+            # login, as "dev-user". sign-in itself is covered by the api's unit tests (test_auth.py)
+            AUTH_DISABLED: "1"
         depends_on:
             fake-gemini:
                 condition: service_started
@@ -69,3 +72,6 @@ services:
         container_name: triage-ci-frontend
         # no code folder mount (see api): vite couldn't write its temp file into it on github
         volumes: !reset []
+        environment:
+            # no login page (AuthGate): the e2e browser test goes straight to the app, like the api
+            VITE_AUTH_DISABLED: "1"

@@ -25,13 +25,12 @@ jobs:
       fail-fast: false  # one service failing doesn't cancel the others -> see every failure at once
       matrix:
         service: [api, ingester, patients, frontend]
-        # coverage minimum per service (%): the build fails under it. 0 = only print the table.
-        # raise each one to 85 once that service's tests get there (ingester already has)
+        # coverage minimum per service (%): the build fails under it (0 would only print the table)
         include:
-          - {service: api, min_cov: 0}
+          - {service: api, min_cov: 85}
           - {service: ingester, min_cov: 85}
-          - {service: patients, min_cov: 0}
-          - {service: frontend, min_cov: 0}  # no python tests, the arg is just unused
+          - {service: patients, min_cov: 85}
+          - {service: frontend, min_cov: 85}  # vitest (src/frontend/src/tests), same build arg
     steps:
       - uses: actions/checkout@v7
       # the python images print their coverage table in this step's log.

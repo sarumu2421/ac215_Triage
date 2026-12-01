@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import AccountMenu from "./AccountMenu.jsx";
 import { fetchMatch } from "./api";
 import PatientProfile from "./PatientProfile.jsx";
 import ReviewQueue from "./ReviewQueue.jsx";
@@ -8,7 +9,8 @@ import { DECISION_LABELS, VERDICT_ICONS, applyReviews } from "./review";
 
 const TABS = ["Patient Profile", "Candidate Trials", "Review Queue"];
 
-export default function App() {
+// user / onSignOut come from AuthGate (main.jsx): shown in the top bar w a Sign out button
+export default function App({ user, onSignOut }) {
   const [tab, setTab] = useState(TABS[0]);
   const [form, setForm] = useState(emptyForm);
   // patient json as of the last "Find Candidate Trials" click - what matching will receive
@@ -49,6 +51,14 @@ export default function App() {
   // the result w the coordinator's answers applied - trial statuses update from the review queue
   const reviewed = applyReviews(result, answers);
 
+  // the tabs are the 3 steps of the flow, each w a ✓ once done: the patient was submitted for
+  // matching / the match came back / no top trial is still waiting on unknowns
+  const done = {
+    "Patient Profile": submitted !== null,
+    "Candidate Trials": result !== null,
+    "Review Queue": reviewed !== null && reviewed.match.tried.every((t) => t.decision !== "needs_review"),
+  };
+
   return (
     <>
       <header className="topbar">
@@ -56,11 +66,20 @@ export default function App() {
           Triage
           <img src="/favicon.png" alt="" className="brand-logo" />
         </span>
-        <nav>
-          {TABS.map((t) => (
-            <button key={t} className={t === tab ? "tab active" : "tab"} onClick={() => setTab(t)}>{t}</button>
+        <nav className="steps">
+          {TABS.map((t, i) => (
+            <span key={t} className="step-wrap">
+              {i > 0 && <span className="step-arrow" aria-hidden="true">›</span>}
+              <button className={`tab${t === tab ? " active" : ""}${done[t] ? " done" : ""}`}
+                aria-current={t === tab ? "step" : undefined} onClick={() => setTab(t)}>
+                {/* number, or ✓ once the step is done. aria-hidden: the button's name stays the page name */}
+                <span className="step-num" aria-hidden="true">{done[t] ? "✓" : i + 1}</span>
+                {t}
+              </button>
+            </span>
           ))}
         </nav>
+        {user && <AccountMenu user={user} onSignOut={onSignOut} />}
       </header>
       <main>
         {tab === "Patient Profile" && <PatientProfile form={form} setForm={setForm} onSubmit={findTrials} />}
@@ -99,7 +118,7 @@ function CandidateTrials({ patient, result, loading, startedAt, error, onEdit, o
         {result && (
           <div className="head-buttons">
             <button className="secondary" onClick={onEdit}>Edit patient</button>
-            <button className="secondary" onClick={onReview}>Resolve unknowns →</button>
+            <button className="primary" onClick={onReview}>Resolve unknowns →</button>
           </div>
         )}
       </div>

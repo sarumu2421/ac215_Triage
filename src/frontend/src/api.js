@@ -1,5 +1,39 @@
 // calls to the triage api. relative "/api/..." urls go through vite's dev-server proxy
 // (vite.config.js), which forwards them to the api container
+import { auth } from "./firebase";
+
+// fetch w the signed-in user's firebase id token, which the api requires (src/api/auth.py).
+// getIdToken() returns a cached token and refreshes it when it's about to expire (1 h)
+export async function apiFetch(url, options = {}) {
+  const token = await auth?.currentUser?.getIdToken();
+  const headers = { ...options.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  return fetch(url, { ...options, headers });
+}
+
+// an api error -> Error w the api's message (FastAPI's {"detail": ...}) or the status code
+async function failed(res, what) {
+  const body = await res.json().catch(() => ({}));
+  return new Error(typeof body.detail === "string" ? body.detail : `${what} failed (${res.status})`);
+}
+
+// the Patient Profile dropdown: the user's saved patients (mine: true) + the synthetic ones
+export async function fetchPatients() {
+  const res = await apiFetch("/api/patients");
+  if (!res.ok) throw await failed(res, "loading patients");
+  return res.json();
+}
+
+// save the form as a patient for this user. id = one of their saved patients -> update it,
+// otherwise -> a new saved patient. returns the saved patient (its patient_id = the db id)
+export async function savePatient(patient, id) {
+  const res = await apiFetch(id ? `/api/patients/${encodeURIComponent(id)}` : "/api/patients", {
+    method: id ? "PUT" : "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patient),
+  });
+  if (!res.ok) throw await failed(res, "saving");
+  return res.json();
+}
 
 // RAG retrieval: the top-k inclusion criteria most similar to this patient.
 // patient = toPatient(form) json (same shape as data/patients/chatgpt_patients.json).
@@ -8,7 +42,7 @@
 // not called from the UI - fetchMatch does retrieval itself as its first step
 // k omitted -> the api's own default (DEFAULT_K in retrieval_api.py)
 export async function fetchTopCriteria(patient, k) {
-  const res = await fetch(`/api/patients/criteria${k ? `?k=${k}` : ""}`, {
+  const res = await apiFetch(`/api/patients/criteria${k ? `?k=${k}` : ""}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(patient),
@@ -30,7 +64,7 @@ export async function fetchTopCriteria(patient, k) {
 // match.patient_explanation is the plain-language text meant to be shown to the patient.
 // called by "Find Candidate Trials" (findTrials() in App.jsx)
 export async function fetchMatch(patient, k) {
-  const res = await fetch(`/api/patients/match${k ? `?k=${k}` : ""}`, {
+  const res = await apiFetch(`/api/patients/match${k ? `?k=${k}` : ""}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(patient),
