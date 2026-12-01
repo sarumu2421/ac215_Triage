@@ -25,3 +25,7 @@ services:
         build:
             args:
                 SKIP_TESTS: "1"  # the ci build job already ran the tests on this commit
+        environment:
+            # sign-in off: eval_matching.py calls GET /patients/{id}/match w/o a firebase login.
+            # only this throwaway ci container - the deployed api always requires sign-in
+            AUTH_DISABLED: "1"

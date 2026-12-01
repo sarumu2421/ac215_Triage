@@ -117,3 +117,81 @@ describe("PatientProfile", () => {
     expect(formState().treatments).toEqual([]);
   });
 });
+
+// ---------- saving: Save patient stores the form for the signed-in user ----------
+
+const MINE = { ...SYNTHETIC_PATIENT, patient_id: "U-1", label: "S-9", mine: true, age: 40 };
+
+// fake api: GET /api/patients -> patients; anything else (POST/PUT /api/patients...) -> save()
+function saveApi(save, patients = [MINE, SYNTHETIC_PATIENT]) {
+  const fetch = vi.fn((url, opts = {}) => (
+    url === "/api/patients" && !opts.method ? Promise.resolve(jsonResponse(patients)) : save(url, opts)));
+  return setup({ fetchImpl: fetch });
+}
+
+const saveButton = () => screen.getByRole("button", { name: /^Save (patient|changes)$/ });
+
+describe("PatientProfile saving", () => {
+  it("lists the user's own patients apart from the synthetic ones", async () => {
+    saveApi(vi.fn());
+    const mine = await screen.findByRole("group", { name: "My patients" });
+    expect(within(mine).getByRole("option", { name: /S-9 · 40F/ })).toBeInTheDocument();
+    const synthetic = screen.getByRole("group", { name: "Synthetic patients" });
+    expect(within(synthetic).getByRole("option", { name: /P001 · 55F/ })).toBeInTheDocument();
+  });
+
+  it("needs a Patient ID to save (but not to find trials)", async () => {
+    const save = vi.fn();
+    const user = saveApi(save);
+    await user.click(saveButton());
+    expect(screen.getByRole("status")).toHaveTextContent("Enter a Patient ID to save this patient.");
+    expect(screen.getByLabelText("Patient ID")).toHaveFocus();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("saves a new patient, then further saves update it", async () => {
+    const save = vi.fn(async (url, opts) => jsonResponse(
+      { ...JSON.parse(opts.body), patient_id: "U-2", label: "S-1", mine: true }, 201));
+    const user = saveApi(save);
+    await screen.findByRole("group", { name: "My patients" });
+    await user.type(screen.getByLabelText("Patient ID"), "S-1");
+    await user.type(screen.getByLabelText(/^Age/), "48");
+    await user.click(saveButton());
+
+    const [url, opts] = save.mock.calls[0];
+    expect([url, opts.method]).toEqual(["/api/patients", "POST"]);
+    expect(JSON.parse(opts.body)).toMatchObject({ patient_id: "S-1", age: 48 });
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved to My patients as S-1");
+    // now one of theirs: listed, selected, and the button updates it
+    expect(within(screen.getByRole("group", { name: "My patients" })).getByRole("option", { name: /S-1/ }))
+      .toBeInTheDocument();
+    expect(saveButton()).toHaveTextContent("Save changes");
+
+    // editing clears the "Saved" note; saving again PUTs to the new patient
+    await user.type(screen.getByLabelText(/^Age/), "9");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    await user.click(saveButton());
+    expect(save.mock.calls[1].slice(0, 1).concat(save.mock.calls[1][1].method)).toEqual(["/api/patients/U-2", "PUT"]);
+  });
+
+  it("loading one of the user's patients shows the ID they typed and updates it", async () => {
+    const save = vi.fn(async (url, opts) => jsonResponse({ ...MINE, ...JSON.parse(opts.body), patient_id: "U-1" }));
+    const user = saveApi(save);
+    await screen.findByRole("group", { name: "My patients" });
+    await user.selectOptions(screen.getByLabelText("Load synthetic patient"), "U-1");
+    expect(screen.getByLabelText("Patient ID")).toHaveValue("S-9");  // not the generated U-1
+    expect(saveButton()).toHaveTextContent("Save changes");
+    await user.click(saveButton());
+    expect(save.mock.calls[0][0]).toBe("/api/patients/U-1");
+    expect(save.mock.calls[0][1].method).toBe("PUT");
+  });
+
+  it("shows why a save failed", async () => {
+    const save = vi.fn(async () => jsonResponse({ detail: "you already have a patient with ID S-9" }, 409));
+    const user = saveApi(save);
+    await screen.findByRole("group", { name: "My patients" });
+    await user.type(screen.getByLabelText("Patient ID"), "S-9");
+    await user.click(saveButton());
+    expect(await screen.findByRole("status")).toHaveTextContent("Couldn't save: you already have a patient with ID S-9");
+  });
+});
