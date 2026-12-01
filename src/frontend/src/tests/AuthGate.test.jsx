@@ -40,7 +40,7 @@ describe("AuthGate", () => {
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
 
     act(() => report({ email: "coordinator@example.org" }));  // signed in
-    expect(await screen.findByRole("heading", { name: "New patient" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Find the right trial for every patient." })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Account" }));
     expect(screen.getByText("coordinator@example.org")).toBeInTheDocument();
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
@@ -61,7 +61,7 @@ describe("AuthGate", () => {
     fb.AUTH_DISABLED = true;
     const user = userEvent.setup();
     render(<AuthGate />);
-    expect(await screen.findByRole("heading", { name: "New patient" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Find the right trial for every patient." })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Account" }));
     expect(screen.getByText("dev-user (sign-in off)")).toBeInTheDocument();
     // nothing to sign out of

@@ -2,16 +2,19 @@ import { useEffect, useRef, useState } from "react";
 
 import AccountMenu from "./AccountMenu.jsx";
 import { fetchMatch } from "./api";
+import Home from "./Home.jsx";
 import PatientProfile from "./PatientProfile.jsx";
 import ReviewQueue from "./ReviewQueue.jsx";
 import { emptyForm, patientLine, toPatient } from "./patient";
 import { DECISION_LABELS, VERDICT_ICONS, applyReviews } from "./review";
 
 const TABS = ["Patient Profile", "Candidate Trials", "Review Queue"];
+// the homepage: not one of the numbered steps, reached from the "Triage" wordmark (and shown first)
+const HOME = "Home";
 
 // user / onSignOut come from AuthGate (main.jsx): shown in the top bar w a Sign out button
 export default function App({ user, onSignOut }) {
-  const [tab, setTab] = useState(TABS[0]);
+  const [tab, setTab] = useState(HOME);
   const [form, setForm] = useState(emptyForm);
   // patient json as of the last "Find Candidate Trials" click - what matching will receive
   const [submitted, setSubmitted] = useState(null);
@@ -59,13 +62,16 @@ export default function App({ user, onSignOut }) {
     "Review Queue": reviewed !== null && reviewed.match.tried.every((t) => t.decision !== "needs_review"),
   };
 
+  // switch page and start it at the top (the homepage is long)
+  const goTo = (t) => { setTab(t); window.scrollTo(0, 0); };
+
   return (
     <>
       <header className="topbar">
-        <span className="brand">
+        <button type="button" className="brand" aria-label="Triage home" onClick={() => goTo(HOME)}>
           Triage
           <img src="/favicon.png" alt="" className="brand-logo" />
-        </span>
+        </button>
         <nav className="steps">
           {TABS.map((t, i) => (
             <span key={t} className="step-wrap">
@@ -81,7 +87,8 @@ export default function App({ user, onSignOut }) {
         </nav>
         {user && <AccountMenu user={user} onSignOut={onSignOut} />}
       </header>
-      <main>
+      {tab === HOME && <Home onNavigate={goTo} />}
+      {tab !== HOME && <main>
         {tab === "Patient Profile" && <PatientProfile form={form} setForm={setForm} onSubmit={findTrials} />}
         {tab === "Candidate Trials" && (
           <CandidateTrials patient={submitted} result={reviewed} loading={loading} startedAt={startedAt} error={error}
@@ -92,7 +99,7 @@ export default function App({ user, onSignOut }) {
           <ReviewQueue patient={submitted} result={result} reviewed={reviewed} loading={loading} answers={answers}
             onSave={(trialAnswers) => setAnswers((prev) => ({ ...prev, ...trialAnswers }))} />
         )}
-      </main>
+      </main>}
     </>
   );
 }

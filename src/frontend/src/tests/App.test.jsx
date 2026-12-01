@@ -26,21 +26,56 @@ function deferred() {
   return { promise, resolve };
 }
 
-// render the app, load synthetic patient P001 and click Find Candidate Trials
+const tab = (name) => screen.getByRole("button", { name });
+
+// render the app, open Patient Profile from the homepage, load synthetic patient P001 and click
+// Find Candidate Trials
 async function findTrialsFor(match) {
   const fetch = mockApi(match);
   const user = userEvent.setup();
   render(<App />);
+  await user.click(tab("Patient Profile"));
   await screen.findByRole("option", { name: /P001/ });
   await user.selectOptions(screen.getByLabelText("Load synthetic patient"), "P001");
   await user.click(screen.getByRole("button", { name: /Find Candidate Trials/ }));
   return { user, fetch };
 }
-
-const tab = (name) => screen.getByRole("button", { name });
 const trialCard = (title) => screen.getByRole("link", { name: title }).closest("section");
 
 describe("App navigation + empty states", () => {
+  it("opens on the homepage, whose buttons lead to each step and the wordmark leads back", async () => {
+    mockApi(() => Promise.reject(new Error("not called")));
+    const user = userEvent.setup();
+    render(<App />);
+    expect(screen.getByRole("heading", { name: "Find the right trial for every patient." })).toBeInTheDocument();
+    expect(screen.getByText(/You get the 10 best-matching trials, ranked/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Open Candidate Trials →" }));
+    expect(screen.getByText("Fill in a patient profile and click Find Candidate Trials.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Triage home" }));
+    await user.click(screen.getByRole("button", { name: /Answer the unknowns/ }));
+    expect(screen.getByText(/Find candidate trials for a patient first/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Triage home" }));
+    await user.click(screen.getByRole("button", { name: "Start with a patient →" }));
+    expect(screen.getByRole("heading", { name: "New patient" })).toBeInTheDocument();
+  });
+
+  it("homepage section dots jump to their section", async () => {
+    mockApi(() => Promise.reject(new Error("not called")));
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Get started section" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "center" });
+    expect(scrollIntoView.mock.contexts[0].id).toBe("scene-start");
+    await user.click(screen.getByRole("button", { name: "See how it works" }));
+    expect(scrollIntoView.mock.contexts[1].id).toBe("scene-profile");
+    delete Element.prototype.scrollIntoView;
+  });
+
   it("before any search, the results pages explain what to do", async () => {
     mockApi(() => Promise.reject(new Error("not called")));
     const user = userEvent.setup();

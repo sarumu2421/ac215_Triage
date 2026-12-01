@@ -2,6 +2,7 @@
    design rules (keep to these when adding styles):
    - one typeface, IBM Plex Sans (index.html loads it); the serif is only for the "Triage" wordmark
    - type scale: 5 sizes, --fs-xs ... --fs-xl. no other font sizes, except the wordmark (--fs-brand)
+     and the homepage headlines (--fs-display)
    - spacing: multiples of 4px
    - corners: --radius (8px) everywhere; only circles (50%) and pills (999px) differ
    - labels in sentence case; uppercase only for card section headers (.card h2) */
@@ -26,6 +27,7 @@
   --fs-lg: 20px;  /* best-match title, small-screen wordmark */
   --fs-xl: 28px;  /* page titles, small-screen wordmark */
   --fs-brand: 36px;  /* the "Triage" wordmark: a logo, so it sits above the scale */
+  --fs-display: 48px;  /* homepage headlines only (Home.jsx) */
 
   --radius: 8px;
 
@@ -43,7 +45,7 @@ body { margin: 0; background: var(--bg); }
      underline sits flush on the header's bottom border */
   padding: 8px 64px 0; min-height: 104px; background: var(--surface); border-bottom: 1px solid var(--border);
 }
-.brand { display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-brand); font-size: var(--fs-brand); font-weight: 700; letter-spacing: -0.02em; }
+.brand { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-brand); font-size: var(--fs-brand); font-weight: 700; letter-spacing: -0.02em; }
 .brand-logo { height: 40px; width: 40px; }
 nav { display: flex; gap: 8px; flex-wrap: wrap; align-self: stretch; margin-left: 72px; } /* space after the logo */
 /* tabs: active page marked w a thick underline flush w the header's bottom border */
@@ -308,4 +310,162 @@ button { font: inherit; cursor: pointer; border-radius: var(--radius); }
   .topbar { position: relative; }
   .submit-buttons { flex-direction: column; align-items: stretch; }
   .submit-buttons .secondary, .submit-buttons .primary { width: 100%; }
+}
+
+/* ---------- homepage (Home.jsx) ----------
+   full-height scenes on one background whose color (--home-bg) and glow (--home-glow) are blended
+   between neighbouring scenes by useSceneBlend while scrolling. each scene's content fades and
+   drifts by --fade / --d (its distance from the middle of the window) so sections melt together */
+.home {
+  --home-bg: 255 255 255; --home-glow: 234 236 240;
+  position: relative; background: rgb(var(--home-bg)); overflow-x: clip;
+}
+/* the glow stays in the window (sticky) while the scenes scroll over it */
+.home-glow {
+  position: sticky; top: 0; height: 100vh; margin-bottom: -100vh; pointer-events: none;
+  background:
+    radial-gradient(48vmax 40vmax at 84% 18%, rgb(var(--home-glow) / 0.9), transparent 70%),
+    radial-gradient(40vmax 36vmax at 8% 92%, rgb(var(--home-glow) / 0.7), transparent 70%);
+}
+.home-glow::after {
+  /* faint dot grid for texture, fading out towards the edges */
+  content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(rgb(0 0 0 / 0.07) 1px, transparent 1px); background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
+}
+
+.scene {
+  --d: 0; --fade: 0;
+  position: relative; display: flex; flex-direction: column; justify-content: center; padding: 96px 64px;
+}
+.scene-inner {
+  width: 100%; max-width: 1120px; margin: 0 auto;
+  opacity: calc(1 - var(--fade) * 0.9);
+  transform: translateY(calc(var(--d) * 72px)) scale(calc(1 - var(--fade) * 0.04));
+  filter: blur(calc(var(--fade) * 3px));
+  will-change: opacity, transform;
+}
+/* the preview drifts a little further than the text: a touch of parallax */
+.scene-visual { transform: translateY(calc(var(--d) * 48px)); }
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 12px; margin: 0 0 16px;
+  font-size: var(--fs-sm); font-weight: 600; color: var(--muted);
+}
+.eyebrow .step-num { width: 28px; height: 28px; background: var(--scene-ink); border-color: var(--scene-ink); color: #fff; }
+/* each step's color, a deeper shade of its background tint (SCENES in Home.jsx): step number + checkmarks */
+.scene { --scene-ink: var(--accent); }
+#scene-profile { --scene-ink: #2f5d9c; }
+#scene-trials { --scene-ink: #a3386a; }
+#scene-review { --scene-ink: var(--ok); }
+.display { font-size: var(--fs-display); font-weight: 600; line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 20px; text-wrap: balance; }
+.lede { font-size: var(--fs-md); line-height: 1.6; color: var(--muted); margin: 0 0 24px; max-width: 560px; }
+
+/* the intro fills the first screen under the top bar; the other scenes are as tall as their content */
+#scene-intro { min-height: calc(100vh - 104px); min-height: calc(100svh - 104px); }
+.hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 64px; align-items: center; }
+.hero-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+/* down arrow under the intro: draws itself top to bottom, then fades out, on a loop */
+.scroll-cue {
+  position: absolute; left: 50%; bottom: 32px; margin-left: -8px;
+  color: var(--muted); opacity: calc(1 - var(--fade) * 3);
+}
+.scroll-cue path { animation: cue 2s ease-in-out infinite; }
+@keyframes cue {
+  0% { clip-path: inset(0 0 100% 0); }
+  50% { clip-path: inset(0 0 0 0); opacity: 1; }
+  100% { clip-path: inset(0 0 0 0); opacity: 0; }
+}
+
+/* hero funnel: four bars narrowing toward the best match */
+.funnel { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.funnel-row {
+  width: calc(100% - var(--i) * 12%); display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 16px 20px; text-align: center; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 16px rgb(0 0 0 / 0.05);
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 120ms + 200ms);
+}
+.funnel-row:last-child { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.funnel-title { font-size: var(--fs-md); font-weight: 600; }
+.funnel-sub { font-size: var(--fs-xs); color: var(--muted); }
+.funnel-row:last-child .funnel-sub { color: #cfcfcb; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+
+/* steps: text one side, preview the other (alternating) */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
+.split.flip .scene-text { order: 2; }
+.scene-points { list-style: none; margin: 0 0 32px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.scene-points li { display: flex; gap: 12px; font-size: var(--fs-sm); line-height: 1.5; }
+.scene-points li::before { content: "✓"; flex: none; font-weight: 700; color: var(--scene-ink); }
+
+/* previews: real app classes (card, badge, verdict, answer) in a lifted, non-interactive card */
+.mock { margin: 0; box-shadow: 0 16px 40px rgb(0 0 0 / 0.08); pointer-events: none; user-select: none; }
+.mock-stack { display: flex; flex-direction: column; gap: 16px; }
+.mock-stack .mock-others { margin-left: 32px; }
+.mock-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.mock-field { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); }
+.mock-value { font-size: var(--fs-sm); font-weight: 500; }
+.mock-submit { display: flex; justify-content: flex-end; margin-top: 16px; }
+.mock-criteria { list-style: none; margin: 0; padding: 0; }
+.mock-criteria li { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border-soft); font-size: var(--fs-sm); }
+.mock .trial-title { text-decoration: none; }
+.mock-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: var(--fs-sm); }
+.mock-row + .mock-row { border-top: 1px solid var(--border-soft); }
+.mock-bar { flex: 1; height: 8px; border-radius: 999px; background: var(--surface-head); }
+.mock-criterion { margin: 4px 0 0; }
+.mock-status { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+.mock-arrow { color: var(--muted); }
+
+/* closing scene: dark, w a button per step. fills the whole window (a part-filled dark band looks
+   odd), content centred w extra room above and below */
+.scene.dark { color: #fff; }
+#scene-start { min-height: 100vh; min-height: 100svh; padding-top: 160px; padding-bottom: 160px; }
+.scene.dark .lede { color: #b8b8b4; }
+.closing { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.closing .lede { margin-bottom: 40px; }
+.step-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 920px; }
+.step-link {
+  display: flex; align-items: center; gap: 16px; padding: 20px; text-align: left; color: #fff;
+  background: rgb(255 255 255 / 0.04); border: 1px solid rgb(255 255 255 / 0.16);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.step-link:hover { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.4); transform: translateY(-2px); }
+.step-link .step-num { width: 32px; height: 32px; border-color: rgb(255 255 255 / 0.4); color: #fff; }
+.step-link-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.step-link-title { font-size: var(--fs-md); font-weight: 600; }
+.step-link-blurb { font-size: var(--fs-xs); color: #b8b8b4; }
+.step-link-arrow { font-size: var(--fs-lg); transition: transform 0.2s ease; }
+.step-link:hover .step-link-arrow { transform: translateX(4px); }
+.home-foot { margin: 48px 0 0; max-width: 560px; font-size: var(--fs-xs); line-height: 1.6; color: #8f8f8b; }
+
+/* section dots on the right edge: show where you are, click to jump */
+.scene-rail { position: fixed; right: 24px; top: 50%; transform: translateY(-50%); z-index: 5; display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.rail-dot {
+  width: 10px; height: 10px; padding: 0; border-radius: 50%;
+  border: 1.5px solid var(--muted); background: transparent; transition: background 0.2s ease, transform 0.2s ease;
+}
+.rail-dot.active { background: var(--accent); border-color: var(--accent); transform: scale(1.3); }
+/* last dot sits on the dark closing scene */
+.rail-dot:last-child.active { background: #fff; border-color: #fff; }
+
+@media (max-width: 960px) {
+  .hero, .split { grid-template-columns: 1fr; gap: 48px; }
+  .split.flip .scene-text { order: 0; }
+  .step-links { grid-template-columns: 1fr; max-width: 420px; }
+}
+@media (max-width: 760px) {
+  :root { --fs-display: 36px; }
+  .scene { padding: 64px 16px; }
+  #scene-start { padding-top: 120px; padding-bottom: 120px; }
+  /* scenes are taller than the screen here: keep the color blend, go easy on the fade, no blur */
+  .scene-inner { opacity: calc(1 - var(--fade) * 0.5); filter: none; }
+  .scene-rail { display: none; }
+  .mock-stack .mock-others { margin-left: 0; }
+  .scroll-cue { display: none; }
+}
+/* no drifting or blurring for people who ask for less motion: just the color blend and fade */
+@media (prefers-reduced-motion: reduce) {
+  .scene-inner, .scene-visual { transform: none; filter: none; }
+  .funnel-row, .scroll-cue path { animation: none; }
 }

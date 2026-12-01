@@ -128,6 +128,8 @@ docker build --progress=plain \
    `pytest -q --cov=. --cov-report=term --cov-fail-under=$COV_FAIL_UNDER`, then writes the marker file `/tmp/tests-passed`.
 3. Final image: copies `/tmp/tests-passed` from the test stage. Docker therefore can't skip the test stage, and a failed test fails the build.
 
+The **frontend** Dockerfile is a single stage: after `npm ci` it runs `npm test` (vitest unit + component tests with v8 coverage, in a fake browser DOM via jsdom). A failing test or coverage under `COV_FAIL_UNDER` fails the build, the same as pytest in the Python images. `SKIP_TESTS=1` skips it the same way.
+
 **Coverage minimums** (`min_cov` in the matrix):
 
 | Service | Minimum | Where its tests are |
@@ -135,7 +137,7 @@ docker build --progress=plain \
 | ingester | 85% | `src/ingester/tests/` |
 | api | 0 (table only) | `src/api/tests/` |
 | patients | 0 (table only) | `src/patients/tests/` |
-| frontend | n/a (no Python tests) | n/a |
+| frontend | 85% (lines, statements, functions and branches) | `src/frontend/src/tests/` (vitest) |
 
 The coverage table is printed in the build step's log. Nothing else is saved (see [§11](#11-where-to-find-results)).
 
@@ -233,13 +235,37 @@ All four images are pushed (`api`, `ingester`, `patients`, `frontend`). Only `ap
 
 | Level | Where | What runs | Database | Gemini | Blocks? |
 |---|---|---|---|---|---|
-| **Unit** | `src/*/tests/` | One service's functions, inside `docker build` | pgserver (throwaway, inside the build) | Mocked in Python | Yes |
+| **Unit** | `src/*/tests/`, `src/frontend/src/tests/` | One service's functions inside `docker build`. For the frontend: React pages rendered in jsdom and clicked through with Testing Library (see [§4.1](#41-frontend-tests)) | pgserver (throwaway, inside the build). Frontend: none, `fetch` is faked | Mocked in Python. Frontend: none | Yes |
 | **Smoke** | `tests/smoke/` | The containers start and reach each other: `/health`, trials and patients come from the DB, the frontend serves its page and reaches the API | `pgvector` container + seed | `/health` login only | Yes |
 | **Integration** | `tests/integration/` | Services and data working together: trial detail with criteria, retrieval using embeddings + the age filter, matching a stored patient end to end, 404s, frontend → API proxy | `pgvector` container + seed | `fake_gemini.py` | Yes |
-| **E2E (system)** | `tests/e2e/` | A real Chromium browser (Playwright) clicks through the site: a synthetic patient gets matched, criteria verdicts are shown, an empty form says what's missing | Same as integration | `fake_gemini.py` | Yes |
+| **E2E (system)** | `tests/e2e/` | A real Chromium browser (Playwright) clicks through the site: the homepage leads to each step and its background blends while scrolling, a synthetic patient gets matched, criteria verdicts are shown, an empty form says what's missing | Same as integration | `fake_gemini.py` | Yes |
 | **Acceptance** | `ci.yml` job + `src/patients/eval_matching.py` | Full RAG pipeline on validation patient V005, scored against the answer key | **Real Cloud SQL** | **Real Gemini** | **No** |
 
 The four blocking levels are deterministic: same answer every run, no cloud cost. Acceptance is the only one that checks whether the matching is actually *good*, which is why it uses real services and why it doesn't block.
+
+### 4.1 Frontend tests
+
+The frontend is tested at two levels: vitest during the `build frontend` job, and Playwright in the `smoke + integration + e2e` job.
+
+**Unit + component (vitest, `src/frontend/src/tests/`):**
+
+| File | Covers |
+|---|---|
+| `App.test.jsx` | The whole app: homepage, navigation, Candidate Trials (progress bar, results, errors, no match), Review Queue |
+| `PatientProfile.test.jsx` | The patient form: loading a patient, required fields, saving |
+| `AuthGate.test.jsx`, `Login.test.jsx`, `AccountMenu.test.jsx` | Sign-in, sign-out and the account menu |
+| `api.test.js`, `patient.test.js`, `review.test.js` | API calls, form ↔ patient JSON, review-queue rules |
+
+**Homepage tests** (added with the homepage, `src/frontend/src/Home.jsx`):
+
+| Test | Where | Checks |
+|---|---|---|
+| `opens on the homepage, whose buttons lead to each step and the wordmark leads back` | `App.test.jsx` | The app opens on the homepage with its description. "Open Candidate Trials", the Review Queue card and "Start with a patient" open each page, and the "Triage" wordmark comes back |
+| `homepage section dots jump to their section` | `App.test.jsx` | The dots on the right edge and "See how it works" scroll to their section, centred in the window |
+| `test_homepage_leads_to_each_step` | `tests/e2e/test_e2e.py` | The same navigation in a real browser |
+| `test_homepage_background_blends_while_scrolling` | `tests/e2e/test_e2e.py` | The scroll effect really runs: the background is white at the top and turns dark once the closing section is in view |
+
+Because the site now opens on the homepage, the existing e2e tests open Patient Profile from the top bar first (`open_profile()` in `test_e2e.py`), and the AuthGate tests expect the homepage after sign-in.
 
 ---
 
@@ -471,6 +497,9 @@ cd src/api && uv run pytest -q --cov=.
 docker build --build-context ingester=src/ingester --build-context patients=src/patients \
   --build-arg COV_FAIL_UNDER=0 -t triage-api:ci src/api
 
+# frontend unit + component tests (same as the frontend build job)
+cd src/frontend && npm ci && npm test
+
 # smoke + integration + e2e (no cloud)
 mkdir -p ../secrets && cp <your key>.json ../secrets/ci-key.json
 COMPOSE="docker compose -f docker-compose.yaml -f docker-compose.ci.yml"
@@ -570,7 +599,7 @@ See [Take everything down](#take-everything-down-stop-paying) to stop the ongoin
 | `.github/workflows/deploy.yml` | CD: `pulumi up` on the `deploy` branch |
 | `ruff.toml` | Lint rules |
 | `src/<service>/Dockerfile` | Three-stage builds with the unit tests in the `test` stage (`COV_FAIL_UNDER`, `SKIP_TESTS`) |
-| `src/<service>/tests/` | Unit tests |
+| `src/<service>/tests/` | Unit tests (frontend: `src/frontend/src/tests/`, vitest) |
 | `docker-compose.yaml` | The app for local development (real Cloud SQL via proxy, real Gemini) |
 | `docker-compose.ci.yml` | CI overlay: throwaway pgvector database + seeds, fake Gemini |
 | `docker-compose.acceptance.yml` | Acceptance overlay: real Cloud SQL + real Gemini, the code in the image |
