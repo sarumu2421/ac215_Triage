@@ -134,12 +134,12 @@ The **frontend** Dockerfile is a single stage: after `npm ci` it runs `npm test`
 
 | Service | Minimum | Where its tests are |
 |---|---|---|
+| api | 85% | `src/api/tests/` (includes `test_auth.py` for sign-in) |
 | ingester | 85% | `src/ingester/tests/` |
-| api | 0 (table only) | `src/api/tests/` |
-| patients | 0 (table only) | `src/patients/tests/` |
+| patients | 85% | `src/patients/tests/` (uses `sample_patients.json`, no `dvc pull`) |
 | frontend | 85% (lines, statements, functions and branches) | `src/frontend/src/tests/` (vitest) |
 
-The coverage table is printed in the build step's log. Nothing else is saved (see [§11](#11-where-to-find-results)).
+Every service must reach 85%: a build fails if any test fails **or** coverage is under the minimum. The coverage table is printed in the build step's log. Nothing else is saved (see [§11](#11-where-to-find-results)).
 
 **Extra build contexts:** the API's database tests build their tables from `src/ingester/schema.sql`, `embeddings_schema.sql` and `src/patients/schema.sql`. Those folders are outside `src/api`, so they come in as named build contexts (`--build-context` in CI, `additional_contexts` in compose).
 
@@ -162,11 +162,13 @@ uvx --with pytest-playwright==0.10.0 --with playwright==1.65.2 \
 | Service | Normal (`docker-compose.yaml`) | In CI (`docker-compose.ci.yml`) |
 |---|---|---|
 | `cloud-postgres` | Cloud SQL Auth Proxy to the real Cloud SQL | `pgvector/pgvector:pg17` throwaway database, created from the real schemas plus `tests/smoke/seed.sql` and `tests/integration/seed.sql`. Same service name, so the API's `DB_HOST` is unchanged |
-| `api` | Code folder mounted, real Gemini | No code mount (runs the code in the image), `SKIP_TESTS=1`, `GOOGLE_VERTEX_BASE_URL=http://fake-gemini:8080/` |
+| `api` | Code folder mounted, real Gemini, sign-in required | No code mount (runs the code in the image), `SKIP_TESTS=1`, `GOOGLE_VERTEX_BASE_URL=http://fake-gemini:8080/`, `AUTH_DISABLED=1` |
 | `fake-gemini` | n/a | `tests/integration/fake_gemini.py`, standard library only. Answers `embedContent` with a fixed vector, and `generateContent` with JSON in whatever schema the API asked for |
-| `frontend` | Code folder mounted | No mounts |
+| `frontend` | Code folder mounted, login page | No mounts, `VITE_AUTH_DISABLED=1` (no login page) |
 
 It also uses its own compose project name (`triage-ci`) and network, so it can run next to your normal dev containers.
+
+**Why sign-in is off:** the API requires a Firebase login token on every route except `/` and `/health` (`src/api/auth.py`). The whole-app tests can't log in to Firebase, so `AUTH_DISABLED=1` makes every caller `dev-user`, and `VITE_AUTH_DISABLED=1` skips the frontend's login page. Sign-in itself is covered by the API's unit tests (`test_auth.py`) and the frontend's (`AuthGate.test.jsx`, `Login.test.jsx`). `AUTH_DISABLED` is never set on the deployed app.
 
 **Why there's a GCP key at all:** `/health` checks that the service account can fetch a Google token. The job writes the `GCP_CI_KEY` secret to `../secrets/ci-key.json`, which is mounted into the API container. Fetching a token is free, and no Gemini calls are made.
 
@@ -198,7 +200,7 @@ Steps:
 5. Append `acceptance.md` to the run's summary page. If the match step failed, add a `::warning::` annotation.
 6. On failure, print the container logs. Always run `down -v` at the end.
 
-`docker-compose.acceptance.yml` fakes nothing. It only gives the containers their own names (project `triage-acceptance`), removes the code mount, and sets `SKIP_TESTS=1`.
+`docker-compose.acceptance.yml` fakes no service. It gives the containers their own names (project `triage-acceptance`), removes the code mount, sets `SKIP_TESTS=1`, and sets `AUTH_DISABLED=1`, because `eval_matching.py` calls `GET /patients/{id}/match` without a Firebase login. That applies only to this throwaway container.
 
 **What counts as a pass:** `--fail-on-miss` exits 1 unless every patient's confirmed match is one of its expected trials. Errors count as misses. A pick **outside the 30-trial pool** also counts as a miss here, even though the full eval reports such picks as "can't score".
 
@@ -208,6 +210,7 @@ Steps:
 |---|---|
 | `❌ wrong` or `outside the pool` in the summary table | A real change in matching quality: retrieval, rerank, prompts, or model. Open the folded step-by-step section to see which step lost the trial |
 | "didn't run (the api never started)" | Cloud SQL is stopped, `github-ci` lacks a role, or `/health` failed. Check the container logs printed at the end of the job |
+| `401: sign in required` for the patient | `AUTH_DISABLED: "1"` is missing from `docker-compose.acceptance.yml` |
 | `403` / `PERMISSION_DENIED` in the logs | `github-ci` is missing Cloud SQL Client, Vertex AI User, or access to the `DB_PASSWORD` secret (see [§8](#8-credentials-service-accounts-and-secrets)) |
 | `429` / `RESOURCE_EXHAUSTED` | Vertex AI rate limit. Re-run the job |
 
@@ -241,7 +244,7 @@ All four images are pushed (`api`, `ingester`, `patients`, `frontend`). Only `ap
 | **E2E (system)** | `tests/e2e/` | A real Chromium browser (Playwright) clicks through the site: the homepage leads to each step and its background blends while scrolling, a synthetic patient gets matched, criteria verdicts are shown, an empty form says what's missing | Same as integration | `fake_gemini.py` | Yes |
 | **Acceptance** | `ci.yml` job + `src/patients/eval_matching.py` | Full RAG pipeline on validation patient V005, scored against the answer key | **Real Cloud SQL** | **Real Gemini** | **No** |
 
-The four blocking levels are deterministic: same answer every run, no cloud cost. Acceptance is the only one that checks whether the matching is actually *good*, which is why it uses real services and why it doesn't block.
+The smoke, integration and e2e tests run with sign-in off (see [§3.3](#33-smoke--integration--e2e)). The four blocking levels are deterministic: same answer every run, no cloud cost. Acceptance is the only one that checks whether the matching is actually *good*, which is why it uses real services and why it doesn't block.
 
 ### 4.1 Frontend tests
 
@@ -300,7 +303,7 @@ commit 907d5d2 on integrate
 **Check what's live:**
 
 ```bash
-curl -s http://<edge ip>/api/health                # "version": "<sha>"  (wakes the api if it's at 0)
+curl -s https://<domain>/api/health               # "version": "<sha>"  (open route, no login; wakes the api if it's at 0)
 cd deploy && pulumi stack output api_version       # what Pulumi last deployed
 kubectl get pods -L app.kubernetes.io/version      # the label on each running pod
 gcloud artifacts docker images list us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/api \
@@ -341,6 +344,8 @@ Settings:
 | `gcp:region` | `us-east1` | Cluster region |
 | `triage:scaledownSeconds` | `300` | Seconds without requests before the apps go to 0 pods |
 | `triage:maxReplicas` | `3` | Upper limit per app |
+| `triage:firebaseApiKey` | `AIza…` | The Firebase web app's API key, passed to the frontend's login page. Not a secret: every browser receives it |
+| `triage:domain` | *(unset)* | Optional real domain for HTTPS. Unset means `triage-<ip with dashes>.sslip.io` |
 | `triage:apiTag` / `triage:frontendTag` | *(unset)* | Optional rollback pin to a commit tag. Unset means `latest` |
 | `encryptionsalt` | | Safe to commit. The passphrase itself is never committed |
 
@@ -354,7 +359,10 @@ Settings:
 
 | Resource | Why |
 |---|---|
-| GKE Autopilot cluster `triage-cluster` (us-east1) | Google manages the nodes. `deletion_protection=False` so `pulumi destroy` works |
+| GKE Autopilot cluster `triage-cluster` (us-east1) | Google manages the nodes. `deletion_protection=False` so `pulumi destroy` works. Gateway API enabled (`CHANNEL_STANDARD`) for the HTTPS entry point |
+| Global static IP `triage-gateway-ip` | The public address. Stays the same across deploys |
+| Managed SSL certificate `triage-cert` | Google-managed certificate for the domain. Takes about 15–60 min to become `ACTIVE` after the first deploy |
+| SSL policy `triage-tls` | TLS 1.2+ only, `MODERN` cipher profile |
 | `roles/artifactregistry.reader` on the repo for the Compute Engine default SA | Autopilot nodes pull images as that account. Without it: `ImagePullBackOff` (403) |
 | `roles/iam.workloadIdentityUser` on `triage-service-acc` for `default/triage-api` | Workload Identity: API pods act as `triage-service-acc` (Cloud SQL Client, Vertex AI User) with no key file |
 | Reads the `DB_PASSWORD` secret | Same secret Cloud Run uses, kept encrypted in Pulumi state |
@@ -367,15 +375,22 @@ Settings:
 | ServiceAccount `triage-api` | Annotated with `triage-service-acc` (Workload Identity) |
 | Secret `db-password`, ConfigMap `triage-api-config` | DB connection (`DB_HOST=127.0.0.1`, the sidecar), `GCP_PROJECT`, `VERTEX_LOCATION=global`, `LLM_MODEL`, `LLM_PROMPT_VERSION=v4` |
 | Deployment `triage-api` | No `replicas` field (KEDA owns the count). Cloud SQL Auth Proxy as a native sidecar. Env `APP_VERSION`. Readiness `/health`, liveness `/`. Requests 500m CPU / 1 GiB |
-| Deployment `triage-frontend` | Env `API_URL`, `APP_VERSION`. Readiness on TCP 3000 |
+| Deployment `triage-frontend` | Env `API_URL`, `APP_VERSION`, and the Firebase web config (`VITE_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`) for the login page. Readiness on TCP 3000 |
 | Services `triage-api:8000`, `triage-frontend:3000` | Internal (ClusterIP) |
 | HTTPScaledObjects | Host `triage-api` → 0..3 pods, one per 2 requests in flight. Host `triage-frontend` → 0..3, one per 20. `scaledownPeriod 300` |
-| Deployment + ConfigMap `triage-edge` (nginx 1.27) | Always on. `/api/…` → interceptor with `Host: triage-api` (prefix stripped), `/` → interceptor with `Host: triage-frontend`. 600 s proxy timeouts |
-| Service `triage-edge` (LoadBalancer) | The public IP |
+| Deployment + ConfigMap `triage-edge` (nginx 1.27) | Always on. `/api/…` → interceptor with `Host: triage-api` (prefix stripped), `/` → interceptor with `Host: triage-frontend`. 600 s proxy timeouts. Its own `/healthz` for the load balancer's health checks |
+| Service `triage-edge` (ClusterIP) | Internal only. The Gateway is the public entry point |
+| Gateway `triage-gateway` (`gke-l7-global-external-managed`) | A Google global load balancer on the static IP. HTTP listener on 80 (only redirects) and HTTPS listener on 443 with the managed certificate |
+| HTTPRoutes `triage-route`, `triage-redirect` | HTTPS → `triage-edge:80`. HTTP → 301 to the same address on HTTPS |
+| GCPGatewayPolicy | Puts the `triage-tls` SSL policy on the load balancer |
+| GCPBackendPolicy | 600 s backend timeout. The default 30 s would cut off a match |
+| HealthCheckPolicy | The load balancer checks nginx's `/healthz`, so health checks don't keep the apps awake |
 
-**Request path:** browser → edge LoadBalancer → nginx → KEDA interceptor → app pod. If the app is at 0 pods, the interceptor holds the request while one starts: about 30 s, or up to about 3 min if Autopilot adds a node.
+**Request path:** browser → HTTPS Gateway (global load balancer, TLS terminated) → edge nginx → KEDA interceptor → app pod. If the app is at 0 pods, the interceptor holds the request while one starts: about 30 s, or up to about 3 min if Autopilot adds a node.
 
-**Stack outputs:** `url`, `api_version`, `frontend_version`, `api_image`, `frontend_image`, `cluster`, `kubectl_login`.
+**Domain:** with no `triage:domain` set, the URL is `https://triage-<ip with dashes>.sslip.io`. sslip.io resolves that name to the IP, so no DNS setup is needed, and a certificate needs a name rather than a bare IP. The domain must also be listed in Firebase → Authentication → Settings → **Authorized domains**, or sign-in fails on the deployed site.
+
+**Stack outputs:** `url` (`https://<domain>`), `domain`, `gateway_ip`, `api_version`, `frontend_version`, `api_image`, `frontend_image`, `cluster`, `kubectl_login`.
 
 **What a deploy changes:** usually only the two Deployments' image and version label (and `APP_VERSION`). Kubernetes does a rolling update. If an app is at 0 pods, only the template changes, and the next request starts a pod with the new image.
 
@@ -388,11 +403,11 @@ Settings:
 | Account | Used by | Roles |
 |---|---|---|
 | `github-ci@ac215-triage.iam.gserviceaccount.com` | `ci.yml` (`GCP_CI_KEY`) | Artifact Registry Writer (push). For acceptance: Cloud SQL Client and Vertex AI User (project), Secret Manager Secret Accessor on `DB_PASSWORD`. It **can't deploy** |
-| `triage-deploy@ac215-triage.iam.gserviceaccount.com` | `deploy.yml` (`GCP_DEPLOY_KEY`) | Kubernetes Engine Admin and Browser (project). Service Account User on the Compute Engine default SA. Service Account Admin on `triage-service-acc` (to grant Workload Identity). Artifact Registry Administrator on `triage-artifact-repo` (to grant the nodes read access). Secret Manager Secret Accessor + Viewer on `DB_PASSWORD`. Storage Object Admin on `gs://ac215-triage-pulumi` (Pulumi state) |
+| `triage-deploy@ac215-triage.iam.gserviceaccount.com` | `deploy.yml` (`GCP_DEPLOY_KEY`) | Kubernetes Engine Admin, Compute Load Balancer Admin (static IP, certificate, SSL policy) and Browser (project). Service Account User on the Compute Engine default SA. Service Account Admin on `triage-service-acc` (to grant Workload Identity). Artifact Registry Administrator on `triage-artifact-repo` (to grant the nodes read access). Secret Manager Secret Accessor + Viewer on `DB_PASSWORD`. Storage Object Admin on `gs://ac215-triage-pulumi` (Pulumi state) |
 | `triage-service-acc@ac215-triage.iam.gserviceaccount.com` | The running API (Cloud Run, and GKE via Workload Identity) | Cloud SQL Client, Vertex AI User, Secret Manager Secret Accessor. **No key** is used for it in CI |
 | `880378529131-compute@developer.gserviceaccount.com` | GKE Autopilot nodes (image pulls) | Artifact Registry Reader on the repo (granted by Pulumi) |
 
-Grant the acceptance roles to `github-ci` (one time):
+The acceptance roles are already granted to `github-ci`. To grant them again (e.g. for a new CI account):
 
 ```bash
 SA=serviceAccount:github-ci@ac215-triage.iam.gserviceaccount.com
@@ -445,7 +460,7 @@ Use `git switch deploy`, not `git checkout deploy`. There's also a `deploy/` fol
 Then check the Deploy run's summary for the versions and URL, and:
 
 ```bash
-curl -s http://<edge ip>/api/health    # "version" should be the new sha
+curl -s https://<domain>/api/health    # "version" should be the new sha
 ```
 
 **Merge to `deploy` only after the `integrate` run's `push` jobs finish.** Until then `latest` still points to the previous build, and that's what gets deployed.
@@ -479,7 +494,10 @@ cd deploy && pulumi destroy                     # cluster, KEDA, load balancer
 gcloud sql instances patch trial-matcher-postgres --activation-policy=NEVER --project=ac215-triage
 ```
 
-Bring it back with `pulumi up` (or the Deploy button) and `--activation-policy=ALWAYS`. The edge IP will change after a destroy.
+Bring it back with `pulumi up` (or the Deploy button) and `--activation-policy=ALWAYS`. A destroy also releases the static IP, so afterwards:
+- the IP and the sslip.io domain change (`pulumi stack output url`)
+- add the new domain to Firebase's authorized domains
+- wait 15–60 min for the new certificate before HTTPS works
 
 ---
 
@@ -492,7 +510,7 @@ From the repo root unless noted:
 uvx ruff@0.17.6 check src
 
 # unit tests for one service (same as the build job)
-cd src/api && uv run pytest -q --cov=.
+cd src/api && uv run --python 3.12 pytest -q --cov=. --cov-fail-under=85   # same for ingester, patients
 # or exactly like CI, inside docker:
 docker build --build-context ingester=src/ingester --build-context patients=src/patients \
   --build-arg COV_FAIL_UNDER=0 -t triage-api:ci src/api
@@ -522,6 +540,8 @@ cd deploy && pulumi login gs://ac215-triage-pulumi && pulumi stack select dev &&
 
 Notes:
 
+- `pgserver` (the throwaway Postgres in the Python unit tests) only ships Python 3.12 wheels, so pass `--python 3.12` if uv picks a newer Python.
+- Both CI overlays turn sign-in off for you. Nothing needs to be set in `.env`.
 - The acceptance overlay publishes port 8000, the same as the normal dev `triage-api`. Stop your dev API first, or the acceptance API won't start, and the eval will quietly hit your **dev** API instead.
 - `eval_matching.py` saves a JSON to `src/patients/eval_runs/` on every run. Delete local test runs you don't want committed.
 - Local `kubectl` needs `gke-gcloud-auth-plugin` on your `PATH`. With Homebrew's SDK: `export PATH="/opt/homebrew/share/google-cloud-sdk/bin:$PATH"`.
@@ -551,7 +571,8 @@ Everything lives with the GitHub run. Nothing is uploaded or kept between runs. 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `build` fails at `uv sync --locked` | `uv.lock` out of date with `pyproject.toml` | `uv lock` in that service's folder, commit `uv.lock` |
-| `build` fails with `Required test coverage of 85% not reached` | Ingester coverage dropped | Add tests, or (deliberately) lower `min_cov` in `ci.yml` |
+| `build` fails with `Required test coverage of 85% not reached` (or vitest's `Coverage … does not meet global threshold`) | That service's coverage dropped under 85% | Add tests, or (deliberately) lower `min_cov` in `ci.yml` |
+| Whole-app tests get `401 sign in required` | `AUTH_DISABLED` was removed from `docker-compose.ci.yml` | Put it back. The tests can't log in |
 | Smoke: `dependency failed to start: container … is unhealthy` | `/health` failed: DB or GCP check | Read the printed `/health` body. `gcp: error` usually means a bad or missing `GCP_CI_KEY` |
 | E2E timeouts | Frontend didn't render, or the API errored | Container logs are printed on failure |
 | `push`: `denied: Permission "artifactregistry.repositories.uploadArtifacts"` | `github-ci` lost Artifact Registry Writer | Re-grant it on the repo |
@@ -571,7 +592,11 @@ Everything lives with the GitHub run. Nothing is uploaded or kept between runs. 
 | API pods not Ready after a deploy; `pulumi up` waits, then times out | Cloud SQL is stopped, so `/health` (readiness) fails | Start Cloud SQL (`--activation-policy=ALWAYS`), re-run Deploy |
 | `ImagePullBackOff` (403) | Nodes can't read the registry | Pulumi grants this; re-run `pulumi up`. Manual fix: `roles/artifactregistry.reader` on the repo for `880378529131-compute@…` |
 | Deployed the old version | Merged to `deploy` before `integrate`'s `push` finished | Run Deploy again (button) once `push` is done |
-| The site times out at an old IP | The edge LoadBalancer was recreated (e.g. after a destroy) | `pulumi stack output url` or `kubectl get svc triage-edge` |
+| The site times out at an old address | The static IP was released (after a destroy) | `pulumi stack output url` |
+| HTTPS fails (`ERR_SSL_…` / connection reset) right after the first deploy | The managed certificate is still `PROVISIONING` | Wait 15–60 min. Check with `gcloud compute ssl-certificates describe triage-cert --global --format="value(managed.status)"` |
+| Login page shows `auth/unauthorized-domain` | The domain isn't in Firebase's authorized domains | Firebase console → Authentication → Settings → Authorized domains → add `pulumi stack output domain` |
+| `502` from the site for a few minutes after a deploy | The load balancer is still picking up the backend | Wait. Check `kubectl describe gateway triage-gateway` |
+| `pulumi up` 403 on `compute.globalAddresses` / `sslCertificates` | `triage-deploy` lacks Compute Load Balancer Admin | Grant it on the project |
 | First request takes 30 s – 3 min | Scale to zero: a pod (and maybe a node) is starting | Expected. `kubectl get pods -w` to watch |
 
 ---
@@ -584,7 +609,7 @@ Everything lives with the GitHub run. Nothing is uploaded or kept between runs. 
 | Gemini (acceptance) | About 15 calls per `integrate` push or manual CI run |
 | Cloud SQL | Whenever it's running (acceptance and the API both need it) |
 | GKE Autopilot | The always-on parts (edge, KEDA, interceptor) plus app pods while awake, plus the cluster fee |
-| Load balancer | While the cluster exists |
+| Global load balancer + static IP | While the stack exists (`pulumi destroy` removes both) |
 | Artifact Registry storage | Grows by four images per `integrate` push. Delete old `<sha>` tags now and then |
 
 See [Take everything down](#take-everything-down-stop-paying) to stop the ongoing costs.
@@ -600,13 +625,14 @@ See [Take everything down](#take-everything-down-stop-paying) to stop the ongoin
 | `ruff.toml` | Lint rules |
 | `src/<service>/Dockerfile` | Three-stage builds with the unit tests in the `test` stage (`COV_FAIL_UNDER`, `SKIP_TESTS`) |
 | `src/<service>/tests/` | Unit tests (frontend: `src/frontend/src/tests/`, vitest) |
+| `src/api/auth.py` | Firebase sign-in check, and the `AUTH_DISABLED` switch the CI overlays use |
 | `docker-compose.yaml` | The app for local development (real Cloud SQL via proxy, real Gemini) |
-| `docker-compose.ci.yml` | CI overlay: throwaway pgvector database + seeds, fake Gemini |
-| `docker-compose.acceptance.yml` | Acceptance overlay: real Cloud SQL + real Gemini, the code in the image |
+| `docker-compose.ci.yml` | CI overlay: throwaway pgvector database + seeds, fake Gemini, sign-in off |
+| `docker-compose.acceptance.yml` | Acceptance overlay: real Cloud SQL + real Gemini, the code in the image, sign-in off |
 | `tests/smoke/`, `tests/integration/`, `tests/e2e/` | Whole-app tests (+ `seed.sql`, `fake_gemini.py`) |
 | `src/patients/eval_matching.py` | Scores the matching pipeline against `validation_matches.txt` (`--markdown`, `--fail-on-miss` for acceptance) |
 | `src/patients/validation_matches.txt` | Answer key: each validation patient's expected trials |
 | `deploy/Pulumi.yaml`, `deploy/Pulumi.dev.yaml` | Pulumi project + `dev` stack config |
-| `deploy/__main__.py` | The GKE deployment: cluster, IAM, KEDA, apps, edge, image lookup |
+| `deploy/__main__.py` | The GKE deployment: cluster, IAM, KEDA, apps, edge, HTTPS Gateway, image lookup |
 | `deploy/pyproject.toml`, `deploy/uv.lock` | Pulumi program dependencies |
 | `src/api/app.py` | `/health`, including `"version"` from `APP_VERSION` |
