@@ -51,7 +51,10 @@ export default function PatientProfile({ form, setForm, onSubmit }) {
     // Find Candidate Trials works without one
     if (!form.patient_id.trim()) {
       setSaveState({ status: "error", text: "Enter a Patient ID to save this patient." });
-      document.getElementById("patient-id")?.focus();
+      // bring the field into view (smooth, see styles.css scroll-behavior), then put the cursor in it
+      const field = document.getElementById("patient-id");
+      field?.scrollIntoView?.({ block: "center" });
+      field?.focus({ preventScroll: true });
       return;
     }
     setSaveState({ status: "saving", text: "Saving…" });

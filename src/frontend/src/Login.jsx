@@ -87,7 +87,6 @@ export default function Login() {
       </div>
       <section className="card login-card">
         <h1>{signup ? "Create an account" : "Sign in"}</h1>
-        <p className="muted login-tagline">Match breast cancer patients to clinical trials.</p>
 
         {!FIREBASE_CONFIGURED ? (
           <p className="error">

@@ -42,7 +42,6 @@ describe("Login", () => {
     const user = userEvent.setup();
     render(<Login />);
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
-    expect(screen.getByText("Match breast cancer patients to clinical trials.")).toBeInTheDocument();
     await fillIn(user);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(signInWithEmailAndPassword).toHaveBeenCalledWith(fb.auth, "coordinator@example.org", "secret1");

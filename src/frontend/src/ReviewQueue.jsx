@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { patientLine } from "./patient";
 import { DECISION_LABELS, VERDICT_ICONS, answerKey, inclusionOf, reviewQueue } from "./review";
@@ -99,6 +99,16 @@ function ReviewTrial({ entry, status, inclusion, answers, onSave, readOnly }) {
   const saved = (c) => answers[answerKey(trial.nct_id, c.criterion_id)] ?? "unknown";
   const [draft, setDraft] = useState(() => Object.fromEntries(items.map((c) => [c.criterion_id, saved(c)])));
   const dirty = items.some((c) => draft[c.criterion_id] !== saved(c));
+  // the status badge pulses when saved answers change the trial's status (not when the page opens).
+  // a new key each time remounts the badge, so its css animation plays again
+  const lastDecision = useRef(status.decision);
+  const [changes, setChanges] = useState(0);
+  useEffect(() => {
+    if (lastDecision.current !== status.decision) {
+      lastDecision.current = status.decision;
+      setChanges((n) => n + 1);
+    }
+  }, [status.decision]);
 
   function save() {
     onSave(Object.fromEntries(items.map((c) => [answerKey(trial.nct_id, c.criterion_id), draft[c.criterion_id]])));
@@ -116,7 +126,9 @@ function ReviewTrial({ entry, status, inclusion, answers, onSave, readOnly }) {
             <p className="muted">{trial.nct_id}</p>
             <p className="muted">{countLine(inclusion, status)}</p>
           </div>
-          <span className={`badge ${status.decision}`}>{DECISION_LABELS[status.decision]}</span>
+          <span key={changes} className={`badge ${status.decision}${changes ? " badge-changed" : ""}`}>
+            {DECISION_LABELS[status.decision]}
+          </span>
         </div>
       </div>
       {items.map((c) => {
