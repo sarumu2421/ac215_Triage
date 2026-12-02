@@ -21,6 +21,9 @@ export default defineConfig({
   // so react components render without a real browser. the real-browser test is tests/e2e (playwright)
   test: {
     environment: "jsdom",
+    // component tests type into the form key by key; on a slow or busy machine (docker build in ci) that
+    // can pass vitest's default 5 s per test, so allow 15 s
+    testTimeout: 15000,
     setupFiles: ["./src/tests/setup.js"],
     coverage: {
       provider: "v8",
