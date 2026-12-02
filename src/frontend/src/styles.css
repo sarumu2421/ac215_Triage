@@ -580,7 +580,7 @@ button { font: inherit; cursor: pointer; border-radius: var(--radius); }
    long form), the faint dot grid, lifted white cards and large semibold page titles */
 .page-wrap {
   /* page colors from the homepage's scenes (SCENES in Home.jsx): Candidate Trials pink, Review Queue
-     green, Patient Profile green too (below) */
+     green, Patient Profile blue (below) */
   --page-bg: 255 255 255; --page-glow: 234 236 240;
   position: relative; isolation: isolate; min-height: calc(100vh - 104px); min-height: calc(100svh - 104px);
   background:
@@ -588,8 +588,8 @@ button { font: inherit; cursor: pointer; border-radius: var(--radius); }
     radial-gradient(40vmax 36vmax at 8% 92%, rgb(var(--page-glow) / 0.7), transparent 70%) fixed,
     rgb(var(--page-bg));
 }
-/* Patient Profile: green, like Review Queue */
-.page-step-1 { --page-bg: 232 244 236; --page-glow: 185 220 196; }
+/* Patient Profile: blue (the homepage's step 1) */
+.page-step-1 { --page-bg: 234 241 251; --page-glow: 184 207 240; }
 .page-step-2 { --page-bg: 251 237 243; --page-glow: 241 191 213; }
 .page-step-3 { --page-bg: 232 244 236; --page-glow: 185 220 196; }
 .page-wrap::before {
