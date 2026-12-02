@@ -19,7 +19,16 @@ const MESSAGES = {
 const message = (e) => MESSAGES[e.code] ?? `Sign-in failed (${e.code ?? e.message}).`;
 
 // the page shown until someone is signed in (AuthGate in main.jsx). email + password (sign in or
-// create an account) or Google. on success firebase fires onAuthStateChanged and AuthGate swaps in the app
+// create an account) or Google. on success firebase fires onAuthStateChanged and AuthGate swaps in the app.
+// styled like the homepage (Home.jsx): white w soft step-colored glows, its headline + the 3 steps
+// on the left, the sign-in card on the right
+
+// the 3 steps of the app, in their homepage colors (--step-1..3 in styles.css)
+const STEPS = [
+  ["Patient Profile", "Describe the patient"],
+  ["Candidate Trials", "The 10 best-matching trials, top 3 explained"],
+  ["Review Queue", "Answer what the record can't"],
+];
 export default function Login() {
   const [mode, setMode] = useState("signin"); // "signin" | "signup"
   const [email, setEmail] = useState("");
@@ -60,13 +69,25 @@ export default function Login() {
 
   return (
     <div className="login-page">
-      <section className="card login-card">
+      <div className="login-intro">
         <div className="login-brand">
           Triage
           <img src="/favicon.png" alt="" className="brand-logo" />
         </div>
-        <p className="muted login-tagline">Match breast cancer patients to clinical trials.</p>
+        <p className="eyebrow">Clinical trial matching for breast cancer</p>
+        <p className="display login-headline">Find the right trial for every patient.</p>
+        <ol className="login-steps">
+          {STEPS.map(([title, blurb], i) => (
+            <li key={title} style={{ "--i": i }}>
+              <span className={`step-num step-${i + 1}`} aria-hidden="true">{i + 1}</span>
+              <span><b>{title}</b><span className="muted">{blurb}</span></span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <section className="card login-card">
         <h1>{signup ? "Create an account" : "Sign in"}</h1>
+        <p className="muted login-tagline">Match breast cancer patients to clinical trials.</p>
 
         {!FIREBASE_CONFIGURED ? (
           <p className="error">

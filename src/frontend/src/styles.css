@@ -18,6 +18,10 @@
   --danger: #9b2c2c;
   --ok: #23663a;
   --warn: #8a5a00;
+  /* the 3 steps' colors on the homepage + sign-in page (deeper shades of Home.jsx's SCENES tints) */
+  --step-1: #2f5d9c;
+  --step-2: #a3386a;
+  --step-3: var(--ok);
 
   --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-brand: Georgia, "Times New Roman", serif;
@@ -269,10 +273,42 @@ button { font: inherit; cursor: pointer; border-radius: var(--radius); }
 .page-note { font-size: var(--fs-sm); margin: 8px 0 0; }
 
 /* ---------- sign-in (Login.jsx) + account in the top bar ---------- */
-.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
-.login-card { width: 100%; max-width: 400px; padding: 32px; margin: 0; }
-.login-card h1 { margin: 24px 0 20px; }
-.login-card .login-tagline { margin: 8px 0 0; }
+/* like the homepage: white, soft glows in the 3 step colors, faint dot grid; intro left, card right */
+.login-page {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 100vh; min-height: 100svh; display: flex; align-items: center; justify-content: center; gap: 96px;
+  padding: 48px 64px;
+  background:
+    radial-gradient(44vmax 36vmax at 88% 12%, rgb(184 207 240 / 0.75), transparent 70%),
+    radial-gradient(40vmax 34vmax at 6% 94%, rgb(241 191 213 / 0.65), transparent 70%),
+    radial-gradient(32vmax 28vmax at 70% 108%, rgb(185 220 196 / 0.6), transparent 70%),
+    #fff;
+}
+.login-page::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(rgb(0 0 0 / 0.07) 1px, transparent 1px); background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 20%, transparent 75%);
+}
+.login-intro { flex: 0 1 480px; min-width: 0; }
+.login-intro .login-brand { display: flex; width: fit-content; margin-bottom: 48px; }
+.display.login-headline { margin-bottom: 32px; }
+.login-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.login-steps li {
+  display: flex; align-items: center; gap: 16px; font-size: var(--fs-sm);
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 120ms + 300ms);
+}
+.login-steps li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.login-steps .step-num { width: 32px; height: 32px; color: #fff; }
+.step-num.step-1 { background: var(--step-1); border-color: var(--step-1); }
+.step-num.step-2 { background: var(--step-2); border-color: var(--step-2); }
+.step-num.step-3 { background: var(--step-3); border-color: var(--step-3); }
+.login-card {
+  flex: none; width: 100%; max-width: 400px; padding: 32px; margin: 0;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.08); animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.login-card h1 { margin: 0; }
+.login-card .login-tagline { margin: 4px 0 24px; }
 .login-brand { display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-brand); font-size: var(--fs-brand); font-weight: 700; letter-spacing: -0.02em; }
 .login-brand .brand-logo { height: 36px; width: 36px; }
 .google-button { width: 100%; font-weight: 600; }
@@ -305,6 +341,16 @@ button { font: inherit; cursor: pointer; border-radius: var(--radius); }
 .account-email { margin: 4px 0 12px; font-size: var(--fs-sm); font-weight: 600; overflow-wrap: anywhere; }
 .account-signout { width: 100%; }
 .submit-buttons { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 960px) {
+  .login-page { flex-direction: column; align-items: stretch; gap: 32px; padding: 32px 16px; }
+  .login-intro, .login-card { flex: none; width: 100%; max-width: 400px; margin: 0 auto; }
+  .login-intro .login-brand { margin-bottom: 24px; }
+  .display.login-headline { margin-bottom: 0; }
+  .login-steps { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-card, .login-steps li { animation: none; }
+}
 @media (max-width: 760px) {
   .account { position: absolute; top: 12px; right: 16px; }
   .topbar { position: relative; }
@@ -356,9 +402,9 @@ button { font: inherit; cursor: pointer; border-radius: var(--radius); }
 .eyebrow .step-num { width: 28px; height: 28px; background: var(--scene-ink); border-color: var(--scene-ink); color: #fff; }
 /* each step's color, a deeper shade of its background tint (SCENES in Home.jsx): step number + checkmarks */
 .scene { --scene-ink: var(--accent); }
-#scene-profile { --scene-ink: #2f5d9c; }
-#scene-trials { --scene-ink: #a3386a; }
-#scene-review { --scene-ink: var(--ok); }
+#scene-profile { --scene-ink: var(--step-1); }
+#scene-trials { --scene-ink: var(--step-2); }
+#scene-review { --scene-ink: var(--step-3); }
 .display { font-size: var(--fs-display); font-weight: 600; line-height: 1.08; letter-spacing: -0.025em; margin: 0 0 20px; text-wrap: balance; }
 .lede { font-size: var(--fs-md); line-height: 1.6; color: var(--muted); margin: 0 0 24px; max-width: 560px; }
 
