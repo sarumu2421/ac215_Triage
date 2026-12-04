@@ -1,0 +1,7 @@
+# ruff.toml - linter settings for the whole repo (local + github actions ci use the same rules)
+# run: uvx ruff@0.17.6 check src
+
+[lint]
+# B008 = "no function call in an argument default". fastapi needs exactly that
+# (def f(patient: dict = Body(...))), so it's off
+ignore = ["B008"]

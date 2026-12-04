@@ -4,7 +4,8 @@ import os
 import google.auth
 import google.auth.transport.requests
 import psycopg
-from fastapi import FastAPI
+from auth import current_user
+from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 from matching_api import router as matching_router
 from patients_api import router as patients_router
@@ -18,10 +19,13 @@ logging.getLogger("httpx").setLevel(logging.WARNING)  # one line per gemini http
 logging.getLogger("google_genai").setLevel(logging.WARNING)  # "AFC is enabled..." on every call
 
 app = FastAPI()
-app.include_router(trials_router)
-app.include_router(patients_router)
-app.include_router(retrieval_router)
-app.include_router(matching_router)
+# every route in these routers needs a signed-in user (auth.py); only / and /health below are open
+# (the load balancer + compose healthchecks call /health w/o a token)
+signed_in = [Depends(current_user)]
+app.include_router(trials_router, dependencies=signed_in)
+app.include_router(patients_router, dependencies=signed_in)
+app.include_router(retrieval_router, dependencies=signed_in)
+app.include_router(matching_router, dependencies=signed_in)
 
 
 @app.get('/')
@@ -61,8 +65,11 @@ def health():
     for name, check in [("database", check_database), ("gcp", check_gcp)]:
         try:
             results[name] = check()
-        except Exception as e:
+        # any error = that check failed -> report it in /health instead of crashing
+        except Exception as e:  # noqa: BLE001
             results[name] = {"status": "error", "error": f"{type(e).__name__}: {e}"}
 
     all_ok = all(r["status"] == "ok" for r in results.values())
+    # the deployed build: its commit tag on GKE (APP_VERSION, set by deploy/__main__.py), "dev" elsewhere
+    results["version"] = os.environ.get("APP_VERSION", "dev")
     return JSONResponse(results, status_code=200 if all_ok else 503)

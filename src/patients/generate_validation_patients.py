@@ -326,15 +326,15 @@ def build_patient(item, trials):
 
 def matches_text(results, trials):
     lines = [
-        f"# validation set: synthetic patients {results[0]['patient']['patient_id']}-"
-        f"{results[-1]['patient']['patient_id']} and the trials each one should match",
+        (f"# validation set: synthetic patients {results[0]['patient']['patient_id']}-"
+         f"{results[-1]['patient']['patient_id']} and the trials each one should match"),
         f"# generated {date.today().isoformat()} w {MODEL}, from {len(trials)} trials (seed {SEED})",
         f"# trial pool: {', '.join(t['nct_id'] for t in trials)}",
         "# patients were built to match ONLY within this pool - the database may hold other trials",
-        "# verified = an independent gemini check agreed w these matches (no = still disagreed after "
-        f"{MAX_ATTEMPTS} tries; see validation_reasons.json)",
-        "# columns (tab-separated): patient_id, matching nct ids (comma-separated, none = no match), "
-        "verified, one_line_summary",
+        ("# verified = an independent gemini check agreed w these matches (no = still disagreed after "
+         f"{MAX_ATTEMPTS} tries; see validation_reasons.json)"),
+        ("# columns (tab-separated): patient_id, matching nct ids (comma-separated, none = no match), "
+         "verified, one_line_summary"),
     ]
     for r in results:
         p = r["patient"]

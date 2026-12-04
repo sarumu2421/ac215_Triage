@@ -197,3 +197,21 @@ def test_criterion_line_includes_tags():
     assert criterion_line(untagged) == "[Y] HER2+"
     assert criterion_line({**untagged, "tag_types": [], "tag_items": [{"concept": "HIV", "negated": False}]}) \
         == "[Y] HER2+\n    tags: types: none | checks: HIV"
+
+
+def test_generate_json_parses_the_reply_or_raises(monkeypatch):
+    # gemini faked: a reply w valid json comes back parsed; one w no valid json raises
+    # RuntimeError, which match() turns into a 502 instead of crashing
+    from types import SimpleNamespace
+
+    def fake_client(reply):
+        models = SimpleNamespace(generate_content=lambda **kwargs: reply)
+        return lambda: SimpleNamespace(models=models)
+
+    parsed = matching_api.Confirmation.model_construct(decision="confirmed")
+    monkeypatch.setattr(matching_api, "get_genai_client", fake_client(SimpleNamespace(parsed=parsed, text="{}")))
+    assert matching_api.generate_json("prompt", matching_api.Confirmation) is parsed
+
+    monkeypatch.setattr(matching_api, "get_genai_client", fake_client(SimpleNamespace(parsed=None, text="not json")))
+    with pytest.raises(RuntimeError, match="returned no valid json: not json"):
+        matching_api.generate_json("prompt", matching_api.Confirmation)

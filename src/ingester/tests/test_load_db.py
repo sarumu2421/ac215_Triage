@@ -127,3 +127,29 @@ def test_schema_adds_versioning_columns_to_old_trials_table(conn):
     ).fetchall()]
     assert {"brief_summary", "conditions", "snapshot_id"} <= set(cols)
     assert conn.execute("select count(*) from snapshots").fetchone()["count"] == 0
+
+
+def test_get_connection_retries_then_gives_up(monkeypatch):
+    # a dropped connection (like the proxy handshake reset on vertex) gets retried;
+    # if it keeps failing, the error still comes through. no real db or waiting needed
+    import psycopg
+
+    calls = []
+
+    def flaky_connect(**kwargs):
+        calls.append(1)
+        if len(calls) < 2:
+            raise psycopg.OperationalError("server closed the connection unexpectedly")
+        return "connection"
+
+    monkeypatch.setattr(load_db.time, "sleep", lambda s: None)
+    monkeypatch.setattr(load_db.psycopg, "connect", flaky_connect)
+    assert load_db.get_connection() == "connection"  # failed once, worked on try 2
+    assert len(calls) == 2
+
+    def always_fails(**kwargs):
+        raise psycopg.OperationalError("down")
+
+    monkeypatch.setattr(load_db.psycopg, "connect", always_fails)
+    with pytest.raises(psycopg.OperationalError):
+        load_db.get_connection()

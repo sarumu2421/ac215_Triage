@@ -99,6 +99,28 @@ def parse_criterion(tok, model, device, text, system=SYSTEM_PROMPT):
     return raw, parse_output(raw)
 
 
+def parse_batch(tok, model, device, texts, system=SYSTEM_PROMPT):
+    # same as parse_criterion, but a list of criteria in 1 model call (--batch-size).
+    # returns [(raw, data), ...] in the same order as texts
+    from try_qwen import ask_batch
+
+    prompts = [f"criterion: {text}" for text in texts]
+    raws = ask_batch(tok, model, device, prompts, system=system, max_new_tokens=400)
+    return [(raw, parse_output(raw)) for raw in raws]
+
+
+def by_length(criteria):
+    # shortest text first. a batch is only done when its longest reply is done, so
+    # similar-length criteria in the same batch = less time waiting on 1 long one
+    return sorted(criteria, key=lambda c: len(c["text"]))
+
+
+def chunks(items, size):
+    # [a, b, c, d, e], 2 -> [a, b], [c, d], [e]
+    for i in range(0, len(items), size):
+        yield items[i:i + size]
+
+
 def criteria_to_parse(conn, model_name, nct_id=None, version=PROMPT_VERSION):
     # criteria loaded by load_db.py that have no llm result yet for this model +
     # prompt version, or whose text changed since they were parsed (stale).
@@ -157,13 +179,16 @@ def adapter_n_train(adapter, version):
     return train_config["n_train"]
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    # the whole command-line run, in a function so tests can call it w their own args
     ap = argparse.ArgumentParser()
     ap.add_argument("nct_id", nargs="?", help="just this trial (default: all loaded trials)")
     ap.add_argument("--prompt", help="prompt file, e.g. prompts/prompt_v4.py (default: v2 in this file)")
     ap.add_argument("--adapter", help="lora adapter dir from train/task.py (default: base qwen)")
     ap.add_argument("--limit", type=int, help="only the first N criteria")
-    args = ap.parse_args()
+    ap.add_argument("--batch-size", type=int, default=1,
+                    help="criteria per model call (default 1 = one at a time; e.g. 16 on a gpu)")
+    args = ap.parse_args(argv)  # argv=None -> the command line, same as before
 
     from try_qwen import MODEL_NAME, load_model
 
@@ -191,16 +216,30 @@ if __name__ == "__main__":
             # lora weights on top of base qwen, then merged in -> same speed as plain qwen
             model = PeftModel.from_pretrained(model, args.adapter).merge_and_unload()
             model.eval()
-        print(f"parsing {len(todo)} criteria from {scope} w {model_name} + prompt {version} on {device}")
+        print(f"parsing {len(todo)} criteria from {scope} w {model_name} + prompt {version} "
+              f"on {device}, batch size {args.batch_size}")
+
+        if args.batch_size > 1:
+            todo = by_length(todo)  # each row is saved by id, so the order doesn't matter
 
         start = time.time()
-        for c in todo:
-            raw, data = parse_criterion(tok, model, device, c["text"], system_prompt)
-            save_result(conn, c["criterion_id"], model_name, c["text"], raw, data, version)
-            n_valid += data is not None
-            print(f"\n[{c['criterion_id']}] {c['text'][:100]}")
-            print(f"  -> {json.dumps(data) if data else 'INVALID: ' + raw[:200]}")
+        n_done = 0
+        for batch in chunks(todo, args.batch_size):
+            results = parse_batch(tok, model, device, [c["text"] for c in batch], system_prompt)
+            for c, (raw, data) in zip(batch, results):
+                save_result(conn, c["criterion_id"], model_name, c["text"], raw, data, version)
+                n_valid += data is not None
+                print(f"\n[{c['criterion_id']}] {c['text'][:100]}")
+                print(f"  -> {json.dumps(data) if data else 'INVALID: ' + raw[:200]}")
+            n_done += len(batch)
+            # progress + speed so far, so a long cloud run shows how far along it is
+            secs = time.time() - start
+            print(f"--- {n_done}/{len(todo)} done, {secs / n_done:.2f} s per criterion so far")
 
     secs = time.time() - start
-    print(f"\nparsed {len(todo)}, valid json {n_valid}/{len(todo)}, "
-          f"{secs / 60:.1f} min ({secs / len(todo):.1f} s per criterion)")
+    print(f"\nparsed {len(todo)}, valid json {n_valid}/{len(todo)}, batch size {args.batch_size}, "
+          f"{secs / 60:.1f} min ({secs / len(todo):.2f} s per criterion)")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,6 @@
+name: triage
+description: The triage api + frontend on GKE Autopilot, scaling to zero with KEDA
+runtime:
+  name: python
+  options:
+    toolchain: uv

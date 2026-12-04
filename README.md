@@ -5,7 +5,11 @@ Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and 
 
 All services run in Docker and are orchestrated with `docker compose`. This README is the single source of setup documentation for every service.
 
-**Deployed app:** the `api` and `frontend` run on Cloud Run. To rebuild an image, push it to Artifact Registry and redeploy it, see [Deploying to Cloud Run](#deploying-to-cloud-run-artifact-registry--cloud-run). To read the deployed services' logs, see [Cloud Run logs](#cloud-run-logs).
+**App link: [triage-8-233-100-184.sslip.io](https://triage-8-233-100-184.sslip.io/)** (sign in with Google or email + password, or create an account). After a quiet period the first page load can take ~30 s while the pods start from zero.
+
+**Deployed app:** the `api` and `frontend` run on Kubernetes (GKE Autopilot), behind an HTTPS Gateway, scaling to zero when idle, from the Pulumi project in `deploy/`: see [Deploying to Kubernetes (GKE + Pulumi)](#deploying-to-kubernetes-gke--pulumi). Pushing to the `deploy` branch rolls out the newest images (see [docs/ci-cd.md](docs/ci-cd.md)). In MS3 they ran on Cloud Run; those steps are kept in [Deploying to Cloud Run](#deploying-to-cloud-run-artifact-registry--cloud-run).
+
+**Milestone 4:** what's new and where each deliverable is: [Milestone 4](#milestone-4).
 
 ---
 
@@ -23,7 +27,10 @@ ac215_Triage/
 │   ├── patients.dvc        #   -> data/patients/: synthetic patients
 │   ├── eval.dvc            #   -> data/eval/: hand-labeled criterion eval set
 │   └── train.dvc           #   -> data/train/: Gemini-labeled training set for fine-tuning Qwen
-├── docs/                   # evidence/ms3/ (screenshots per milestone objective)
+├── deploy/                 # Pulumi project: GKE cluster + KEDA scale-to-zero (see Deploying to Kubernetes)
+├── docs/                   # ci-cd.md (CI/CD reference), evidence/ (screenshots per milestone objective)
+│   └── ms4/                #   application design document (PDF) + diagrams/ (architecture, data flow, sequence, CI/CD)
+├── tests/                  # whole-app tests: smoke/, integration/ (fake Gemini), e2e/ (Playwright)
 └── src/
     ├── api/                # FastAPI service (port 8000)
     ├── ingester/           # one-off job: fetch trials -> parse -> load into DB; + train/ (LoRA fine-tuning on Vertex), eval/ (scoring)
@@ -46,6 +53,44 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 
 ---
 
+## Milestone 4
+
+**Live app:** [https://triage-8-233-100-184.sslip.io/](https://triage-8-233-100-184.sslip.io/)
+
+### What's new
+
+- **Full app, end to end.** The React frontend now has a home page, login (Firebase: Google or email + password), saved patients ("My Patients"), and the 3 steps Patient Profile → Candidate Trials → Review Queue, with a loading bar while matching runs and visible error / empty states. Screenshots: `docs/evidence/ms4/3_frontend/`. Details: [`frontend`: web app](#frontend-web-app).
+- **API extended for the full app.** Every route except `/` and `/health` checks the user's Firebase login token (`Authorization: Bearer <token>`, `src/api/auth.py`). New `POST /patients` + `PUT /patients/{patient_id}` save a patient; each user only sees their own saved patients plus the synthetic ones. All routes: design doc section 7 and `<base URL>/docs`.
+- **CI on every push** (GitHub Actions, `.github/workflows/ci.yml`): ruff lint → each service's docker build runs its unit tests + coverage (the build fails under 85%) → the whole app starts in compose (test Postgres + fake Gemini) for smoke, integration and Playwright e2e tests. On the `integrate` branch it also runs an acceptance test (real Cloud SQL + real Gemini, non-blocking) and pushes the 4 images to Artifact Registry, tagged with the commit. Full reference: [docs/ci-cd.md](docs/ci-cd.md).
+- **CD to Kubernetes.** Pushing to `deploy` runs `pulumi up`: GKE Autopilot, KEDA scale-to-zero, an internal NGINX edge, and an HTTPS Gateway (Google-managed certificate, TLS 1.2/1.3 only, `http://` redirects). See [Deploying to Kubernetes](#deploying-to-kubernetes-gke--pulumi).
+- **Data pipeline in the cloud.** One Vertex AI job loads the trial snapshot, tags every criterion with the fine-tuned Qwen, and embeds them with Gemini (MS3 tagged from a laptop). The full run tagged 40,601 criteria (99.7% valid JSON) and embedded 18,969 inclusion criteria + 2,541 trial profiles. See [Loading trial data in the cloud](#loading-trial-data-in-the-cloud-one-vertex-ai-job).
+- **Application design document** with 5 diagrams: `docs/ms4/`.
+
+### Run the app locally (one command)
+
+After the [First-time setup](#first-time-setup) (key in `../secrets/`, `.env` from `.env.example`):
+
+```bash
+docker compose up --build      # cloud-postgres (Cloud SQL proxy) + api + frontend
+```
+
+- **Frontend:** http://localhost:3000 (sign in, or set `AUTH_DISABLED=1` in `.env` to skip login locally)
+- **API:** http://localhost:8000, every route documented at http://localhost:8000/docs
+- The data lives in the shared Cloud SQL instance, so it must be on (see [Loading trial data into Cloud SQL](#loading-trial-data-into-cloud-sql-shared-database)). Without it, use the local Postgres option in [Running the jobs against a local Postgres](#running-the-jobs-against-a-local-postgres-no-cloud-sql).
+
+### Deliverables and evidence
+
+| MS4 deliverable | Where |
+|---|---|
+| 1. Application design document | [`docs/ms4/Triage Application Design Document (MS4).pdf`](<docs/ms4/Triage Application Design Document (MS4).pdf>): UI mockups (MS1) + user flow, solution + technical architecture and why we chose each piece, data flow, sequence diagram, API contract, code organization, CI/CD, security. Diagrams as PNG: `docs/ms4/diagrams/` |
+| 2. APIs & frontend | Code: `src/api/`, `src/frontend/`. End-to-end screenshots (login → home → patient profile → matching → candidate trials → review queue): `docs/evidence/ms4/3_frontend/1_login.png` … `6_review_queue.png`; MS1 mockups: `ms1_mockup_*.png`. Containerized w the other services in `docker-compose.yaml`; local URLs above |
+| 3. CI setup | `.github/workflows/ci.yml` (+ `deploy.yml`), explained in [docs/ci-cd.md](docs/ci-cd.md). Evidence in `docs/evidence/ms4/2_ci/`: `ci_integrate_run_all_green.png` (every job green on `integrate`), `ci_red_run_push_skipped.png` (a failing job stops the run, nothing is pushed), `ci_ingester_coverage_87.png` (coverage report + 85% gate in the build log), `ci_smoke_integration_e2e_15_passed.png` (whole-app tests; 17 since the home-page tests were added), `artifact_registry_api_a0e2af4_latest.png` (images tagged w the commit + `latest`) |
+| 4. Automated tests | Unit tests in each service (`src/*/tests/`), whole-app tests in `tests/`, all run by CI on every push: [Tests](#tests) |
+| 5. Test documentation | [Tests](#tests): strategy, tools, results, and how to run every suite by hand |
+| Cloud data pipeline | [Loading trial data in the cloud](#loading-trial-data-in-the-cloud-one-vertex-ai-job); evidence in `docs/evidence/ms4/1_cloud_tagging/` |
+
+---
+
 ## Milestone 3 evidence
 
 ### What's new
@@ -56,7 +101,7 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 - **Fine-tuned tags in the app.** `llm_parse.py --prompt --adapter` tagged all 8,658 criteria in Cloud SQL with the fine-tuned model (99.7% valid JSON), and the deployed API serves them (`LLM_MODEL` / `LLM_PROMPT_VERSION` on Cloud Run).
 - **W&B eval runs for every model.** Base Qwen (prompts v2–v4), Gemini and the three fine-tuned adapters are scored with `score_qwen.py --wandb`, so they can be compared side by side in the W&B project `ac215-triage`.
 - **Vertex AI pipeline.** An automated Predict → Score evaluation pipeline (`src/workflow/`), with the ingester image built by Cloud Build (`src/ingester/cloudbuild.yaml`). `predict_qwen.py` and `score_qwen.py` got path flags (`--eval-dir`, `--out-dir`, `--scores`) so they can read and write the bucket. See [ML workflow](#ml-workflow-vertex-ai-pipelines).
-- **Cloud Run deployment.** The API and frontend now run on Cloud Run. See [Deploying to Cloud Run](#deploying-to-cloud-run).
+- **Cloud Run deployment.** The API and frontend now run on Cloud Run. See [Deploying to Cloud Run](#deploying-to-cloud-run-artifact-registry--cloud-run).
 - **Better RAG retrieval.** An age and pregnancy pre-filter built from the fine-tuned Qwen tags (`src/api/rag_filters.py`), a second search over trial profiles (title and summary), a Gemini rerank step, and a larger k (50).
 - **Matching validation set.** Synthetic patients built to match known trials (`src/patients/generate_validation_patients.py`), and `src/patients/eval_matching.py` to score each step of the matching pipeline against them. Results are saved in `src/patients/eval_runs/`.
 
@@ -164,10 +209,12 @@ If something goes wrong, you get a 404 for a trial or patient ID that doesn't ex
    | `DB_USER` | Postgres user | `postgres` |
    | `DB_NAME` | Database name | `trials` |
    | `DB_PORT` | Postgres port | `5432` |
+   | `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` | Login (Firebase). Firebase console → Project settings → Your apps → web app config. Not secret | — (login page says "isn't configured" without them) |
+   | `AUTH_DISABLED` | `1` skips login locally: every request counts as `dev-user`. Never set on the deployed app | `0` |
 
    `DB_HOST` is not in `.env`. Compose sets it to `cloud-postgres` for every service that needs the database.
 
-   The API code also reads `MATCH_MODEL`, `MATCH_THINKING_LEVEL`, `LLM_MODEL` and `LLM_PROMPT_VERSION`, but `docker-compose.yaml` doesn't pass them to the container, so putting them in `.env` has no effect and the code defaults are used. The `LLM_*` defaults (`Qwen/Qwen2.5-1.5B-Instruct` / `v2`) are the base-Qwen tags; the deployed API serves the fine-tuned ones (`LLM_MODEL=Qwen/Qwen2.5-1.5B-Instruct+lora_n1500`, `LLM_PROMPT_VERSION=v4`, set on Cloud Run with `gcloud run services update triage-api --update-env-vars=...`). To override one for a run, stop the running API (`docker compose stop api`) and start it with the variable set: `docker compose run --rm --service-ports -e MATCH_MODEL=<model> api`.
+   The API code also reads `MATCH_MODEL`, `MATCH_THINKING_LEVEL`, `LLM_MODEL` and `LLM_PROMPT_VERSION`, but `docker-compose.yaml` doesn't pass them to the container, so putting them in `.env` has no effect and the code defaults are used. The `LLM_*` defaults (`Qwen/Qwen2.5-1.5B-Instruct+lora_n1500` / `v4`) are the fine-tuned tags, the same ones matching uses; the deployed API sets the same values explicitly (`LLM_MODEL=Qwen/Qwen2.5-1.5B-Instruct+lora_n1500`, `LLM_PROMPT_VERSION=v4`, set on Cloud Run with `gcloud run services update triage-api --update-env-vars=...`). To override one for a run, stop the running API (`docker compose stop api`) and start it with the variable set: `docker compose run --rm --service-ports -e MATCH_MODEL=<model> api`.
 
 3. **Build the images:**
 
@@ -291,6 +338,36 @@ Notes:
 - `docker compose down` only stops local containers. The instance keeps running (and billing) until step 5's `NEVER` command.
 - To try the jobs without Cloud SQL, use a local Postgres instead (see above).
 
+### Loading trial data in the cloud (one Vertex AI job)
+
+The steps above run on your own machine, and step 3 (Qwen tagging) is slow without a GPU. `src/ingester/submit_ingest_job.sh` runs the whole data pipeline as **one Vertex AI custom job** instead, on `n1-standard-4` + 1 × NVIDIA T4, using the `ingester-train` image (the same image as [training](#run-it-on-vertex-ai)):
+
+1. **Load + split** (`main.py`): reads the versioned trial snapshot (`dataset_v1`, from the bucket) and saves each trial and each single criterion to Cloud SQL.
+2. **Tag** (`llm_parse.py`): the fine-tuned Qwen (LoRA adapter `n1500`, read from the bucket, prompt v4) tags every new criterion, in batches of 24.
+3. **Embed** (`embed_criteria.py`): `gemini-embedding-2` embeds every new inclusion criterion and trial profile (768-d) for the RAG search.
+
+Vertex starts the machine, runs the 3 steps (each only if the one before worked), and deletes the machine when the job ends, so nothing is left running. The job reaches Cloud SQL through the Cloud SQL proxy inside the container, logged in as `triage-service-acc`. Every step skips work that is already done, so the job is safe to rerun, e.g. for a new snapshot only the new criteria get tagged and embedded.
+
+```bash
+# from ac215_Triage/ (needs gcloud login + CLOUD_SQL_CONNECTION_NAME and DB_PASSWORD in .env)
+# 0. once: copy the snapshot to the bucket, and build + push the ingester-train image (see Run it on Vertex AI, step 1)
+gcloud storage cp data/ctgov/* gs://ac215-triage-data/ctgov/ctgov-2026-10-16/
+
+# 1. Cloud SQL must be on (see above), then submit: <image tag> <max trials or "all"> [extra llm_parse.py args]
+bash src/ingester/submit_ingest_job.sh <image tag> 600     # test run: the first 600 trials (sorted by nct_id)
+bash src/ingester/submit_ingest_job.sh <image tag> all     # every trial in the snapshot
+bash src/ingester/submit_ingest_job.sh <image tag> all --batch-size 16   # override the batch size
+
+# 2. follow it: Vertex AI -> Training -> Custom jobs (region us-east1), or
+gcloud ai custom-jobs list --region us-east1
+```
+
+- **Region:** `us-east1` by default, the same region as Cloud SQL, with T4 quota. Set `REGION=...` to change it.
+- **Batch size 24:** 32 was about 2× faster than 16 but hit a GPU out-of-memory warning on the T4 (15 GB) in the 600-trial test, and the longest criteria come last, so 24 is the safer default for a long run.
+- **Secrets:** the DB password is read from `.env` into a temporary job config that is deleted when the script exits. It is never printed or committed.
+- **Snapshot check:** the job stops if the snapshot isn't in the bucket, instead of quietly fetching live trials from ClinicalTrials.gov.
+- **Result of the full run** (`qwen-ingest-all`, 14 h 27 min): 40,601 criteria tagged with 99.7% valid JSON (40,479 / 40,601), then 18,969 inclusion criteria + 2,541 trial profiles embedded. Evidence in `docs/evidence/ms4/1_cloud_tagging/`: `vertex_ingestall_job_succeeded.png` (the job list), `vertex_ingestall_tag_start.png` + `vertex_ingestall_tag_done.png` (tagging logs), `vertex_ingestall_embed_done.png` (embedding logs), and the `vertex_ingest600_*` files from the 600-trial test run.
+
 ---
 
 ## Data versioning
@@ -378,9 +455,14 @@ docker compose run --rm data-versioning dvc pull
 ### `api`: HTTP API
 
 - FastAPI, served by `uvicorn app:app` on port **8000**.
-- Endpoints in `app.py`: `GET /` (placeholder) and `GET /health` (checks the database connection and that GCP credentials match `GCP_PROJECT`).
+- **Login required:** every route except `GET /` and `GET /health` needs a Firebase login token (`Authorization: Bearer <id token>`, sent by the frontend); without one → 401. `auth.py` checks the token with Google's public keys against the Firebase project (= `GCP_PROJECT`). `AUTH_DISABLED=1` turns this off (local dev and CI tests only).
+- Endpoints in `app.py`: `GET /` (placeholder) and `GET /health` (checks the database connection and that GCP credentials match `GCP_PROJECT`, and returns `version`: the deployed commit tag on GKE from `APP_VERSION`, `dev` elsewhere).
 - `trials_api.py`: `GET /trials` and `GET /trials/{nct_id}` (trial list, and one trial with its criteria, keyword tags and Qwen results).
-- `patients_api.py`: `GET /patients` (every row of the `patients` table, as the full original record, same shape as `chatgpt_patients.json`). The frontend's patient dropdown uses it.
+- `patients_api.py`: patients, per user. Saved patients have an `owner_id` (the Firebase user); synthetic ones have none and are shared, read-only.
+  - `GET /patients`: the synthetic patients + **the signed-in user's saved ones** (`mine: true`, `label` = the Patient ID they typed), as full records (same shape as `chatgpt_patients.json`). The frontend's patient dropdown uses it.
+  - `POST /patients`: save the form for the signed-in user. Gets a generated id (`U-xxxxxxxx`). Needs a Patient ID (422 without one); the same Patient ID twice for one user → 409 (not case-sensitive; other users can reuse it).
+  - `PUT /patients/{patient_id}`: update one of your own saved patients (404 for synthetic or someone else's).
+  - `GET /patients/{patient_id}/criteria` and `/match` return 404 for another user's patient.
 - `retrieval_api.py` (RAG retrieval): the top-k inclusion criteria most similar to a patient, by cosine similarity over `criterion_embeddings` (filled by `embedder`).
   - `POST /patients/criteria?k=30`: body is the patient JSON (same shape as `chatgpt_patients.json` and the frontend's `toPatient()`). Retrieval only; the frontend calls `POST /patients/match`, which runs this as its first step. The patient doesn't need to be in the DB.
   - `GET /patients/{patient_id}/criteria?k=30`: the same search for a patient already in the `patients` table, e.g. `curl localhost:8000/patients/P001/criteria`.
@@ -472,13 +554,15 @@ docker compose run --rm data-versioning dvc pull
 
 ### `frontend`: web app
 
-- React 18 + Vite dev server on port **3000** (http://localhost:3000). Pages follow the mockups from MS1: Patient Profile, Candidate Trials, Review Queue.
-- **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. "Load synthetic patient" fills the form from the `patients` table in Cloud SQL, via the API's `GET /patients`. The table must have been loaded first (`docker compose run --rm patients`).
+- React 18 + Vite dev server on port **3000** (http://localhost:3000). Pages follow the mockups from MS1: Patient Profile, Candidate Trials, Review Queue, shown in the header as numbered steps (1 › 2 › 3) that get a ✓ when done.
+- **Login** (`Login.jsx`, `AuthGate.jsx`, `firebase.js`): Firebase Authentication with **Continue with Google** or email + password (create account, forgot password). Until someone signs in, only the login page shows. The user icon in the top right shows the email and **Sign out**. Needs the `VITE_FIREBASE_*` values in `.env`; `AUTH_DISABLED=1` skips login locally. Every API call sends the user's token (`apiFetch` in `src/api.js`).
+- **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. The dropdown fills the form from **My patients** (your saved ones) or **Synthetic patients** (the `patients` table, loaded with `docker compose run --rm patients`), via the API's `GET /patients`. **Save patient** saves the form to My patients (needs a Patient ID; **Save changes** when one of yours is loaded). Matching doesn't need saving.
 - `src/patient.js` converts between the form and patient JSON in the same shape as the synthetic patients, plus `tumor_genomics` and `flags`. **Find Candidate Trials** sends that JSON to the API's `POST /patients/match` (about 25–90 s) and opens **Candidate Trials**, which shows:
   - a card for each of the top 3 trials from the final check, in ranking order, with its decision (Confirmed / Needs review / Not a match), the coordinator's `clinical_reasoning` and collapsible inclusion and exclusion verdicts. The best match is outlined.
   - a "No matching trial" message when all 3 are rejected.
   - the rest of the top 10 (#4–#10) below, with Gemini's one-line summary, marked "Needs review (exclusions not checked)".
-  - The patient-facing `patient_explanation` isn't shown yet. Review Queue isn't connected yet.
+  - The patient-facing `patient_explanation` isn't shown yet.
+- **Review Queue** lists the criteria the model marked unknown in the top 3 trials. The coordinator answers them and clicks **Save answers**, and each trial's status (Confirmed / Needs review / Not a match) updates on both pages.
 - No profile; waits for `api` to be healthy, so `docker compose up` starts it.
 - **Calling the API:** the browser calls `/api/...` on port 3000, and Vite's dev server forwards it to the API with `/api` stripped (`server.proxy` in `vite.config.js`; target `API_URL`, set to `http://api:8000` by compose, or `http://localhost:8000` outside Docker). Same origin for the browser, so the API needs no CORS setup. `src/api.js` has `fetchMatch(patient)` for `POST /patients/match` (full matching) and `fetchTopCriteria(patient, k)` for `POST /patients/criteria` (retrieval only). `findTrials()` in `App.jsx` calls `fetchMatch`; `fetchTopCriteria` isn't used by the UI.
 - Mounts: `./src/frontend → /app` (hot reload).
@@ -599,16 +683,81 @@ docker compose up --build -V frontend    # -V: don't reuse the old node_modules 
 
 ## Tests
 
-Tests run locally with uv. The `pgserver` dev dependency provides a throwaway local Postgres, so Cloud SQL is not needed:
+### Testing strategy
+
+We test at two levels: a **suite per component** (unit tests, run inside each service's docker build) and a **suite for the whole app** (all containers running together). Each level catches different problems:
+
+| Level | What it checks | Tool | Where | When it runs |
+|---|---|---|---|---|
+| **Unit** | single functions and modules: snapshot + fetch, criterion splitting, Qwen tag parsing, embedding and db loading (ingester); each route, retrieval, the RAG filters, each matching step, login checks and per-user data (api); patient loading, validation-patient generation and the matching eval (patients); each page, login and the API client (frontend). Gemini, Firebase and the database are faked or use a throwaway local Postgres (`pgserver`) | pytest + pytest-cov; Vitest + Testing Library | `src/*/tests/`, `src/frontend/src/tests/` | inside every `docker build`, so the image we ship is the one that was tested; the build fails under 85% coverage |
+| **Smoke** | the app comes up: API + `/health` (db + gcp), trials and patients come from the db, the frontend serves the page and reaches the API | pytest | `tests/smoke/` | every push, whole app in compose |
+| **Integration** | the services working together: a full match for a stored patient through API → pgvector (seeded embeddings + Qwen tags) → a fake Gemini server, the age filter, 404s, and the frontend's `/api` proxy | pytest | `tests/integration/` | every push |
+| **System (e2e)** | a user flow in a real browser: load a synthetic patient → Find Candidate Trials → the best match and per-criterion verdicts show up; empty form says what's missing; the home page leads to each step | Playwright | `tests/e2e/` | every push |
+| **Acceptance** | matching quality with the real system: validation patient V005 through real Cloud SQL + real Gemini, scored against its known answer | `src/patients/eval_matching.py` | `docker-compose.acceptance.yml` | on `integrate`, non-blocking (real LLM output varies and costs money; the result shows on the run's summary page) |
+
+The whole-app tests use a test Postgres and a fake Gemini on purpose: they're free, fast, and give the same answer every run, so a failing test means our code broke, not that the LLM answered differently. Coverage counts everything except the tests themselves and manual scripts that only print output (`src/api/try_match.py`, `src/ingester/stress_test.py`, `src/ingester/try_qwen.py`); the logic they call is tested in its own module.
+
+### Run the tests
+
+Every service's tests also run inside its `docker build` (CI fails a build under **85%** coverage). To run them locally: the Python ones with uv (the `pgserver` dev dependency provides a throwaway local Postgres, so Cloud SQL is not needed), the frontend with npm:
 
 ```bash
 cd src/api && uv run pytest
 cd src/ingester && uv run pytest
 cd src/patients && uv run --python 3.12 pytest
+cd src/frontend && npm test          # vitest + coverage (unit + component tests, firebase + api faked)
 ```
 
-- The patients tests load `data/patients/chatgpt_patients.json`, so run `docker compose run --rm data-versioning dvc pull` first.
+| Suite | Tests | Coverage |
+|---|---|---|
+| ingester | 74 | 87% |
+| api | 90 | 91% |
+| patients | 35 | 92% |
+| frontend | 68 | 99% |
+| smoke + integration + e2e (`tests/`, whole app in compose) | 17 (6 + 6 + 5) | — |
+| acceptance (1 validation patient, real Cloud SQL + Gemini) | 1 | — |
+
+Numbers from the CI run on `main` at `a4ce87d` (Dec 1). Each build job's log has the full coverage table per file.
+
+- API tests run with login off by default (`src/api/tests/conftest.py`); `test_auth.py` tests login itself, and `as_user("alice")` picks who's calling.
+- The whole-app tests (`tests/`) run against `docker-compose.ci.yml` with login off (`AUTH_DISABLED=1`).
+- The patients tests use `src/patients/tests/sample_patients.json`, so no `dvc pull` is needed.
 - `pgserver` only ships Python 3.12 wheels. If `uv` picks a newer Python (e.g. "pgserver only has wheels with … `cp312`"), add `--python 3.12`.
+
+### Replicate CI locally
+
+The same commands CI runs, from the repo root. Each job, what it checks and how to read failures: [docs/ci-cd.md](docs/ci-cd.md) (§3, §10, §12).
+
+```bash
+# lint
+uvx ruff@0.17.6 check src
+
+# unit tests exactly like the build job: inside docker, fails under 85% coverage (any service)
+docker build --build-arg COV_FAIL_UNDER=85 \
+  --build-context ingester=src/ingester --build-context patients=src/patients \
+  -t triage-api:ci src/api
+
+# smoke + integration + e2e: the whole app in compose w a throwaway pgvector db (seeded),
+# fake gemini and sign-in off (docker-compose.ci.yml). no cloud sql, no gemini cost.
+# /health still fetches a google token, so a service account key must be at ../secrets/ci-key.json
+COMPOSE="docker compose -f docker-compose.yaml -f docker-compose.ci.yml"
+$COMPOSE up -d --build --wait api frontend
+uvx --from playwright==1.65.2 playwright install chromium     # once
+uvx --with pytest-playwright==0.10.0 --with playwright==1.65.2 pytest -v tests/smoke tests/integration tests/e2e
+$COMPOSE down -v
+
+# acceptance: validation patient V005 through the full RAG pipeline w real Cloud SQL + real Gemini
+# (~15 gemini calls; Cloud SQL must be on; stop your dev api first, it uses the same port 8000)
+export DB_PASSWORD=$(gcloud secrets versions access latest --secret=DB_PASSWORD --project=ac215-triage)
+export GOOGLE_APPLICATION_CREDENTIALS=/secrets/<your key>.json \
+       CLOUD_SQL_CONNECTION_NAME=ac215-triage:us-east1:trial-matcher-postgres GCP_PROJECT=ac215-triage
+docker compose -f docker-compose.yaml -f docker-compose.acceptance.yml up -d --build --wait api cloud-postgres
+python3 src/patients/eval_matching.py V005 --markdown report.md --fail-on-miss    # exit 0 = right match
+docker compose -f docker-compose.yaml -f docker-compose.acceptance.yml down -v
+```
+
+- The acceptance run saves a JSON to `src/patients/eval_runs/`. Delete it if you don't want it committed.
+- To score every validation patient instead of one, see [Scoring the matcher](src/patients/README.md#scoring-the-matcher-eval_matchingpy).
 
 ---
 
@@ -654,7 +803,8 @@ Each run is a Vertex AI **custom job** on `n1-standard-4` + 1 × NVIDIA T4, runn
 ```bash
 # 1. build + push the image, tagged with the commit
 cd src/ingester
-docker build --platform linux/amd64 --build-arg UV_SYNC_ARGS="--group llm --group train" \
+# SKIP_TESTS=1: the tests crash under x86 emulation on a mac - they run in ci on every push instead
+docker build --platform linux/amd64 --build-arg SKIP_TESTS=1 --build-arg UV_SYNC_ARGS="--group llm --group train" \
   -t us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:$(git rev-parse --short HEAD) .
 docker push us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:$(git rev-parse --short HEAD)
 
@@ -811,7 +961,11 @@ Always build with `--platform linux/amd64`. On an Apple Silicon Mac, a default b
 
 ```bash
 # 1. build the image
-docker build --platform linux/amd64 -t $REGISTRY/api:$TAG src/api
+# --build-context: the api's tests need the ingester + patients schemas. SKIP_TESTS=1: the tests
+# crash under x86 emulation on a mac - they run in ci (github actions) on every push instead
+docker build --platform linux/amd64 --build-arg SKIP_TESTS=1 \
+  --build-context ingester=src/ingester --build-context patients=src/patients \
+  -t $REGISTRY/api:$TAG src/api
 # 2. push it to Artifact Registry
 docker push $REGISTRY/api:$TAG
 
@@ -940,6 +1094,171 @@ gcloud run services update-traffic triage-api --region=$REGION --to-revisions=<r
 - **Cloud Run:** scales to zero when idle, so it costs nothing between requests. `--max-instances=2` caps how many copies can run at once. That limits how fast a burst of requests to the public URL can run up the Gemini bill, but doesn't stop it.
 - **Cloud SQL:** bills all the time while it's on, even when nothing connects. This is most of the cost. Stop it when you're done; see [Loading trial data into Cloud SQL](#loading-trial-data-into-cloud-sql-shared-database). While it's stopped, the deployed API's `/health` returns 503 and matching fails.
 - **Artifact Registry:** billed for image storage. Delete old tags you no longer need.
+
+## Deploying to Kubernetes (GKE + Pulumi)
+
+The same `api` and `frontend` images also run on **GKE Autopilot**, managed by the **Pulumi** project in `deploy/` (Python). One `pulumi up` creates everything below, and `pulumi destroy` removes it. Both pods **scale to zero** after 5 minutes without requests and start again on the next one.
+
+```
+browser ─https─► Gateway (Google load balancer: static IP, managed cert, TLS 1.2+; http → https)
+                   └─► triage-edge (nginx, internal, always on)
+                         ├─ /api/...  ─► KEDA HTTP interceptor ─► triage-api pods (0..3)  + Cloud SQL proxy sidecar ─► Cloud SQL
+                         └─ /...      ─► KEDA HTTP interceptor ─► triage-frontend pods (0..3)
+```
+
+What `deploy/__main__.py` creates:
+
+| Resource | What it does |
+|---|---|
+| GKE Autopilot cluster `triage-cluster` (`us-east1`) | Google manages the nodes; Workload Identity is on by default |
+| IAM: Artifact Registry Reader for the nodes' service account | Lets the nodes pull the images (without it: `ImagePullBackOff`, 403) |
+| IAM: Workload Identity link | Pods running as the Kubernetes service account `triage-api` act as `triage-service-acc` (Cloud SQL Client, Vertex AI User). No key file |
+| Secret `db-password` | Copied from the `DB_PASSWORD` secret in Secret Manager (kept encrypted in Pulumi's state) |
+| `triage-api` Deployment + Service | The API image, with the **Cloud SQL Auth Proxy as a sidecar** (GKE has no built-in Cloud SQL connector like Cloud Run). `DB_HOST=127.0.0.1` |
+| `triage-frontend` Deployment + Service | The frontend image |
+| KEDA + KEDA HTTP add-on (Helm charts `keda` 2.21.0, `keda-add-ons-http` 0.16.0) | Scale to zero: the interceptor counts requests per app, holds a request while a pod starts from zero, then forwards it |
+| `HTTPScaledObject` per app | 0 to `maxReplicas` pods; a new API pod per 2 requests in flight, a new frontend pod per 20 |
+| `triage-edge` (nginx) + internal Service | Sends `/api/...` (prefix stripped) and everything else to the interceptor, with the Host header KEDA routes on. Answers the load balancer's health check at `/healthz` itself, so checks don't wake the app |
+| **HTTPS** (Gateway API, like the course's GKE tutorial): `GlobalAddress` `triage-gateway-ip`, `ManagedSslCertificate` `triage-cert`, `SSLPolicy` `triage-tls`, `Gateway` + 2 `HTTPRoute`s, `GCPGatewayPolicy`, `GCPBackendPolicy`, `HealthCheckPolicy` | The public entry point: `https://triage-<ip with dashes>.sslip.io` (sslip.io needs no DNS setup; set `triage:domain` for a real domain). TLS 1.2/1.3 only, `http://` redirects to `https://`, 600 s timeout so long matches aren't cut off |
+
+Images: Pulumi deploys the **newest build** of each one, i.e. whatever `api:latest` / `frontend:latest` points to in Artifact Registry (moved by every `integrate` build, see [Continuous deployment](#continuous-deployment)). It deploys the image by digest, so a new build always rolls out new pods, and puts the build's commit tag on the pods as `APP_VERSION` (and the label `app.kubernetes.io/version`).
+
+Settings are in `deploy/Pulumi.dev.yaml`: `scaledownSeconds` (idle time before scaling to 0, default 300), `maxReplicas` (default 3), `firebaseApiKey` (the login page's Firebase web config, not secret), and optionally `apiTag` / `frontendTag` to pin a commit tag instead of the newest build (for a rollback) and `domain` (a real domain instead of sslip.io).
+
+### One-time setup
+
+```bash
+brew install pulumi                                  # the Pulumi CLI
+gcloud components install gke-gcloud-auth-plugin    # kubectl logs in to GKE through it (Pulumi uses an access token)
+gcloud auth application-default login               # Pulumi's GCP provider uses these credentials
+
+# Pulumi state goes in a GCS bucket (no Pulumi Cloud account needed)
+gcloud storage buckets create gs://ac215-triage-pulumi --location=us-east1 --project=ac215-triage
+cd deploy
+pulumi login gs://ac215-triage-pulumi
+export PULUMI_CONFIG_PASSPHRASE='<pick one, share it with the team>'   # encrypts secrets in the state
+pulumi stack select dev --create
+```
+
+If a `triage-cluster` was already created by hand with `gcloud`, delete it first (`gcloud container clusters delete triage-cluster --region=us-east1`), or Pulumi fails with "already exists".
+
+### Deploy
+
+Cloud SQL must be on, or the API pod never becomes ready and `pulumi up` waits until it times out.
+
+```bash
+cd deploy
+export PULUMI_CONFIG_PASSPHRASE='<the passphrase>'
+pulumi preview          # what would change
+pulumi up               # create / update (~10 min the first time: cluster + KEDA)
+pulumi stack output url # https://triage-<ip>.sslip.io
+```
+
+After the first HTTPS deploy:
+- The certificate takes ~15–60 min: `gcloud compute ssl-certificates describe triage-cert --global --format="value(managed.status)"` goes from `PROVISIONING` to `ACTIVE`. Until then `https://` fails.
+- Add the domain (`pulumi stack output domain`) to Firebase → Authentication → Settings → **Authorized domains**, or login fails on the deployed site.
+
+Normally you don't run this by hand: a merge into the `deploy` branch runs it in GitHub Actions (see [Continuous deployment](#continuous-deployment)). Running it locally deploys the same thing, the newest images.
+
+```bash
+pulumi stack output api_version        # the commit now deployed (also: kubectl get pods -L app.kubernetes.io/version, or curl <url>/api/health)
+
+# roll back: pin the previous commit tag (from the Actions history or `gcloud artifacts docker images list`)
+pulumi config set apiTag <sha>         # and/or frontendTag
+pulumi up
+# back to the newest build
+pulumi config rm apiTag && pulumi up
+```
+
+A pin is saved in `Pulumi.dev.yaml`: commit it to the `deploy` branch, or the next CD run goes back to the newest build.
+
+### Continuous deployment
+
+Full reference (every job, credentials, procedures, troubleshooting): [docs/ci-cd.md](docs/ci-cd.md).
+
+Three branches, each merge done by hand; GitHub Actions does the rest:
+
+```
+feature branch ─PR─► main ─merge─► integrate ─────────────────────────► deploy
+                     │             │                                    │
+                     ci.yml:       ci.yml: the same tests, then         deploy.yml: pulumi up
+                     lint, build,  build all images + push them to      with the newest images
+                     unit, smoke,  Artifact Registry as <sha> + latest  (no tests, no builds)
+                     integration,
+                     e2e tests
+```
+
+| You do | GitHub Actions does |
+|---|---|
+| PR: feature branch → `main` | `ci.yml`: lint, build (+ unit tests), then the whole app in Docker: smoke, integration and browser e2e tests. Nothing is pushed |
+| Merge `main` → `integrate` | `ci.yml`: the same tests, then the `push` job builds every image and pushes it as `<commit sha>` and `latest`. Alongside, the non-blocking **acceptance** test (below) |
+| **Wait for that run to be green** | |
+| Merge `integrate` → `deploy` | `deploy.yml`: `pulumi up`, which looks up `api:latest` / `frontend:latest` and rolls them out on GKE. The run's summary shows the deployed versions and the URL |
+
+```bash
+# the two merges, from the command line (or open PRs on GitHub: base integrate <- main, then deploy <- integrate)
+git checkout integrate && git pull && git merge origin/main && git push
+#   ... wait until the Actions run on integrate passes ...
+git checkout deploy && git pull && git merge origin/integrate && git push
+```
+
+- **Merge to `deploy` only after the `integrate` run passes.** Until then `latest` still points to the previous build, and that's what gets deployed.
+- `ci.yml` doesn't run on the `deploy` branch: those images were already tested on `integrate`.
+- **Redeploy without a new commit** (e.g. after the cluster was destroyed and recreated): Actions → Deploy → **Run workflow** on `deploy`.
+- **Cloud SQL must be on during a deploy** if an API pod is running: Pulumi waits for the new pod to pass `/health`. If the API is scaled to 0, the deploy only updates the template.
+- Only one deploy runs at a time (`concurrency` in `deploy.yml`); a second merge waits for the first.
+
+**Acceptance test (non-blocking).** On `integrate` (and the Run workflow button), the `acceptance` job in `ci.yml` runs the full RAG pipeline for real on one validation patient (`V005`): the API built from this commit, the real Cloud SQL database and real Gemini (`docker-compose.acceptance.yml`), scored by `src/patients/eval_matching.py` the same way as the full eval. The result table (expected vs. confirmed trial, rank, metrics, each step folded) appears on the run's summary page. A wrong match or an error shows as a warning there and never blocks `push` or a deploy. It needs Cloud SQL running; if Cloud SQL is stopped, the job fails, and that doesn't block anything either. Change the patient with `PATIENT:` in the job. To run the same check locally against your running API: `python src/patients/eval_matching.py V005 --markdown report.md --fail-on-miss`.
+
+GitHub secrets it uses (added by the repo owner under Settings → Secrets and variables → Actions):
+
+| Secret | What |
+|---|---|
+| `GCP_DEPLOY_KEY` | JSON key of the `triage-deploy` service account, used only by `deploy.yml`. Roles: Kubernetes Engine Admin and Browser (project), Service Account User on the Compute Engine default service account, Service Account Admin on `triage-service-acc`, Artifact Registry Administrator on `triage-artifact-repo`, Secret Manager Secret Accessor + Viewer on `DB_PASSWORD`, Storage Object Admin on `gs://ac215-triage-pulumi` |
+| `PULUMI_CONFIG_PASSPHRASE` | The `dev` stack's passphrase (decrypts the DB password in Pulumi's state) |
+| `GCP_CI_KEY` | (existing) `ci.yml`'s key (`github-ci`): pushes images (Artifact Registry Writer), `/health` in the smoke test, and the acceptance test (Cloud SQL Client + Vertex AI User on the project, Secret Manager Secret Accessor on `DB_PASSWORD`). It can't deploy |
+
+### Scale to zero in practice
+
+```bash
+$(pulumi stack output kubectl_login)   # point kubectl at the cluster
+kubectl get pods -w                    # watch pods come and go (one line per status change); Ctrl+C
+kubectl get httpscaledobjects          # the scaling rules
+```
+
+- After `scaledownSeconds` with no requests, `triage-api` and `triage-frontend` go to **0 pods**. The edge, the interceptor and KEDA keep running.
+- The next request is held while a pod starts: about 30 s, or up to ~3 min if Autopilot has to add a node first. The page just loads slowly; it doesn't error.
+- The patient list calls the API too, so the first page load after idle wakes both apps.
+
+### Kubernetes logs
+
+Container output goes to **Cloud Logging** automatically, with nothing to set up. CPU and memory go to **Cloud Monitoring**.
+
+```bash
+kubectl logs -f deploy/triage-api -c api              # the API: one [1]..[5] line per matching step
+kubectl logs -f deploy/triage-api -c cloud-sql-proxy  # database connection
+kubectl logs -f deploy/triage-frontend
+kubectl logs -n keda -l app.kubernetes.io/component=interceptor   # routing + cold starts
+kubectl top pods                                      # CPU / memory per pod
+
+# history, kept after pods scale to 0 (kubectl logs only shows running pods)
+gcloud logging read 'resource.type="k8s_container" AND resource.labels.cluster_name="triage-cluster" AND resource.labels.container_name="api" AND textPayload:"V029"' \
+  --freshness=1d --order=asc --format='value(timestamp,textPayload)'
+```
+
+In the console: **Kubernetes Engine → Workloads → triage-api** (Logs and Observability tabs), **Logging → Logs Explorer** with the filter above, and **Monitoring → Dashboards → GKE**.
+
+### Troubleshooting
+
+- **`ImagePullBackOff`:** the Artifact Registry Reader binding is missing or new (it can take a minute). `kubectl describe pod <pod>` shows the 403.
+- **API pod `1/2`:** `/health` is failing. Cloud SQL is off, or the proxy can't log in: `kubectl logs deploy/triage-api -c cloud-sql-proxy` (a `403` means the Workload Identity link is wrong).
+- **Page hangs, then 502/504:** the pod didn't become ready within the interceptor's 300 s `readinessTimeout`. Check `kubectl get pods` and the interceptor logs.
+
+### Cost
+
+- **Always on while the cluster exists:** the GKE cluster fee (the free tier covers one Autopilot cluster per billing account), the load balancer, and the small KEDA, interceptor and edge pods.
+- **Only while in use:** the API and frontend pods.
+- So scaling to zero saves the app pods, not the cluster. When you're done, remove everything with `pulumi destroy`, and stop Cloud SQL.
 
 ## Credits
 

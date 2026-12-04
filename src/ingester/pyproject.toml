@@ -9,7 +9,13 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "pgserver>=0.1"]
+# pgserver (throwaway postgres for db tests) has no linux arm build -> skipped in docker builds on a mac
+# (db tests skip themselves w/o it); ci runs on linux x86, where it installs + every test runs
+dev = [
+    "pytest>=8",
+    "pgserver>=0.1; platform_machine != 'aarch64'",
+    "pytest-cov>=7.1.0",
+]
 eval = [
     "wandb>=0.31.0",
 ]
@@ -38,3 +44,9 @@ explicit = true  # only torch comes from here, everything else from pypi
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+# coverage (pytest --cov): which files count. left out = tests themselves + scripts that aren't
+# part of the pipeline: stress_test.py (manual load test), try_qwen.py (needs torch + the real
+# model -> checked by the real cloud tagging runs instead, not unit tests)
+[tool.coverage.run]
+omit = ["tests/*", "stress_test.py", "try_qwen.py"]

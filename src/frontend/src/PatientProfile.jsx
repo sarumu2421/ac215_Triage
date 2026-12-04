@@ -1,28 +1,31 @@
 import { useEffect, useState } from "react";
 
+import { fetchPatients, savePatient } from "./api";
 import {
   BLANK_RADIATION, BLANK_SURGERY, BLANK_TREATMENT, BRCA, ECOG, FLAGS, HER2, HISTOLOGY, LABS,
   MENOPAUSAL, METASTATIC_SITES, MUTATIONS, MUTATION_STATUS, PREGNANCY, REASONS, RECEPTOR, SETTINGS,
-  SEXES, STAGES, YES_NO, emptyForm, missingFields, requiredErrors, toForm,
+  SEXES, STAGES, YES_NO, emptyForm, missingFields, requiredErrors, toForm, toPatient,
 } from "./patient";
 
 // interface 1: patient profile. form state lives in App so it survives tab switches
 export default function PatientProfile({ form, setForm, onSubmit }) {
   const [errors, setErrors] = useState([]);
+  // patient_id of the patient loaded from the dropdown ("" = none / new patient)
   const [loadedId, setLoadedId] = useState("");
-  // synthetic patients from the patients table in cloud sql (via the api's GET /patients)
-  const [synthetic, setSynthetic] = useState([]);
+  // from the api's GET /patients: this user's saved patients (mine: true) + the synthetic ones
+  const [patients, setPatients] = useState([]);
   const [patientsError, setPatientsError] = useState("");
+  // Save patient button: null | { status: "saving" | "saved" | "error", text }
+  const [saveState, setSaveState] = useState(null);
 
   useEffect(() => {
-    fetch("/api/patients")
-      .then((r) => {
-        if (!r.ok) throw new Error(`api returned ${r.status}`);
-        return r.json();
-      })
-      .then(setSynthetic)
-      .catch((e) => setPatientsError(`Couldn't load synthetic patients (${e.message}). Is the api running?`));
+    fetchPatients()
+      .then(setPatients)
+      .catch((e) => setPatientsError(`Couldn't load patients (${e.message}). Is the api running?`));
   }, []);
+
+  // editing after a save -> the "Saved" note no longer describes the form
+  useEffect(() => setSaveState((s) => (s?.status === "saved" ? null : s)), [form]);
 
   const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const updateIn = (group, key, value) => setForm((f) => ({ ...f, [group]: { ...f[group], [key]: value } }));
@@ -31,10 +34,38 @@ export default function PatientProfile({ form, setForm, onSubmit }) {
   const bind = (key) => ({ value: form[key], onChange: (e) => update(key, e.target.value) });
   const bindIn = (group, key) => ({ value: form[group][key], onChange: (e) => updateIn(group, key, e.target.value) });
 
-  function loadSynthetic(id) {
+  function loadPatient(id) {
     setLoadedId(id);
     setErrors([]);
-    setForm(id ? toForm(synthetic.find((p) => p.patient_id === id)) : emptyForm());
+    setSaveState(null);
+    const p = patients.find((x) => x.patient_id === id);
+    // a saved patient's form shows the ID the user typed (label), not the generated U-... id
+    setForm(p ? toForm(p.mine ? { ...p, patient_id: p.label ?? "" } : p) : emptyForm());
+  }
+
+  // save the form for this user: updates the loaded patient if it's one of theirs, otherwise
+  // saves a new one (also when a synthetic patient was loaded and edited - synthetic ones stay as is).
+  // saving is separate from Find Candidate Trials, which matches the form without storing it
+  async function save() {
+    // a Patient ID is only needed to save (it's how the patient shows up under My patients);
+    // Find Candidate Trials works without one
+    if (!form.patient_id.trim()) {
+      setSaveState({ status: "error", text: "Enter a Patient ID to save this patient." });
+      // bring the field into view (smooth, see styles.css scroll-behavior), then put the cursor in it
+      const field = document.getElementById("patient-id");
+      field?.scrollIntoView?.({ block: "center" });
+      field?.focus({ preventScroll: true });
+      return;
+    }
+    setSaveState({ status: "saving", text: "Saving…" });
+    try {
+      const saved = await savePatient(toPatient(form), loadedMine ? loadedId : undefined);
+      setPatients((ps) => [saved, ...ps.filter((p) => p.patient_id !== saved.patient_id)]);
+      setLoadedId(saved.patient_id);
+      setSaveState({ status: "saved", text: `Saved to My patients${saved.label ? ` as ${saved.label}` : ""}` });
+    } catch (e) {
+      setSaveState({ status: "error", text: `Couldn't save: ${e.message}` });
+    }
   }
 
   function toggleSite(site) {
@@ -54,7 +85,15 @@ export default function PatientProfile({ form, setForm, onSubmit }) {
   const missing = missingFields(form);
   // live, for the sticky bar - which required fields are still empty right now
   const emptyRequired = requiredErrors(form);
-  const loaded = synthetic.find((p) => p.patient_id === loadedId);
+  const loaded = patients.find((p) => p.patient_id === loadedId);
+  const loadedMine = Boolean(loaded?.mine);
+  const mine = patients.filter((p) => p.mine);
+  const synthetic = patients.filter((p) => !p.mine);
+  const option = (p, id) => (
+    <option key={p.patient_id} value={p.patient_id}>
+      {id} · {p.age ?? "?"}{p.sex?.[0]?.toUpperCase()} · stage {p.stage ?? "?"} · HER2 {p.HER2 ?? "?"}
+    </option>
+  );
 
   return (
     <form onSubmit={submit} noValidate>
@@ -62,27 +101,25 @@ export default function PatientProfile({ form, setForm, onSubmit }) {
         <div>
           <h1>{form.patient_id ? `Patient #${form.patient_id}` : "New patient"}</h1>
           <p className="muted">
-            Enter what you know. Leave a field blank if it's unknown; criteria that depend on it go to the review queue.
+            Enter what you know. Leave a field blank if it's unknown.
           </p>
         </div>
         <div className="head-actions">
-          <select value={loadedId} onChange={(e) => loadSynthetic(e.target.value)} aria-label="Load synthetic patient">
-            <option value="">Load synthetic patient…</option>
-            {synthetic.map((p) => (
-              <option key={p.patient_id} value={p.patient_id}>
-                {p.patient_id} · {p.age}{p.sex?.[0]?.toUpperCase()} · stage {p.stage} · HER2 {p.HER2}
-              </option>
-            ))}
+          <select value={loadedId} onChange={(e) => loadPatient(e.target.value)} aria-label="Load synthetic patient">
+            <option value="">Load a patient…</option>
+            {mine.length > 0 && (
+              <optgroup label="My patients">{mine.map((p) => option(p, p.label || "(no ID)"))}</optgroup>
+            )}
+            <optgroup label="Synthetic patients">{synthetic.map((p) => option(p, p.patient_id))}</optgroup>
           </select>
-          <button type="button" className="secondary" onClick={() => loadSynthetic("")}>Clear</button>
+          <button type="button" className="secondary" onClick={() => loadPatient("")}>Clear</button>
         </div>
       </div>
       {patientsError && <p className="muted">{patientsError}</p>}
-      {loaded && <p className="summary">{loaded.one_line_summary}</p>}
 
       <Card title="Demographics">
         <div className="grid four">
-          <Field label="Patient ID"><input {...bind("patient_id")} placeholder="e.g. S-0142" /></Field>
+          <Field label="Patient ID"><input id="patient-id" {...bind("patient_id")} placeholder="e.g. S-0142 (needed to save)" /></Field>
           <Field label="Age" required><input type="number" min="0" max="120" {...bind("age")} /></Field>
           <Field label="Sex" required><Select options={SEXES} {...bind("sex")} /></Field>
           <Field label="Menopausal status"><Select options={MENOPAUSAL} {...bind("menopausal_status")} /></Field>
@@ -225,7 +262,15 @@ export default function PatientProfile({ form, setForm, onSubmit }) {
         {emptyRequired.length > 0
           ? <span className="error">{emptyRequired.length} required {emptyRequired.length === 1 ? "field" : "fields"} empty: {emptyRequired.join(", ")}</span>
           : <span className="muted">All required fields filled</span>}
-        <button type="submit" className="primary">Find Candidate Trials →</button>
+        <span className="submit-buttons">
+          {saveState && (
+            <span className={saveState.status === "error" ? "error" : "muted"} role="status">{saveState.text}</span>
+          )}
+          <button type="button" className="secondary" onClick={save} disabled={saveState?.status === "saving"}>
+            {loadedMine ? "Save changes" : "Save patient"}
+          </button>
+          <button type="submit" className="primary">Find Candidate Trials →</button>
+        </span>
       </div>
     </form>
   );

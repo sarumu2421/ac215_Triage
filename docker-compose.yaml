@@ -148,7 +148,12 @@ services:
                 condition: service_healthy
     api:
         image: triage-api
-        build: ./src/api
+        build:
+            context: ./src/api
+            # the api's tests (run during the build) need the ingester + patients schemas
+            additional_contexts:
+                ingester: ./src/ingester
+                patients: ./src/patients
         container_name: triage-api
         ports:
             - 8000:8000
@@ -165,6 +170,10 @@ services:
             DB_NAME: ${DB_NAME:-trials}
             # region for the patient-query embeddings (retrieval_api.py), same as embedder
             VERTEX_LOCATION: ${VERTEX_LOCATION:-global}
+            # login (auth.py): tokens must come from this firebase project (= the gcp project).
+            # AUTH_DISABLED=1 in .env skips sign-in (every caller is "dev-user") - local dev only
+            FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-$GCP_PROJECT}
+            AUTH_DISABLED: ${AUTH_DISABLED:-0}
         healthcheck:
             # hits /health, which fails (503) if the database or GCP check fails
             test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=10)"]
@@ -217,6 +226,12 @@ services:
             CHOKIDAR_USEPOLLING: "true"
             # vite forwards /api/... here (synthetic patients, trials) - see vite.config.js
             API_URL: http://api:8000
+            # firebase web config for the login page (src/firebase.js), from .env. not secret:
+            # every browser that opens the site receives it
+            VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+            VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-}
+            VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-}
+            VITE_AUTH_DISABLED: ${AUTH_DISABLED:-0}
         depends_on:
             api:
                 condition: service_healthy

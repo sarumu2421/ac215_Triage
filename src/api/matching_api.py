@@ -6,8 +6,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Body, HTTPException
+from auth import current_user
+from fastapi import APIRouter, Body, Depends, HTTPException
 from google.genai import errors, types
+from patients_api import stored_patient
 from pydantic import BaseModel
 from rag_filters import TAG_MODEL, TAG_VERSION
 from retrieval_api import DEFAULT_K, get_genai_client, retrieve
@@ -650,10 +652,10 @@ def match_patient(
 
 @router.get("/patients/{patient_id}/match")
 def match_stored_patient(patient_id: str, k: int = DEFAULT_K, demo_filter: bool | None = None,
-                         rerank: bool | None = None, trial_search: bool | None = None):
-    # same, for a patient already in the patients table (e.g. synthetic P001-P100)
+                         rerank: bool | None = None, trial_search: bool | None = None,
+                         user: str = Depends(current_user)):
+    # same, for a patient already in the patients table: synthetic (P001-P100) or one this user
+    # saved. someone else's -> 404 (stored_patient)
     with get_connection() as conn:
-        row = conn.execute("select record from patients where patient_id = %s", (patient_id,)).fetchone()
-    if row is None:
-        raise HTTPException(status_code=404, detail=f"patient {patient_id} not found")
-    return match(row["record"], k, demo_filter, rerank, trial_search)
+        record = stored_patient(conn, patient_id, user)
+    return match(record, k, demo_filter, rerank, trial_search)

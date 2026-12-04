@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 from datetime import UTC, datetime
 
 import psycopg
@@ -9,20 +10,30 @@ from psycopg.rows import dict_row
 from split_criteria import split_criteria
 
 
-def get_connection():
+def get_connection(retries=3):
     # reads connection settings from env vars
     # for local testing, override w real env vars (DB_HOST=localhost etc)
     # row_factory=dict_row: rows come back as {"nct_id": ..., ...} instead of
     # plain tuples - doesn't affect load_trial below (it only inserts, never
     # reads rows back), but means callers can use row["nct_id"] not row[0]
-    return psycopg.connect(
-        host=os.environ.get("DB_HOST", "cloud-postgres"),
-        port=os.environ.get("DB_PORT", "5432"),
-        user=os.environ.get("DB_USER", "postgres"),
-        password=os.environ.get("DB_PASSWORD", ""),
-        dbname=os.environ.get("DB_NAME", "trials"),
-        row_factory=dict_row,
-    )
+    # retries: main.py opens 1 connection per trial (600+ in a row), and once in a while
+    # the proxy -> cloud sql handshake gets reset (crashed a vertex job at trial 91) ->
+    # wait + try again a couple times before giving up
+    for attempt in range(1, retries + 1):
+        try:
+            return psycopg.connect(
+                host=os.environ.get("DB_HOST", "cloud-postgres"),
+                port=os.environ.get("DB_PORT", "5432"),
+                user=os.environ.get("DB_USER", "postgres"),
+                password=os.environ.get("DB_PASSWORD", ""),
+                dbname=os.environ.get("DB_NAME", "trials"),
+                row_factory=dict_row,
+            )
+        except psycopg.OperationalError as e:
+            if attempt == retries:
+                raise
+            print(f"db connection failed (attempt {attempt}/{retries}), retrying in {2 * attempt}s: {e}")
+            time.sleep(2 * attempt)
 
 
 def apply_schema(conn, filename="schema.sql"):

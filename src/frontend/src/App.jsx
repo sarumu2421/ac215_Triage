@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 
+import AccountMenu from "./AccountMenu.jsx";
 import { fetchMatch } from "./api";
+import Home from "./Home.jsx";
 import PatientProfile from "./PatientProfile.jsx";
 import ReviewQueue from "./ReviewQueue.jsx";
 import { emptyForm, patientLine, toPatient } from "./patient";
 import { DECISION_LABELS, VERDICT_ICONS, applyReviews } from "./review";
 
 const TABS = ["Patient Profile", "Candidate Trials", "Review Queue"];
+// the homepage: not one of the numbered steps, reached from the "Triage" wordmark (and shown first)
+const HOME = "Home";
 
-export default function App() {
-  const [tab, setTab] = useState(TABS[0]);
+// user / onSignOut come from AuthGate (main.jsx): shown in the top bar w a Sign out button
+export default function App({ user, onSignOut }) {
+  const [tab, setTab] = useState(HOME);
   const [form, setForm] = useState(emptyForm);
   // patient json as of the last "Find Candidate Trials" click - what matching will receive
   const [submitted, setSubmitted] = useState(null);
@@ -35,7 +40,7 @@ export default function App() {
     setLoading(true);
     setStartedAt(Date.now());
     setTab("Candidate Trials");
-    window.scrollTo(0, 0);
+    scrollToTop();
     try {
       const data = await fetchMatch(patient);
       if (requestId === latestRequest.current) setResult(data);
@@ -49,32 +54,82 @@ export default function App() {
   // the result w the coordinator's answers applied - trial statuses update from the review queue
   const reviewed = applyReviews(result, answers);
 
+  // the tabs are the 3 steps of the flow, each w a ✓ once done: the patient was submitted for
+  // matching / the match came back / no top trial is still waiting on unknowns
+  const done = {
+    "Patient Profile": submitted !== null,
+    "Candidate Trials": result !== null,
+    "Review Queue": reviewed !== null && reviewed.match.tried.every((t) => t.decision !== "needs_review"),
+  };
+
+  // switch page and start it at the top (the homepage is long)
+  const goTo = (t) => { setTab(t); scrollToTop(); };
+
   return (
     <>
       <header className="topbar">
-        <span className="brand">
+        <button type="button" className="brand" aria-label="Triage home" onClick={() => goTo(HOME)}>
           Triage
           <img src="/favicon.png" alt="" className="brand-logo" />
-        </span>
-        <nav>
-          {TABS.map((t) => (
-            <button key={t} className={t === tab ? "tab active" : "tab"} onClick={() => setTab(t)}>{t}</button>
+        </button>
+        <nav className="steps">
+          {TABS.map((t, i) => (
+            <span key={t} className="step-wrap">
+              {i > 0 && <span className="step-arrow" aria-hidden="true">›</span>}
+              <button className={`tab${t === tab ? " active" : ""}${done[t] ? " done" : ""}`}
+                aria-current={t === tab ? "step" : undefined} onClick={() => goTo(t)}>
+                {/* number, or ✓ once the step is done. aria-hidden: the button's name stays the page name */}
+                <span className="step-num" aria-hidden="true">{done[t] ? <DrawnCheck /> : i + 1}</span>
+                {t}
+              </button>
+            </span>
           ))}
         </nav>
+        {user && <AccountMenu user={user} onSignOut={onSignOut} />}
       </header>
-      <main>
+      {tab === HOME && <Home onNavigate={goTo} />}
+      {tab !== HOME && <div className={`page-wrap page-step-${TABS.indexOf(tab) + 1}`}><main>
         {tab === "Patient Profile" && <PatientProfile form={form} setForm={setForm} onSubmit={findTrials} />}
         {tab === "Candidate Trials" && (
           <CandidateTrials patient={submitted} result={reviewed} loading={loading} startedAt={startedAt} error={error}
-            onEdit={() => setTab("Patient Profile")}
-            onReview={() => { setTab("Review Queue"); window.scrollTo(0, 0); }} />
+            onEdit={() => goTo("Patient Profile")}
+            onReview={() => goTo("Review Queue")} />
         )}
         {tab === "Review Queue" && (
           <ReviewQueue patient={submitted} result={result} reviewed={reviewed} loading={loading} answers={answers}
             onSave={(trialAnswers) => setAnswers((prev) => ({ ...prev, ...trialAnswers }))} />
         )}
-      </main>
+      </main></div>}
     </>
+  );
+}
+
+// scroll to the top of the page when switching pages: smooth, or instant for people who ask their
+// system for less motion (same rule as the homepage's section jumps)
+export function scrollToTop() {
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+}
+
+// a section that slides open / closed instead of appearing and disappearing (styles.css .collapse).
+// stays in the page while closed, but hidden from screen readers and the keyboard
+function Collapse({ open, children }) {
+  return (
+    <div className={open ? "collapse open" : "collapse"} aria-hidden={!open}>
+      <div className="collapse-inner">{children}</div>
+    </div>
+  );
+}
+
+// the ✓ in a finished step's header circle: drawn left to right when it appears (the circle fills
+// first), like the homepage's scroll arrow. it only mounts when the step becomes done, so it draws
+// once per completion, not on every tab switch
+function DrawnCheck() {
+  return (
+    <svg className="drawn-check" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 6.4 5 8.8 9.6 3.4" pathLength="1" />
+    </svg>
   );
 }
 
@@ -99,7 +154,7 @@ function CandidateTrials({ patient, result, loading, startedAt, error, onEdit, o
         {result && (
           <div className="head-buttons">
             <button className="secondary" onClick={onEdit}>Edit patient</button>
-            <button className="secondary" onClick={onReview}>Resolve unknowns →</button>
+            <button className="primary" onClick={onReview}>Resolve unknowns →</button>
           </div>
         )}
       </div>
@@ -167,7 +222,7 @@ function OtherCandidates({ result }) {
         Other candidate trials ({others.length})
         <button className="caret" aria-expanded={open} aria-label={open ? "Collapse" : "Expand"}>▾</button>
       </h2>
-      {open && (
+      <Collapse open={open}>
         <div className="card-body">
           {others.map((t) => (
             <div key={t.nct_id} className="candidate-row">
@@ -182,7 +237,7 @@ function OtherCandidates({ result }) {
             </div>
           ))}
         </div>
-      )}
+      </Collapse>
     </section>
   );
 }
@@ -222,16 +277,14 @@ function TrialCard({ trial, rank, chosen, inclusion }) {
           </div>
           <span className={`badge ${trial.decision}`}>{DECISION_LABELS[trial.decision] ?? trial.decision}</span>
         </div>
-        {open && (
-          <>
+        <Collapse open={open}>
             {trial.reviewed && (
               <p className="muted review-note">Status updated from the coordinator's review answers; the reasoning below is the model's original.</p>
             )}
             <p className="reasoning">{trial.clinical_reasoning}</p>
             <CriteriaList title="Inclusion criteria" criteria={inclusion} />
             <CriteriaList title="Exclusion criteria" criteria={trial.exclusion_criteria} />
-          </>
-        )}
+        </Collapse>
       </div>
     </section>
   );

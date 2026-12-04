@@ -1,0 +1,15 @@
+config:
+  gcp:project: ac215-triage
+  gcp:region: us-east1
+  # images: the newest build (api:latest / frontend:latest in Artifact Registry) by default.
+  # to roll back, pin a commit tag: pulumi config set apiTag <sha> (or frontendTag) + pulumi up;
+  # pulumi config rm apiTag goes back to the newest
+  # scale to zero: pods go to 0 after this many seconds w no requests
+  triage:scaledownSeconds: "300"
+  triage:maxReplicas: "3"
+  # login: the firebase web app's apiKey (firebase console -> project settings -> your apps). not a
+  # secret - it's sent to every browser; the api checks sign-in tokens against the project (auth.py)
+  triage:firebaseApiKey: AIzaSyBi832aToR4X-GJvmU8rcax3jxfwvf_RDg
+  # https: leave unset for triage-<ip>.sslip.io; set to a real domain once one points at the gateway ip
+  # triage:domain: triage.example.org
+encryptionsalt: v1:R9VD83HRIb8=:v1:F7mp9MYYXgT13p2w:9Wh5wF9cE4hqDiG7uMZIsrGV+tmoNA==

@@ -1,0 +1,180 @@
+# ci.yml - checks every push to github. step 1: lint. tests + docker builds get added step by step
+name: CI
+
+on:
+  push:               # every push, any branch except deploy: that one only deploys
+    branches-ignore:  # images already tested + pushed on integrate (see deploy.yml)
+      - deploy
+  workflow_dispatch:  # + a "run workflow" button under the actions tab
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0  # this action has no "v10" shortcut tag, only exact versions
+      # ruff = python linter, rules in ruff.toml. version pinned so ci + laptop give the same result
+      - run: uvx ruff@0.17.6 check src
+
+  # build every image (from the class tutorial's ci.yml "images" job). the python dockerfiles run
+  # pytest in a test stage, so a failing test fails the build. matrix = 1 job per service, in parallel
+  build:
+    name: build ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false  # one service failing doesn't cancel the others -> see every failure at once
+      matrix:
+        service: [api, ingester, patients, frontend]
+        # coverage minimum per service (%): the build fails under it (0 would only print the table)
+        include:
+          - {service: api, min_cov: 85}
+          - {service: ingester, min_cov: 85}
+          - {service: patients, min_cov: 85}
+          - {service: frontend, min_cov: 85}  # vitest (src/frontend/src/tests), same build arg
+    steps:
+      - uses: actions/checkout@v7
+      # the python images print their coverage table in this step's log.
+      # extra contexts = folders a dockerfile can COPY from besides its own (api's tests need the
+      # ingester + patients schemas); unused by the other images
+      - run: >
+          docker build --progress=plain
+          --build-arg COV_FAIL_UNDER=${{ matrix.min_cov }}
+          --build-context ingester=src/ingester
+          --build-context patients=src/patients
+          -t triage-${{ matrix.service }}:ci src/${{ matrix.service }}
+
+  # smoke + integration + e2e tests: start the whole app (api + frontend + a throwaway postgres
+  # instead of cloud sql + a fake gemini, see docker-compose.ci.yml), then check the containers start
+  # + talk to each other (tests/smoke), the full matching flow works across them (tests/integration),
+  # and a real browser can click through it (tests/e2e)
+  smoke:
+    name: smoke + integration + e2e
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      COMPOSE: docker compose -f docker-compose.yaml -f docker-compose.ci.yml
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+      # /health's gcp check needs a key: the GCP_CI_KEY secret, written where compose mounts
+      # ../secrets. it only fetches a login token (free); gemini calls go to fake-gemini
+      - name: write the gcp key for /health
+        env:
+          KEY: ${{ secrets.GCP_CI_KEY }}
+        run: |
+          mkdir -p ../secrets
+          printf '%s' "$KEY" > ../secrets/ci-key.json
+          # readable by the container's app user (a different uid than the runner's). fine here:
+          # the runner machine is thrown away after the job
+          chmod 644 ../secrets/ci-key.json
+      # --wait = return once every container's healthcheck passes (fails if one never does)
+      - run: $COMPOSE up -d --build --wait api frontend
+      # e2e tests drive a real browser: download chromium + the linux libraries it needs
+      - run: uvx --from playwright==1.65.2 playwright install --with-deps chromium
+      - run: uvx --with pytest-playwright==0.10.0 --with playwright==1.65.2 pytest -v tests/smoke tests/integration tests/e2e
+      # if anything above failed, print what the containers said + /health's answer (which check failed)
+      - if: failure()
+        run: |
+          $COMPOSE logs
+          $COMPOSE exec -T api python -c "
+          import urllib.error, urllib.request
+          try:
+              print(urllib.request.urlopen('http://localhost:8000/health').read().decode())
+          except urllib.error.HTTPError as e:  # 503 = a check failed, the body says which
+              print(e.read().decode())
+          " || true
+      - if: always()
+        run: $COMPOSE down -v
+
+  # acceptance test: the full RAG pipeline for real - the api built from this commit + the real cloud
+  # sql database + real gemini (docker-compose.acceptance.yml) - on ONE validation patient, scored w
+  # src/patients/eval_matching.py like the full eval. NON-BLOCKING: continue-on-error, and push
+  # doesn't wait for it, so a wrong match (or cloud sql being stopped) never stops a deploy - the
+  # result just shows up in the run's summary page. same branches as push (integrate + the button):
+  # each run costs ~15 gemini calls + needs cloud sql running
+  acceptance:
+    name: acceptance (1 patient, real gemini + cloud sql)
+    needs: build
+    if: github.ref == 'refs/heads/integrate' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    env:
+      COMPOSE: docker compose -f docker-compose.yaml -f docker-compose.acceptance.yml
+      # right + ranked 1st in every full eval run so far (eval_runs/), so a miss means something changed
+      PATIENT: V005
+      CLOUD_SQL_CONNECTION_NAME: ac215-triage:us-east1:trial-matcher-postgres
+      GCP_PROJECT: ac215-triage
+    steps:
+      - uses: actions/checkout@v7
+      # github-ci needs cloud sql client + vertex ai user + access to the DB_PASSWORD secret for this
+      - uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_CI_KEY }}
+      - uses: google-github-actions/setup-gcloud@v3
+      # the same key for the containers: the proxy logs in to cloud sql w it, the api to vertex ai
+      - name: write the gcp key for the containers
+        env:
+          KEY: ${{ secrets.GCP_CI_KEY }}
+        run: |
+          mkdir -p ../secrets
+          printf '%s' "$KEY" > ../secrets/ci-key.json
+          chmod 644 ../secrets/ci-key.json  # readable by the container's app user (see smoke)
+      # GOOGLE_APPLICATION_CREDENTIALS is set inline: the auth step above sets its own (a runner path)
+      - name: start the api (real cloud sql + gemini)
+        run: |
+          DB_PASSWORD=$(gcloud secrets versions access latest --secret=DB_PASSWORD --project=$GCP_PROJECT)
+          echo "::add-mask::$DB_PASSWORD"
+          DB_PASSWORD=$DB_PASSWORD GOOGLE_APPLICATION_CREDENTIALS=/secrets/ci-key.json \
+            $COMPOSE up -d --build --wait api cloud-postgres
+      - name: match ${{ env.PATIENT }}
+        id: match
+        run: python3 src/patients/eval_matching.py $PATIENT --markdown acceptance.md --fail-on-miss
+      # the report on the run's summary page (+ a warning annotation if it failed)
+      - name: share the results
+        if: always()
+        run: |
+          if [ -f acceptance.md ]; then cat acceptance.md >> "$GITHUB_STEP_SUMMARY"
+          else echo "### Matching acceptance test: didn't run (the api never started, see the logs)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "${{ steps.match.outcome }}" != "success" ]; then
+            echo "::warning title=acceptance test::$PATIENT didn't get its expected match (non-blocking) - see the summary"
+          fi
+      - if: failure()
+        run: $COMPOSE logs
+      - if: always()
+        run: $COMPOSE down -v
+
+  # push the images to artifact registry, so deploy (pulumi) can use them. only on the integrate
+  # branch, or by hand ("run workflow" button). needs = runs after lint + build + smoke pass
+  push:
+    name: push ${{ matrix.service }}
+    needs: [lint, build, smoke]
+    if: github.ref == 'refs/heads/integrate' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [api, ingester, patients, frontend]
+    env:
+      REGISTRY: us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo
+    steps:
+      - uses: actions/checkout@v7
+      # log in to gcp as the github-ci service account (key in the repo secret GCP_CI_KEY,
+      # only allowed to push to artifact registry)
+      - uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_CI_KEY }}
+      - uses: google-github-actions/setup-gcloud@v3
+      # docker push uses gcloud's login for this registry
+      - run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+      # tag = first 7 chars of the commit (same as git rev-parse --short) + latest.
+      # SKIP_TESTS=1: the build job already ran the tests on this exact commit
+      - name: build + push
+        run: |
+          TAG=${GITHUB_SHA::7}
+          IMG=$REGISTRY/${{ matrix.service }}
+          docker build --build-arg SKIP_TESTS=1 \
+            --build-context ingester=src/ingester --build-context patients=src/patients \
+            -t $IMG:$TAG -t $IMG:latest src/${{ matrix.service }}
+          docker push --all-tags $IMG
+          echo "pushed $IMG:$TAG"

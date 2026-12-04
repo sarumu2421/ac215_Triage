@@ -49,6 +49,28 @@ def ask(tok, model, device, prompt, system=None, max_new_tokens=200):
     return tok.decode(new_tokens, skip_special_tokens=True)
 
 
+def ask_batch(tok, model, device, prompts, system=None, max_new_tokens=200):
+    # same as ask(), but many prompts in 1 generate call -> the gpu works on all of them at
+    # once instead of 1 at a time (much faster on a gpu, ~same on cpu)
+    texts = []
+    for prompt in prompts:
+        messages = [{"role": "system", "content": system}] if system else []
+        messages.append({"role": "user", "content": prompt})
+        texts.append(tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True))
+
+    # prompts have different lengths -> pad the short ones so they stack into 1 tensor.
+    # pad on the LEFT: the model writes its reply after the last token, so every prompt
+    # has to end at the same spot (right padding would put pad tokens between prompt + reply)
+    tok.padding_side = "left"
+    inputs = tok(texts, return_tensors="pt", padding=True).to(device)
+    out = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
+                         pad_token_id=tok.pad_token_id)
+
+    # all prompts end at the same position (left padding) -> slice the same spot for each
+    new_tokens = out[:, inputs["input_ids"].shape[1]:]
+    return tok.batch_decode(new_tokens, skip_special_tokens=True)
+
+
 if __name__ == "__main__":
     # python try_qwen.py "some criterion text" -> ask about that criterion
     criterion = sys.argv[1] if len(sys.argv) > 1 else (

@@ -1,0 +1,60 @@
+# deploy.yml - continuous deployment: a push to the deploy branch puts the newest images on GKE.
+# the images are built, tested and pushed by ci.yml on the integrate branch (<sha> + latest in
+# artifact registry), so this workflow builds and tests nothing: it runs `pulumi up` (deploy/),
+# which looks up api:latest + frontend:latest and rolls them out. the version (commit tag) ends up
+# on the pods as APP_VERSION.
+# flow: feature -> PR to main -> merge main into integrate (tests + push images)
+#       -> once that run is green, merge integrate into deploy (this workflow)
+name: Deploy
+
+on:
+  push:
+    branches: [deploy]
+  workflow_dispatch:  # "run workflow" button: redeploy (e.g. after a rollback pin) w/o a new commit
+
+# one deploy at a time: a second push waits for the running one instead of racing it on the stack
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      PULUMI_CONFIG_PASSPHRASE: ${{ secrets.PULUMI_CONFIG_PASSPHRASE }}  # unlocks the stack's secrets
+    steps:
+      - uses: actions/checkout@v7
+      # pulumi runs deploy/__main__.py w uv (runtime toolchain in Pulumi.yaml)
+      - uses: astral-sh/setup-uv@v10.4.0
+      # log in as triage-deploy: gke admin, pulumi's state bucket, the DB_PASSWORD secret, the
+      # image repo (only what `pulumi up` needs; the ci key can't deploy)
+      - uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_DEPLOY_KEY }}
+      # pulumi logs in to the cluster w an access token from these credentials (no gke plugin needed)
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: install pulumi
+        run: |
+          curl -fsSL https://get.pulumi.com | sh
+          echo "$HOME/.pulumi/bin" >> "$GITHUB_PATH"
+      - name: pulumi up
+        working-directory: deploy
+        run: |
+          pulumi login gs://ac215-triage-pulumi
+          pulumi stack select dev
+          pulumi up --yes --diff
+      - name: what's deployed
+        working-directory: deploy
+        run: |
+          echo "api       $(pulumi stack output api_version)"
+          echo "frontend  $(pulumi stack output frontend_version)"
+          echo "url       $(pulumi stack output url)"
+          {
+            echo "### Deployed to GKE"
+            echo "| | version |"
+            echo "|---|---|"
+            echo "| api | \`$(pulumi stack output api_version)\` |"
+            echo "| frontend | \`$(pulumi stack output frontend_version)\` |"
+            echo ""
+            echo "$(pulumi stack output url)"
+          } >> "$GITHUB_STEP_SUMMARY"

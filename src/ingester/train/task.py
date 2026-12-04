@@ -26,8 +26,8 @@ from peft import LoraConfig, get_peft_model
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(HERE, "..", "prompts"))
-from prompt_v4 import PROMPT_VERSION, SYSTEM_PROMPT  # noqa: E402
-from try_qwen import MODEL_NAME, pick_device  # noqa: E402
+from prompt_v4 import PROMPT_VERSION, SYSTEM_PROMPT
+from try_qwen import MODEL_NAME, pick_device
 
 SEED = 3150  # same seed as make_train_set.py
 DEFAULT_LABELS = os.path.normpath(os.path.join(HERE, "..", "..", "..", "data", "train", "labels_v4.csv"))
