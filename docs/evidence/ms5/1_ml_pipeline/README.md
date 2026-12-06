@@ -20,6 +20,17 @@ blocked -> step fails (red), nothing copied, production stays as is.
 | `retrain-pipeline-20261205213250` (6vklpkmm) | full retrain, 1500 examples (~2h) | 0.8959 | **BLOCKED** (< 0.90 floor, < 0.9199 - 0.02) | `full_blocked_pipeline_graph.png`, `full_blocked_gate_log.png`, `runs_list.png` |
 | `retrain-pipeline-20261205210814` (k9mse0ky) | smoke test, 16 examples / 2 steps (deliberately undertrained) | 0.6317 | **BLOCKED** | `blocked_pipeline_graph.png`, `blocked_gate_log.png` |
 | `gate-pipeline-20261206190115` | gate only (`cli.py --gate`) on ms3's n1500 run | 0.9199 | **PASS** | `pass_gate_graph_and_log.png` |
+| `retrain-pipeline-20261206191712` (c7nwucvd) | started by the github action (`.github/workflows/ml-pipeline.yml`) on a push, test mode: 2 updates | 0.5102 | **BLOCKED** | `action_triggered_pipeline_graph.png`, `action_triggered_gate_log.png`, `action_run.png` |
+
+2-update runs are basically untrained (16 of 1500 examples seen), so their f1 swings a lot run to run (0.63, 0.51) -
+fully trained runs are much steadier (0.92, 0.90).
+
+## github action trigger
+
+`.github/workflows/ml-pipeline.yml` starts the retrain pipeline on a push to main that changes `data/train.dvc` (new
+training data) or `src/workflow/docker-shell.sh` (its image tag = the training code version), or by hand (actions
+tab -> run workflow). it syncs the dvc training data to the bucket, then submits `cli.py --retrain --no-wait` and
+finishes in < 1 min - the run itself (~2h) shows in vertex.
 
 ## why the pass run is gate-only
 

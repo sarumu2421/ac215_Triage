@@ -16,7 +16,7 @@ name: ML pipeline
 
 on:
   push:
-    branches: [main, salley]  # TODO remove salley after testing
+    branches: [main]
     paths:
       - data/train.dvc
       - src/workflow/docker-shell.sh
@@ -66,7 +66,7 @@ jobs:
         working-directory: src/workflow
         env:
           N_TRAIN: ${{ inputs.n_train || '1500' }}
-          # a push to a test branch (not main) = quick 2-step run, so testing this file is cheap
+          # a push to any branch but main (only if added above for testing) = quick 2-step run
           MAX_STEPS: ${{ inputs.max_steps || (github.ref_name != 'main' && '2' || '') }}
         run: |
           echo "image: $INGESTER_IMAGE"
