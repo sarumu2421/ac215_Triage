@@ -16,6 +16,7 @@ run inside the workflow container (sh docker-shell.sh):
     python cli.py --pipeline  predict -> score, the full eval workflow (t4 gpu for predict)
     python cli.py --predict   just predict: qwen on the 150 eval criteria -> predictions csv
     python cli.py --score     just score an existing predictions file (no gpu) -> scores.csv + w&b run
+    add --no-wait to any of these to submit + exit w/o waiting (the github action does this)
 """
 
 import argparse
@@ -205,6 +206,11 @@ def gate_step(scores_path: str, model_dir: str):
     return gate_model().set_display_name("Gate")
 
 
+# --no-wait: submit + return right away instead of waiting for the run to finish (the github action
+# uses it, so it doesn't sit ~2h on our free actions minutes - the result shows in vertex)
+WAIT = True
+
+
 def submit(pipeline_func, name: str, run_id: str):
     # Build yaml file for pipeline (score steps have the w&b key in it - *.yaml is git-ignored here)
     package_path = f"{name}.yaml"
@@ -222,7 +228,12 @@ def submit(pipeline_func, name: str, run_id: str):
     )
 
     print(f"submitting {DISPLAY_NAME}: outputs -> gs://{GCS_BUCKET_NAME}/pipeline_runs/{run_id}/")
-    job.run(service_account=GCS_SERVICE_ACCOUNT)
+    if WAIT:
+        job.run(service_account=GCS_SERVICE_ACCOUNT)
+    else:
+        job.submit(service_account=GCS_SERVICE_ACCOUNT)
+        # submit() already prints the console link ("View Pipeline Job: ...")
+        print("submitted, not waiting - result (gate pass / blocked) shows in vertex")
 
 
 # ---------- the pipelines ----------
@@ -329,6 +340,8 @@ def gate(run: str):
 
 def main(args=None):
     print("CLI Arguments:", args)
+    global WAIT
+    WAIT = not args.no_wait
 
     if args.train:
         train(args.n_train, args.max_steps)
@@ -385,6 +398,11 @@ if __name__ == "__main__":
         "--run",
         default="train/runs/qwen-lora-n1500-1107-1807",
         help="for --gate: run folder in the bucket w model/ + scores.csv (default = ms3's served n1500)",
+    )
+    parser.add_argument(
+        "--no-wait",
+        action="store_true",
+        help="submit the run + exit, don't wait for it to finish (used by the github action)",
     )
     parser.add_argument(
         "--predict",

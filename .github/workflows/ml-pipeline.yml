@@ -1,0 +1,76 @@
+# ml-pipeline.yml - retrain trigger: starts our vertex ai retrain pipeline
+#   train (lora fine-tune qwen, t4) -> predict -> score -> gate (promotes to production/ only if
+#   test macro f1 >= 0.90 and >= production f1 - 0.02, see src/ingester/eval/gate.py)
+#
+# runs when something that changes the model changes:
+#   - data/train.dvc              new training data (dvc pointer)
+#   - src/workflow/docker-shell.sh   its INGESTER_IMAGE tag = which training code the steps run
+#                                    (new training code -> rebuild image -> bump tag here)
+#   - or by hand: actions tab -> "ML pipeline" -> run workflow (max_steps 2 = quick test run)
+# not on new trial snapshots - those just get tagged by the served model
+#
+# the action only submits the run (--no-wait) + finishes in a few min: a full run takes ~2h and the
+# repo is private, so waiting would burn our free actions minutes. the result shows in vertex ai
+# pipelines (gate step green = promoted, red = blocked)
+name: ML pipeline
+
+on:
+  push:
+    branches: [main, salley]  # TODO remove salley after testing
+    paths:
+      - data/train.dvc
+      - src/workflow/docker-shell.sh
+  workflow_dispatch:
+    inputs:
+      n_train:
+        description: "how many labeled criteria to train on"
+        default: "1500"
+      max_steps:
+        description: "stop training after N updates (empty = full run, 2 = quick test)"
+        default: ""
+
+# one retrain at a time: a second trigger waits instead of racing the first one
+concurrency: ml-pipeline
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    env:
+      # same settings docker-shell.sh exports for cli.py
+      GCP_PROJECT: ac215-triage
+      GCP_REGION: us-central1
+      GCS_BUCKET_NAME: ac215-triage-data
+      GCS_SERVICE_ACCOUNT: triage-service-acc@ac215-triage.iam.gserviceaccount.com
+      WANDB_API_KEY: ${{ secrets.WANDB_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      # github-ci service account: submits vertex jobs, writes the bucket, runs steps as triage-service-acc
+      - uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_CI_KEY }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - uses: astral-sh/setup-uv@v10.4.0
+
+      # training data: pull the version data/train.dvc points to + put it where the train step reads
+      # it (gs://<bucket>/train/labels_v4.csv), so the run trains on exactly this commit's data
+      - name: sync training data (dvc -> bucket)
+        run: |
+          uvx --from "dvc[gs]>=3" dvc pull data/train
+          gcloud storage cp data/train/labels_v4.csv gs://$GCS_BUCKET_NAME/train/labels_v4.csv
+
+      # the image the pipeline steps run = the tag pinned in docker-shell.sh
+      - name: read image tag
+        run: echo "INGESTER_IMAGE=$(grep '^export INGESTER_IMAGE=' src/workflow/docker-shell.sh | cut -d'"' -f2)" >> $GITHUB_ENV
+
+      - name: submit retrain pipeline
+        working-directory: src/workflow
+        env:
+          N_TRAIN: ${{ inputs.n_train || '1500' }}
+          # a push to a test branch (not main) = quick 2-step run, so testing this file is cheap
+          MAX_STEPS: ${{ inputs.max_steps || (github.ref_name != 'main' && '2' || '') }}
+        run: |
+          echo "image: $INGESTER_IMAGE"
+          uv sync --locked
+          ARGS="--retrain --no-wait --n-train $N_TRAIN"
+          [ -n "$MAX_STEPS" ] && ARGS="$ARGS --max-steps $MAX_STEPS"
+          uv run python cli.py $ARGS
