@@ -20,6 +20,7 @@ blocked -> step fails (red), nothing copied, production stays as is.
 | `retrain-pipeline-20261205213250` (6vklpkmm) | full retrain, 1500 examples (~2h) | 0.8959 | **BLOCKED** (< 0.90 floor, < 0.9199 - 0.02) | `full_blocked_pipeline_graph.png`, `full_blocked_gate_log.png`, `runs_list.png` |
 | `retrain-pipeline-20261205210814` (k9mse0ky) | smoke test, 16 examples / 2 steps (deliberately undertrained) | 0.6317 | **BLOCKED** | `blocked_pipeline_graph.png`, `blocked_gate_log.png` |
 | `gate-pipeline-20261206190115` | gate only (`cli.py --gate`) on ms3's n1500 run | 0.9199 | **PASS** | `pass_gate_graph_and_log.png` |
+| `retrain-pipeline-20261206195230` (wdbbmgoh) | **started by merging to main** (github action, full retrain, 1500 examples, ~2h) | 0.8987 | **BLOCKED** (< 0.90 floor, < 0.9199 - 0.02) | `action_run_main.png`, `main_run_pipeline_graph.png`, `main_run_gate_log.png` |
 | `retrain-pipeline-20261206191712` (c7nwucvd) | started by the github action (`.github/workflows/ml-pipeline.yml`) on a push, test mode: 2 updates | 0.5102 | **BLOCKED** | `action_triggered_pipeline_graph.png`, `action_triggered_gate_log.png`, `action_run.png` |
 
 2-update runs are basically untrained (16 of 1500 examples seen), so their f1 swings a lot run to run (0.63, 0.51) -
@@ -31,6 +32,19 @@ fully trained runs are much steadier (0.92, 0.90).
 training data) or `src/workflow/docker-shell.sh` (its image tag = the training code version), or by hand (actions
 tab -> run workflow). it syncs the dvc training data to the bucket, then submits `cli.py --retrain --no-wait` and
 finishes in < 1 min - the run itself (~2h) shows in vertex.
+
+## why full retrains land just under 0.90
+
+both full retrains scored ~0.90 (0.8959, 0.8987), a bit below ms3's 0.9199 for the same recipe (same data, seed,
+settings). two reasons, neither a bug:
+- gpu fp16 training isn't bit-for-bit repeatable, and on 100 test criteria a few different answers move f1 ~0.02.
+  ms3's 0.92 was likely a lucky draw (its 95% ci is [0.87, 0.96])
+- ms3 scored the n1500 adapter on a laptop; the pipeline scores on a t4. greedy decoding can differ slightly between
+  the two, so production's 0.9199 wasn't measured exactly the way new models are
+
+so the gate is doing its job: it keeps the production model unless a retrain is clearly as good.
+known limitation: a fairer comparison would re-score the production adapter inside the pipeline (same t4 setup) on
+every run instead of reading its stored f1.
 
 ## why the pass run is gate-only
 

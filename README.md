@@ -63,7 +63,7 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 
 | MS5 deliverable | Where |
 |---|---|
-| ML workflow: retrain → evaluate → gate, triggered by GitHub Actions | How it works + how to run it: [ML workflow](#ml-workflow-vertex-ai-pipelines). Evidence + gate reasoning: [`docs/evidence/ms5/1_ml_pipeline/`](docs/evidence/ms5/1_ml_pipeline/README.md): `full_blocked_*.png` (a full retrain scored 0.8959, blocked: production kept), `pass_gate_graph_and_log.png` (PASS, adapter promoted), `action_run.png` + `action_triggered_*.png` (a push started the pipeline through GitHub Actions) |
+| ML workflow: retrain → evaluate → gate, triggered by GitHub Actions | How it works + how to run it: [ML workflow](#ml-workflow-vertex-ai-pipelines). Evidence + gate reasoning: [`docs/evidence/ms5/1_ml_pipeline/`](docs/evidence/ms5/1_ml_pipeline/README.md): `full_blocked_*.png` (a full retrain scored 0.8959, blocked: production kept), `pass_gate_graph_and_log.png` (PASS, adapter promoted), `action_run.png` + `action_triggered_*.png` (a push started the pipeline through GitHub Actions), `action_run_main.png` + `main_run_*.png` (merging to `main` started a full retrain: 0.8987, blocked) |
 
 ---
 
