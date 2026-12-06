@@ -85,8 +85,10 @@ def main():
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     device = pick_device()
-    # on vertex (AIP_MODEL_DIR set) w/o a working gpu -> stop now, don't train for hours on cpu
-    if os.environ.get("AIP_MODEL_DIR") and device != "cuda":
+    # on vertex w/o a working gpu -> stop now, don't train for hours on cpu. custom jobs set
+    # AIP_MODEL_DIR; pipeline steps (src/workflow/cli.py) don't, but they save to the /gcs mount
+    on_vertex = os.environ.get("AIP_MODEL_DIR") or out.startswith("/gcs/")
+    if on_vertex and device != "cuda":
         sys.exit(f"no gpu on vertex (torch {torch.__version__}, cuda build {torch.version.cuda}) - check driver")
     if device == "cuda":
         print(f"gpu: {torch.cuda.get_device_name(0)}, torch {torch.__version__}, cuda {torch.version.cuda}")

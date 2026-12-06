@@ -9,7 +9,7 @@ All services run in Docker and are orchestrated with `docker compose`. This READ
 
 **Deployed app:** the `api` and `frontend` run on Kubernetes (GKE Autopilot), behind an HTTPS Gateway, scaling to zero when idle, from the Pulumi project in `deploy/`: see [Deploying to Kubernetes (GKE + Pulumi)](#deploying-to-kubernetes-gke--pulumi). Pushing to the `deploy` branch rolls out the newest images (see [docs/ci-cd.md](docs/ci-cd.md)). In MS3 they ran on Cloud Run; those steps are kept in [Deploying to Cloud Run](#deploying-to-cloud-run-artifact-registry--cloud-run).
 
-**Milestone 4:** what's new and where each deliverable is: [Milestone 4](#milestone-4).
+**Milestone 5 (final):** what's new and where each deliverable is: [Milestone 5](#milestone-5). Earlier milestones: [Milestone 4](#milestone-4), [Milestone 3](#milestone-3-evidence).
 
 ---
 
@@ -36,7 +36,7 @@ ac215_Triage/
     ├── ingester/           # one-off job: fetch trials -> parse -> load into DB; + train/ (LoRA fine-tuning on Vertex), eval/ (scoring)
     ├── patients/           # one-off job: load the synthetic patients into the DB
     ├── data-versioning/    # DVC container: version + fetch the datasets in data/
-    ├── workflow/           # submits the Vertex AI Pipeline (predict -> score); see ML workflow
+    ├── workflow/           # submits the Vertex AI Pipelines (retrain: train -> predict -> score -> gate; eval: predict -> score); see ML workflow
     └── frontend/           # React + Vite app (port 3000)
 ```
 
@@ -50,6 +50,20 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 ```
 
 `docker-compose.yaml` mounts it into the containers from `../secrets`.
+
+---
+
+## Milestone 5
+
+### What's new
+
+- **Automated retraining with a deploy gate.** A second Vertex AI pipeline, **Train → Predict → Score → Gate**, retrains the LoRA adapter, scores it on the 100 held-out test criteria, and promotes it to `gs://ac215-triage-data/production/` only if test macro F1 ≥ 0.90 **and** ≥ the production model's F1 − 0.02. Otherwise the Gate step fails and production is unchanged. GitHub Actions (`.github/workflows/ml-pipeline.yml`) starts it when the training data or the training code changes on `main`. See [ML workflow](#ml-workflow-vertex-ai-pipelines).
+
+### Deliverables and evidence
+
+| MS5 deliverable | Where |
+|---|---|
+| ML workflow: retrain → evaluate → gate, triggered by GitHub Actions | How it works + how to run it: [ML workflow](#ml-workflow-vertex-ai-pipelines). Evidence + gate reasoning: [`docs/evidence/ms5/1_ml_pipeline/`](docs/evidence/ms5/1_ml_pipeline/README.md): `full_blocked_*.png` (a full retrain scored 0.8959, blocked: production kept), `pass_gate_graph_and_log.png` (PASS, adapter promoted), `action_run.png` + `action_triggered_*.png` (a push started the pipeline through GitHub Actions) |
 
 ---
 
@@ -862,16 +876,46 @@ Outputs: `src/ingester/eval/predictions/`, `eval/scores.csv` (every scoring run)
 
 ## ML workflow (Vertex AI Pipelines)
 
-An automated evaluation pipeline on Vertex AI Pipelines, with two steps:
+Two pipelines on Vertex AI Pipelines, both defined in `src/workflow/cli.py`:
 
-1. **Predict:** Qwen2.5-1.5B (prompt v4) tags the 150 hand-labeled eval criteria on a T4 GPU (`src/ingester/eval/predict_qwen.py`).
-2. **Score:** compares the tags with the hand labels (precision, recall and F1 per type, plus macro) and logs the run to W&B (`src/ingester/eval/score_qwen.py --wandb`).
+- **Retrain (MS5):** Train → Predict → Score → Gate. Retrains the criterion tagger and promotes it only if it is good enough.
+- **Eval (MS3):** Predict → Score. Scores an existing model on the eval set.
 
-Each run writes `predictions/` and `scores.csv` to its own folder, `gs://ac215-triage-data/pipeline_runs/<run id>/`. With the current labels, qwen_v4 scores 0.4596 (dev) / 0.3862 (test), the same as `scores.csv` and W&B.
+The steps:
+
+1. **Train:** LoRA fine-tune of Qwen2.5-1.5B on the Gemini-labeled training set (`data/train/`, default 1,500 criteria) on a T4 GPU, about 1.5 h (`src/ingester/train/task.py`, same settings as MS3, logged to W&B). The adapter goes to `<run folder>/model/`.
+2. **Predict:** the model (base Qwen, or the new adapter in Retrain) tags the 150 hand-labeled eval criteria on a T4 GPU (`src/ingester/eval/predict_qwen.py`).
+3. **Score:** compares the tags with the hand labels (precision, recall and F1 per type, plus macro) and logs the run to W&B (`src/ingester/eval/score_qwen.py --wandb`).
+4. **Gate:** decides whether the new adapter replaces the production one (`src/ingester/eval/gate.py`, below).
+
+Each run writes `model/`, `predictions/` and `scores.csv` to its own folder, `gs://ac215-triage-data/pipeline_runs/<run id>/`.
 
 The structure follows the class tutorial ([dlops-io/ml-workflow](https://github.com/dlops-io/ml-workflow)):
 - `src/workflow/cli.py` defines the steps (`@dsl.container_component`), chains them with `.after()`, compiles to YAML and submits a `PipelineJob`.
-- Both steps run our ingester image (`ingester-train`), built with Cloud Build into Artifact Registry.
+- Every step runs our ingester image (`ingester-train`), built with Cloud Build into Artifact Registry.
+
+### The gate
+
+**Metric:** macro F1 (the average of the 5 tag types) on the 100 held-out test criteria. The new adapter is promoted only if both hold:
+
+1. **F1 ≥ 0.90 (floor).** A broken or undertrained model never gets through. For reference (MS3): base Qwen 0.39, LoRA on 500 examples 0.89, on 1,500 examples 0.92.
+2. **F1 ≥ production F1 − 0.02.** It can't be noticeably worse than the model we serve now. The tolerance is 0.02 rather than 0 because with only 100 test criteria scores move by chance (MS3: 1,000 vs 1,500 examples differed by −0.01, 95% CI [−0.05, +0.03]).
+
+- **PASS:** the adapter is copied to `gs://ac215-triage-data/production/model/`, and `production/metrics.json` records its F1, where it came from, and when.
+- **BLOCKED:** the Gate step exits with an error, so it shows red, and nothing is copied.
+
+The gate only decides what gets promoted. It never changes the prompt, labels or training settings. Promotion doesn't re-tag the ~40k criteria already in Cloud SQL (that took ~14 h): the next ingestion run uses the promoted adapter. Runs and screenshots: [`docs/evidence/ms5/1_ml_pipeline/`](docs/evidence/ms5/1_ml_pipeline/README.md).
+
+### Automatic trigger (GitHub Actions)
+
+`.github/workflows/ml-pipeline.yml` starts the Retrain pipeline on a push to `main` that changes:
+
+- `data/train.dvc`: new training data. The action pulls that DVC version and copies `labels_v4.csv` to `gs://ac215-triage-data/train/`, where Train reads it.
+- `src/workflow/docker-shell.sh`: its `INGESTER_IMAGE` tag is the training code version. New training code means rebuilding the image and bumping the tag.
+
+It can also be started by hand: **Actions → ML pipeline → Run workflow** (set `max_steps` to `2` for a quick, cheap test run). New trial snapshots don't retrain anything; they are tagged by the production model.
+
+The action only submits the run (`--no-wait`) and finishes in under a minute; the run itself (~2 h) shows in Vertex AI. It logs in with the `GCP_CI_KEY` secret (`github-ci` service account) and needs the `WANDB_API_KEY` secret.
 
 ### Run it
 
@@ -880,26 +924,34 @@ From your machine, with Docker running:
 ```bash
 cd src/workflow
 sh docker-shell.sh            # builds the workflow image + opens a shell in it
-python cli.py --pipeline      # Predict -> Score (about 15-25 min)
+                              # (uses your own key: GCP_KEY_FILE=<key>.json sh docker-shell.sh)
+python cli.py --retrain       # Train -> Predict -> Score -> Gate (about 2 h)
+python cli.py --retrain --max-steps 2   # quick test run (~20 min, the Gate blocks it)
+python cli.py --gate          # just the Gate on an existing run folder (--run <folder>, default MS3's n1500)
+python cli.py --train         # just Train
+python cli.py --pipeline      # Eval: Predict -> Score (about 15-25 min)
 python cli.py --predict       # or just one step
 python cli.py --score         # just Score, on an existing predictions file (no GPU)
 ```
 
-Follow the run in **Agent Platform → Pipelines** (`triage-pipeline-<run id>`). Click a step, then **View logs**, to see its output. The scores also show up as a new run in the W&B project `ac215-triage`.
+Add `--no-wait` to submit and exit without waiting for the run to finish.
 
-To try another prompt or a fine-tuned adapter, change `PREDICT_PROMPT` or `ADAPTER` at the top of `cli.py`.
+Follow the run in **Agent Platform → Pipelines**. Click a step, then **View logs**, to see its output (the Gate prints the new F1, the production F1, the rule and `GATE: PASS` / `GATE: BLOCKED`). The scores also show up as a new run in the W&B project `ac215-triage`, and `gcloud storage cat gs://ac215-triage-data/production/metrics.json` shows the current production model.
+
+To try another prompt or a fine-tuned adapter in the Eval pipeline, change `PREDICT_PROMPT` or `ADAPTER` at the top of `cli.py`.
 
 ### Setup and rebuilding
 
 - **GCP (once):**
   - `triage-service-acc` needs Agent Platform User, Storage Admin, Service Account User, Artifact Registry Writer and Logs Writer.
   - Whoever submits needs Cloud Build Editor, Service Account User and Service Usage Consumer.
+  - For the GitHub Action, `github-ci` needs Agent Platform User, Storage Object Admin on the bucket, and Service Account User on `triage-service-acc`.
   - Upload the two label files from `data/eval/` to `gs://ac215-triage-data/eval/`. Upload them again whenever the labels change (a new `data/eval.dvc`), because the pipeline scores against this copy.
-- **Rebuild the image** after changing anything in `src/ingester/`, since the image holds a copy of the code. In Cloud Shell, after committing:
+- **Rebuild the image** after changing anything in `src/ingester/`, since the image holds a copy of the code. After committing (the tests run inside the build):
   ```bash
   gcloud builds submit src/ingester --config src/ingester/cloudbuild.yaml --substitutions _TAG=$(git rev-parse --short HEAD)
   ```
-  Then update `INGESTER_IMAGE` in `src/workflow/docker-shell.sh`. Changes to `cli.py` don't need a rebuild.
+  Then update `INGESTER_IMAGE` in `src/workflow/docker-shell.sh`. On `main` that starts a retrain. Changes to `cli.py` don't need a rebuild.
 - The compiled pipelines (`src/workflow/*.yaml`) contain the W&B key, so they are git-ignored.
 
 ---

@@ -16,9 +16,11 @@ export GCS_SERVICE_ACCOUNT="triage-service-acc@ac215-triage.iam.gserviceaccount.
 export GCP_REGION="us-central1"
 # the image every pipeline step runs: ingester code + llm/train/eval groups, built by
 # src/ingester/cloudbuild.yaml. tag = the commit it was built from - update after a rebuild
-export INGESTER_IMAGE="us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:621feab"
-# key file in secrets/ (same one .env's GOOGLE_APPLICATION_CREDENTIALS points to)
-export GCP_KEY_FILE="ac215-triage-f44ba2d128d5.json"
+export INGESTER_IMAGE="us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:99a5c01"
+# key file in secrets/ (same one .env's GOOGLE_APPLICATION_CREDENTIALS points to). each of us has
+# our own key file for the same account: default = this one, or pass yours:
+#   GCP_KEY_FILE=<your key>.json sh docker-shell.sh
+export GCP_KEY_FILE=${GCP_KEY_FILE:-ac215-triage-f44ba2d128d5.json}
 
 # w&b key for the score step: from your shell, else from the repo's .env - never printed or committed
 export WANDB_API_KEY=${WANDB_API_KEY:-$(grep '^WANDB_API_KEY=' ../../.env 2>/dev/null | cut -d= -f2- | tr -d '"')}
