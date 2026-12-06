@@ -12,6 +12,7 @@ run inside the workflow container (sh docker-shell.sh):
                               --n-train N (default 1500), --max-steps 2 = quick test run
     python cli.py --retrain   train -> predict w the new adapter -> score -> gate (promotes to production/
                               only if test macro f1 passes). same --n-train / --max-steps
+    python cli.py --gate      just the gate on an existing run folder (--run, default ms3's n1500), no gpu
     python cli.py --pipeline  predict -> score, the full eval workflow (t4 gpu for predict)
     python cli.py --predict   just predict: qwen on the 150 eval criteria -> predictions csv
     python cli.py --score     just score an existing predictions file (no gpu) -> scores.csv + w&b run
@@ -309,6 +310,23 @@ def retrain(n_train: int, max_steps: int | None):
     submit(retrain_pipeline, "retrain", run_id)
 
 
+def gate(run: str):
+    # gate an already trained + scored run (no gpu, ~5 min). run = its folder in the bucket, e.g.
+    # train/runs/qwen-lora-n1500-1107-1807 (needs <run>/model + <run>/scores.csv)
+    print(f"gate(run={run})")
+    run_id = generate_uuid()
+
+    # Define a Pipeline: just the Gate step
+    @dsl.pipeline
+    def gate_pipeline():
+        gate_step(
+            scores_path=f"{GCS_MOUNT}/{run}/scores.csv",
+            model_dir=f"{GCS_MOUNT}/{run}/model",
+        )
+
+    submit(gate_pipeline, "gate", run_id)
+
+
 def main(args=None):
     print("CLI Arguments:", args)
 
@@ -317,6 +335,9 @@ def main(args=None):
 
     if args.retrain:
         retrain(args.n_train, args.max_steps)
+
+    if args.gate:
+        gate(args.run)
 
     if args.predict:
         predict()
@@ -354,6 +375,16 @@ if __name__ == "__main__":
         type=int,
         default=None,
         help="stop training after this many updates (quick test run, e.g. 2)",
+    )
+    parser.add_argument(
+        "--gate",
+        action="store_true",
+        help="Run just the Gate step on an existing run folder (--run)",
+    )
+    parser.add_argument(
+        "--run",
+        default="train/runs/qwen-lora-n1500-1107-1807",
+        help="for --gate: run folder in the bucket w model/ + scores.csv (default = ms3's served n1500)",
     )
     parser.add_argument(
         "--predict",

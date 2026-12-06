@@ -16,7 +16,7 @@ export GCS_SERVICE_ACCOUNT="triage-service-acc@ac215-triage.iam.gserviceaccount.
 export GCP_REGION="us-central1"
 # the image every pipeline step runs: ingester code + llm/train/eval groups, built by
 # src/ingester/cloudbuild.yaml. tag = the commit it was built from - update after a rebuild
-export INGESTER_IMAGE="us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:621feab"
+export INGESTER_IMAGE="us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:d0a71b8"
 # key file in secrets/ (same one .env's GOOGLE_APPLICATION_CREDENTIALS points to). each of us has
 # our own key file for the same account: default = this one, or pass yours:
 #   GCP_KEY_FILE=<your key>.json sh docker-shell.sh

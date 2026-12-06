@@ -61,11 +61,16 @@ def decide(new_f1, production_f1):
 
 def promote(model_dir, production_dir, new_f1, scores_path):
     # replace production/model w the new adapter, then write metrics.json (last, so a half-done copy
-    # never looks promoted)
+    # never looks promoted). copies file contents only - the /gcs mount won't take permissions/timestamps
+    # (shutil.copytree tries to copy those + fails there)
     target = os.path.join(production_dir, "model")
     if os.path.exists(target):
         shutil.rmtree(target)
-    shutil.copytree(model_dir, target)
+    for root, _, files in os.walk(model_dir):
+        dest = os.path.join(target, os.path.relpath(root, model_dir))
+        os.makedirs(dest, exist_ok=True)
+        for name in files:
+            shutil.copyfile(os.path.join(root, name), os.path.join(dest, name))
     metrics = {"f1": new_f1, "metric": "test macro f1", "model_from": model_dir, "scores": scores_path,
                "promoted_at": datetime.now().isoformat(timespec="seconds")}
     with open(os.path.join(production_dir, "metrics.json"), "w") as f:

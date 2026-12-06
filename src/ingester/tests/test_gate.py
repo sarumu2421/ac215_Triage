@@ -1,6 +1,7 @@
 import csv
 import json
 import os
+import shutil
 import sys
 
 import pytest
@@ -126,6 +127,18 @@ def test_main_dry_run_copies_nothing(tmp_path, capsys):
     assert gate.main(args + ["--dry-run"]) == 0
     assert "dry run" in capsys.readouterr().out
     assert (prod / "model" / "adapter_model.safetensors").read_text() == "old adapter"
+
+
+def test_main_pass_works_when_metadata_copy_fails(tmp_path, monkeypatch):
+    # the /gcs mount refuses permission/timestamp copies (shutil.copystat) - promote must not need them
+    def refuse(*args, **kwargs):
+        raise OSError("operation not permitted")
+    monkeypatch.setattr(shutil, "copystat", refuse)
+    run = make_run(tmp_path, test_f1=0.93)
+    prod = set_production(tmp_path, f1=0.9199)
+    code = gate.main(["--scores", str(run / "scores.csv"), "--model", str(run / "model"), "--production", str(prod)])
+    assert code == 0
+    assert (prod / "model" / "adapter_model.safetensors").read_text() == "new adapter"
 
 
 def test_main_first_promotion_creates_production(tmp_path):
