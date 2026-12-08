@@ -11,6 +11,9 @@ its docker build (`pytest --cov` / `vitest --coverage`) and the build fails unde
 | patients | 92% | 85% |
 | frontend | 98.9% (lines), 91.7% branches | 85% |
 
+ci on a pull request: `pr_checks.png` (pr #21 - every job runs twice, `(push)` = the branch alone,
+`(pull_request)` = the branch merged w main, before merging. push/acceptance jobs skip: integrate only)
+
 screenshots (coverage table from each build job's log): `coverage_api.png`, `coverage_ingester.png`,
 `coverage_patients.png`, `coverage_frontend.png`
 
