@@ -5,6 +5,8 @@ on:
   push:               # every push, any branch except deploy: that one only deploys
     branches-ignore:  # images already tested + pushed on integrate (see deploy.yml)
       - deploy
+  pull_request:       # + every pr (into any branch): lint, builds w tests, smoke + integration + e2e
+                      # run on the pr's merged result. push/deploy jobs stay integrate-only (their if:)
   workflow_dispatch:  # + a "run workflow" button under the actions tab
 
 jobs:
