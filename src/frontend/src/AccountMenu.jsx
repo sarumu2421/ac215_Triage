@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
-// top-right account button: a user icon that opens a small menu w the signed-in email + Sign out.
-// closes on a click outside it or Escape
-export default function AccountMenu({ user, onSignOut }) {
+// top-right account button: a user icon that opens a small menu w the signed-in email, My Profile
+// (saved results + patients) and Sign out. closes on a click outside it or Escape
+export default function AccountMenu({ user, onSignOut, onProfile }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -32,6 +32,12 @@ export default function AccountMenu({ user, onSignOut }) {
         <div className="account-menu" role="menu">
           <p className="account-label">Signed in as</p>
           <p className="account-email">{user.email}</p>
+          {onProfile && (
+            <button type="button" role="menuitem" className="secondary small account-item"
+              onClick={() => { setOpen(false); onProfile(); }}>
+              My Profile
+            </button>
+          )}
           {onSignOut && (
             <button type="button" role="menuitem" className="secondary small account-signout"
               onClick={() => { setOpen(false); onSignOut(); }}>

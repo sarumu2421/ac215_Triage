@@ -46,3 +46,15 @@ describe("AccountMenu", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 });
+
+describe("AccountMenu: My Profile", () => {
+  it("opens the profile and closes the menu", async () => {
+    const onProfile = vi.fn();
+    const user = userEvent.setup();
+    render(<AccountMenu user={USER} onSignOut={vi.fn()} onProfile={onProfile} />);
+    await user.click(screen.getByRole("button", { name: "Account" }));
+    await user.click(screen.getByRole("menuitem", { name: "My Profile" }));
+    expect(onProfile).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+});

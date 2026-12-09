@@ -7,6 +7,7 @@ import psycopg
 from auth import current_user
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
+from matches_api import router as matches_router
 from matching_api import router as matching_router
 from patients_api import router as patients_router
 from retrieval_api import router as retrieval_router
@@ -26,6 +27,7 @@ app.include_router(trials_router, dependencies=signed_in)
 app.include_router(patients_router, dependencies=signed_in)
 app.include_router(retrieval_router, dependencies=signed_in)
 app.include_router(matching_router, dependencies=signed_in)
+app.include_router(matches_router, dependencies=signed_in)
 
 
 @app.get('/')

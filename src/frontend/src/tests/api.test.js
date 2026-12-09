@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const fb = vi.hoisted(() => ({ auth: null }));
 vi.mock("../firebase", () => fb);
 
-import { apiFetch, fetchMatch, fetchPatients, savePatient } from "../api";
+import {
+  apiFetch, fetchMatch, fetchPatients, fetchSavedResults, savePatient, saveResults, updateSavedResults,
+} from "../api";
 import { jsonResponse } from "./fixtures";
 
 beforeEach(() => {
@@ -85,5 +87,31 @@ describe("savePatient", () => {
     // FastAPI's validation errors are a list, not a sentence
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ detail: [{ msg: "bad" }] }, 422)));
     await expect(savePatient({})).rejects.toThrow("saving failed (422)");
+  });
+});
+
+describe("saved results", () => {
+  it("lists, saves and updates the user's saved results", async () => {
+    const fetch = vi.fn().mockResolvedValue(jsonResponse([{ match_id: "M-1" }]));
+    vi.stubGlobal("fetch", fetch);
+    await expect(fetchSavedResults()).resolves.toEqual([{ match_id: "M-1" }]);
+    expect(fetch.mock.calls[0][0]).toBe("/api/matches");
+
+    await saveResults("U-1", { age: 55 }, { match: {} }, { "NCT1:2": "met" });
+    const [url, opts] = fetch.mock.calls[1];
+    expect([url, opts.method]).toEqual(["/api/matches", "POST"]);
+    expect(JSON.parse(opts.body)).toEqual({ patient_id: "U-1", patient: { age: 55 }, result: { match: {} }, answers: { "NCT1:2": "met" } });
+
+    await updateSavedResults("M-1", { "NCT1:2": "not_met" });
+    expect(fetch.mock.calls[2][0]).toBe("/api/matches/M-1");
+    expect(fetch.mock.calls[2][1].method).toBe("PUT");
+    expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({ answers: { "NCT1:2": "not_met" } });
+  });
+
+  it("throws the api's message", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ detail: "save the patient first" }, 404)));
+    await expect(fetchSavedResults()).rejects.toThrow("save the patient first");
+    await expect(saveResults("P001", {}, {}, {})).rejects.toThrow("save the patient first");
+    await expect(updateSavedResults("M-x", {})).rejects.toThrow("save the patient first");
   });
 });

@@ -75,3 +75,37 @@ export async function fetchMatch(patient, k) {
   }
   return res.json();
 }
+
+// ---------- saved results (the profile page) ----------
+// a saved result = { match_id, patient_id, label, patient, result, answers, created_at, updated_at }:
+// the patient as matched + the full fetchMatch() response + the review queue answers, for one of the
+// user's saved patients. reopening it shows Candidate Trials again w/o re-running matching
+
+// the profile page: the user's saved results, most recently changed first
+export async function fetchSavedResults() {
+  const res = await apiFetch("/api/matches");
+  if (!res.ok) throw await failed(res, "loading saved results");
+  return res.json();
+}
+
+// "Save results" on Candidate Trials. patientId = one of the user's saved patients (U-...)
+export async function saveResults(patientId, patient, result, answers) {
+  const res = await apiFetch("/api/matches", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ patient_id: patientId, patient, result, answers }),
+  });
+  if (!res.ok) throw await failed(res, "saving results");
+  return res.json();
+}
+
+// "Update saved results": the review queue answers changed since the save
+export async function updateSavedResults(matchId, answers) {
+  const res = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ answers }),
+  });
+  if (!res.ok) throw await failed(res, "updating saved results");
+  return res.json();
+}

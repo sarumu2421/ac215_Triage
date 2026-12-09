@@ -190,3 +190,93 @@ describe("Review Queue", () => {
     expect(screen.getByText(/They're already excluded/)).toBeInTheDocument();
   });
 });
+
+describe("My Profile", () => {
+  const MINE = { ...SYNTHETIC_PATIENT, patient_id: "U-1", label: "S-9", mine: true };
+  const SAVED = {
+    match_id: "M-1", patient_id: "U-1", label: "S-9", patient: { ...SYNTHETIC_PATIENT, patient_id: "S-9" },
+    result: matchResult(), answers: {}, created_at: "2026-12-01T10:00:00", updated_at: "2026-12-01T10:00:00",
+  };
+
+  // PUT /api/matches/M-1 (automatic update of the saved answers) - a test can make it fail
+  let putReply;
+  function profileApi(put = (body) => Promise.resolve(jsonResponse({ ...SAVED, answers: body.answers }))) {
+    putReply = put;
+    const fetch = vi.fn((url, opts = {}) => {
+      if (url === "/api/patients" && !opts.method) return Promise.resolve(jsonResponse([MINE, SYNTHETIC_PATIENT]));
+      if (url === "/api/matches" && !opts.method) return Promise.resolve(jsonResponse([SAVED]));
+      if (url === "/api/matches" && opts.method === "POST") return Promise.resolve(jsonResponse(SAVED, 201));
+      if (url === "/api/matches/M-1" && opts.method === "PUT") return putReply(JSON.parse(opts.body));
+      if (url.startsWith("/api/patients/match")) return Promise.resolve(jsonResponse(matchResult()));
+      return Promise.reject(new Error(`unexpected url ${url}`));
+    });
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  }
+
+  async function openProfile(user) {
+    await user.click(screen.getByRole("button", { name: "Account" }));
+    await user.click(screen.getByRole("menuitem", { name: "My Profile" }));
+    await screen.findByRole("heading", { name: /^Saved results \(1\)/ });
+  }
+
+  it("reopens a saved result on Candidate Trials w/o running matching again", async () => {
+    const fetch = profileApi();
+    const user = userEvent.setup();
+    render(<App user={{ email: "coordinator@example.org" }} onSignOut={vi.fn()} />);
+    await openProfile(user);
+    await user.click(screen.getByRole("button", { name: "Open results →" }));
+
+    expect(screen.getByRole("heading", { name: "Candidate Trials" })).toBeInTheDocument();
+    expect(trialCard("Alpha Trial")).toHaveClass("chosen");
+    expect(screen.getByRole("button", { name: "Saved ✓" })).toBeDisabled();
+    expect(fetch.mock.calls.some(([url]) => url.startsWith("/api/patients/match"))).toBe(false);
+  });
+
+  it("opens a saved patient, and its results save under it w/o asking again", async () => {
+    const fetch = profileApi();
+    const user = userEvent.setup();
+    render(<App user={{ email: "coordinator@example.org" }} onSignOut={vi.fn()} />);
+    await openProfile(user);
+    await user.click(screen.getByRole("button", { name: "Open patient" }));
+
+    expect(screen.getByRole("heading", { name: "Patient #S-9" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Save changes" })).toBeInTheDocument();  // it's one of theirs
+    await user.click(screen.getByRole("button", { name: /Find Candidate Trials/ }));
+    await user.click(await screen.findByRole("button", { name: "Save results" }));
+
+    const [, opts] = fetch.mock.calls.find(([url, o]) => url === "/api/matches" && o?.method === "POST");
+    expect(JSON.parse(opts.body).patient_id).toBe("U-1");
+    expect(await screen.findByRole("button", { name: "Saved ✓" })).toBeDisabled();
+  });
+
+  // reopen the saved result, answer the best match's two unknowns in the Review Queue and save them
+  async function answerReviewQueue(user) {
+    render(<App user={{ email: "coordinator@example.org" }} onSignOut={vi.fn()} />);
+    await openProfile(user);
+    await user.click(screen.getByRole("button", { name: "Open results →" }));
+    await user.click(screen.getByRole("button", { name: "Resolve unknowns →" }));
+    const card = trialCard("Alpha Trial");
+    await user.click(within(card).getByRole("button", { name: "Met" }));
+    await user.click(within(card).getByRole("button", { name: "Doesn't apply" }));
+    await user.click(within(card).getByRole("button", { name: "Save answers" }));
+  }
+
+  it("review queue answers update the saved result automatically", async () => {
+    const fetch = profileApi();
+    const user = userEvent.setup();
+    await answerReviewQueue(user);
+    const put = fetch.mock.calls.find(([url, o]) => url === "/api/matches/M-1" && o?.method === "PUT");
+    expect(JSON.parse(put[1].body)).toEqual({ answers: { "NCT001:2": "met", "NCT001:12": "does_not_apply" } });
+    await user.click(tab("Candidate Trials"));
+    expect(await screen.findByRole("button", { name: "Saved ✓" })).toBeDisabled();
+  });
+
+  it("if the automatic update fails, Candidate Trials offers to retry it", async () => {
+    profileApi(() => Promise.resolve(jsonResponse({ detail: "database unavailable" }, 503)));
+    const user = userEvent.setup();
+    await answerReviewQueue(user);
+    await user.click(tab("Candidate Trials"));
+    expect(await screen.findByRole("button", { name: "Update saved results" })).toBeEnabled();
+  });
+});

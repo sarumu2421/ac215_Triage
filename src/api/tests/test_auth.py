@@ -79,7 +79,8 @@ def test_auth_disabled_makes_everyone_the_dev_user(monkeypatch):
 def test_every_route_needs_sign_in_except_root_and_health():
     import app
     client = TestClient(app.app)
-    for path in ["/patients", "/trials", "/trials/NCT1", "/patients/P001/match", "/patients/P001/criteria"]:
+    for path in ["/patients", "/trials", "/trials/NCT1", "/patients/P001/match", "/patients/P001/criteria",
+                 "/matches"]:
         assert client.get(path).status_code == 401, path
     assert client.post("/patients/match", json={"age": 50}).status_code == 401
     assert client.post("/patients", json={"patient_id": "S-1"}).status_code == 401

@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 
 import AccountMenu from "./AccountMenu.jsx";
-import { fetchMatch } from "./api";
+import Collapse from "./Collapse.jsx";
+import { fetchMatch, updateSavedResults } from "./api";
 import Home from "./Home.jsx";
 import PatientProfile from "./PatientProfile.jsx";
+import Profile from "./Profile.jsx";
 import ReviewQueue from "./ReviewQueue.jsx";
-import { emptyForm, patientLine, toPatient } from "./patient";
+import SaveResults from "./SaveResults.jsx";
+import { emptyForm, patientLine, toForm, toPatient } from "./patient";
 import { DECISION_LABELS, VERDICT_ICONS, applyReviews } from "./review";
 
 const TABS = ["Patient Profile", "Candidate Trials", "Review Queue"];
 // the homepage: not one of the numbered steps, reached from the "Triage" wordmark (and shown first)
 const HOME = "Home";
+// "My Profile" (account menu): saved results + saved patients. not a step either
+const PROFILE = "Profile";
 
 // user / onSignOut come from AuthGate (main.jsx): shown in the top bar w a Sign out button
 export default function App({ user, onSignOut }) {
@@ -29,13 +34,23 @@ export default function App({ user, onSignOut }) {
   const [answers, setAnswers] = useState({});
   // id of the latest request, so a slow older response can't overwrite a newer one
   const latestRequest = useRef(0);
+  // Patient Profile's loaded patient (dropdown), kept here so My Profile can open a saved patient
+  const [loadedPatientId, setLoadedPatientId] = useState("");
+  // the saved patient the shown result was matched from (null = an unsaved form), and the saved copy
+  // of the result if it was saved ({ id, answers }) - for Save results on Candidate Trials
+  const [savedPatientId, setSavedPatientId] = useState(null);
+  const [saved, setSaved] = useState(null);
+  // id of the latest automatic update of a saved result, so an older reply can't overwrite a newer one
+  const latestSync = useRef(0);
 
-  async function findTrials() {
+  async function findTrials(fromSavedPatient = null) {
     const patient = toPatient(form);
     const requestId = ++latestRequest.current;
     setSubmitted(patient);
     setResult(null);
     setAnswers({});
+    setSavedPatientId(fromSavedPatient);
+    setSaved(null);
     setError(null);
     setLoading(true);
     setStartedAt(Date.now());
@@ -65,6 +80,42 @@ export default function App({ user, onSignOut }) {
   // switch page and start it at the top (the homepage is long)
   const goTo = (t) => { setTab(t); scrollToTop(); };
 
+  // Review Queue "Save answers": apply them on screen, and if this result is saved on the profile,
+  // update the saved copy too, so it always matches what's shown. if that update fails, the saved
+  // copy stays behind and Candidate Trials offers "Update saved results" to retry
+  async function saveReviewAnswers(trialAnswers) {
+    const next = { ...answers, ...trialAnswers };
+    setAnswers(next);
+    if (!saved) return;
+    const syncId = ++latestSync.current;
+    try {
+      const out = await updateSavedResults(saved.id, next);
+      if (syncId === latestSync.current) setSaved({ id: out.match_id, answers: out.answers });
+    } catch {
+      // left out of sync on purpose: the Save results button shows "Update saved results"
+    }
+  }
+
+  // My Profile -> a saved result: show it on Candidate Trials as it was saved, w/o a new matching run
+  function openSavedResult(r) {
+    latestRequest.current += 1; // a match still running must not replace it
+    setSubmitted(r.patient);
+    setResult(r.result);
+    setAnswers(r.answers);
+    setError(null);
+    setLoading(false);
+    setSavedPatientId(r.patient_id);
+    setSaved({ id: r.match_id, answers: r.answers });
+    goTo("Candidate Trials");
+  }
+
+  // My Profile -> a saved patient: load it into Patient Profile (the form shows the ID they typed)
+  function openSavedPatient(p) {
+    setForm(toForm({ ...p, patient_id: p.label ?? "" }));
+    setLoadedPatientId(p.patient_id);
+    goTo("Patient Profile");
+  }
+
   return (
     <>
       <header className="topbar">
@@ -85,19 +136,29 @@ export default function App({ user, onSignOut }) {
             </span>
           ))}
         </nav>
-        {user && <AccountMenu user={user} onSignOut={onSignOut} />}
+        {user && <AccountMenu user={user} onSignOut={onSignOut} onProfile={() => goTo(PROFILE)} />}
       </header>
       {tab === HOME && <Home onNavigate={goTo} />}
       {tab !== HOME && <div className={`page-wrap page-step-${TABS.indexOf(tab) + 1}`}><main>
-        {tab === "Patient Profile" && <PatientProfile form={form} setForm={setForm} onSubmit={findTrials} />}
+        {tab === PROFILE && <Profile user={user} onOpenResult={openSavedResult} onOpenPatient={openSavedPatient} />}
+        {tab === "Patient Profile" && (
+          <PatientProfile form={form} setForm={setForm} onSubmit={findTrials}
+            loadedId={loadedPatientId} setLoadedId={setLoadedPatientId} />
+        )}
         {tab === "Candidate Trials" && (
           <CandidateTrials patient={submitted} result={reviewed} loading={loading} startedAt={startedAt} error={error}
             onEdit={() => goTo("Patient Profile")}
-            onReview={() => goTo("Review Queue")} />
+            onReview={() => goTo("Review Queue")}
+            saveControl={result && (
+              // keyed by the shown result: a new match or a reopened one starts w a fresh button
+              <SaveResults key={saved?.id ?? `run-${latestRequest.current}`} patient={submitted} result={result}
+                answers={answers} savedPatientId={savedPatientId} saved={saved}
+                onSaved={(r) => { setSaved({ id: r.match_id, answers: r.answers }); setSavedPatientId(r.patient_id); }} />
+            )} />
         )}
         {tab === "Review Queue" && (
           <ReviewQueue patient={submitted} result={result} reviewed={reviewed} loading={loading} answers={answers}
-            onSave={(trialAnswers) => setAnswers((prev) => ({ ...prev, ...trialAnswers }))} />
+            onSave={saveReviewAnswers} />
         )}
       </main></div>}
     </>
@@ -109,16 +170,6 @@ export default function App({ user, onSignOut }) {
 export function scrollToTop() {
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-}
-
-// a section that slides open / closed instead of appearing and disappearing (styles.css .collapse).
-// stays in the page while closed, but hidden from screen readers and the keyboard
-function Collapse({ open, children }) {
-  return (
-    <div className={open ? "collapse open" : "collapse"} aria-hidden={!open}>
-      <div className="collapse-inner">{children}</div>
-    </div>
-  );
 }
 
 // the ✓ in a finished step's header circle: drawn left to right when it appears (the circle fills
@@ -134,7 +185,7 @@ function DrawnCheck() {
 }
 
 // result of matching the submitted patient: the top 3 trials from the final check, best match highlighted
-function CandidateTrials({ patient, result, loading, startedAt, error, onEdit, onReview }) {
+function CandidateTrials({ patient, result, loading, startedAt, error, onEdit, onReview, saveControl }) {
   if (!patient) {
     return <Placeholder title="Candidate Trials" text="Fill in a patient profile and click Find Candidate Trials." />;
   }
@@ -155,6 +206,7 @@ function CandidateTrials({ patient, result, loading, startedAt, error, onEdit, o
           <div className="head-buttons">
             <button className="secondary" onClick={onEdit}>Edit patient</button>
             <button className="primary" onClick={onReview}>Resolve unknowns →</button>
+            {saveControl}
           </div>
         )}
       </div>

@@ -608,3 +608,22 @@ button { font: inherit; cursor: pointer; border-radius: var(--radius); }
 @media (max-width: 760px) {
   :root { --fs-page: 28px; }
 }
+
+/* ---------- saved results: Save results on Candidate Trials, My profile (Profile.jsx) ---------- */
+.save-results { display: flex; flex-direction: column; gap: 8px; max-width: 320px; }
+.save-results .error, .save-results .muted { margin: 0; }
+.save-ask { margin: 0; }
+.save-ask .card-body { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.save-ask p { margin: 0; font-size: var(--fs-sm); }
+.save-ask-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.saved-row { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border-soft); }
+.saved-row:first-child { padding-top: 0; }
+.saved-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.saved-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.saved-title { font-size: var(--fs-md); font-weight: 600; }
+.saved-best { margin: 4px 0 0; font-size: var(--fs-sm); font-weight: 500; }
+.saved-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.account-item { width: 100%; margin-bottom: 8px; }
+@media (max-width: 760px) {
+  .saved-row { flex-direction: column; align-items: stretch; }
+}

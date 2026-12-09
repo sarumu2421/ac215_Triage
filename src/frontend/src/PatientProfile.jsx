@@ -7,11 +7,16 @@ import {
   SEXES, STAGES, YES_NO, emptyForm, missingFields, requiredErrors, toForm, toPatient,
 } from "./patient";
 
-// interface 1: patient profile. form state lives in App so it survives tab switches
-export default function PatientProfile({ form, setForm, onSubmit }) {
+// interface 1: patient profile. form state lives in App so it survives tab switches.
+// loadedId / setLoadedId (optional): the loaded patient, kept by App so My profile can open one;
+// without them the page keeps it itself. onSubmit(savedPatientId) - the loaded patient's id if it's
+// one of the user's saved patients (so its results can be saved under it), else null
+export default function PatientProfile({ form, setForm, onSubmit, loadedId: loadedIdProp, setLoadedId: setLoadedIdProp }) {
   const [errors, setErrors] = useState([]);
   // patient_id of the patient loaded from the dropdown ("" = none / new patient)
-  const [loadedId, setLoadedId] = useState("");
+  const [ownLoadedId, setOwnLoadedId] = useState("");
+  const loadedId = loadedIdProp ?? ownLoadedId;
+  const setLoadedId = setLoadedIdProp ?? setOwnLoadedId;
   // from the api's GET /patients: this user's saved patients (mine: true) + the synthetic ones
   const [patients, setPatients] = useState([]);
   const [patientsError, setPatientsError] = useState("");
@@ -79,7 +84,7 @@ export default function PatientProfile({ form, setForm, onSubmit }) {
     e.preventDefault();
     const missingRequired = requiredErrors(form);
     setErrors(missingRequired);
-    if (missingRequired.length === 0) onSubmit();
+    if (missingRequired.length === 0) onSubmit(loadedMine ? loadedId : null);
   }
 
   const missing = missingFields(form);
