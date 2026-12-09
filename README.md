@@ -730,10 +730,10 @@ cd src/frontend && npm test          # vitest + coverage (unit + component tests
 
 | Suite | Tests | Coverage |
 |---|---|---|
-| ingester | 74 | 87% |
-| api | 90 | 91% |
+| ingester | 87 | 89% |
+| api | 94 | 92% |
 | patients | 35 | 92% |
-| frontend | 68 | 99% |
+| frontend | 88 | 99% |
 | smoke + integration + e2e (`tests/`, whole app in compose) | 17 (6 + 6 + 5) | — |
 | acceptance (1 validation patient, real Cloud SQL + Gemini) | 1 | — |
 
