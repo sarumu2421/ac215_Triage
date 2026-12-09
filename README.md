@@ -57,6 +57,7 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 
 ### What's new
 
+- **My Profile: saved results.** On Candidate Trials, **Save results** keeps the patient's full match result (top 3 with every criterion verdict, #4–10) and the Review Queue answers on the user's profile (it asks to save the patient first if needed; later Review Queue answers update the saved copy automatically). **My Profile** (account menu, top right) lists the user's **saved results** and **saved patients** in collapsible cards; opening a saved result shows Candidate Trials again instantly, without re-running matching. API: `GET` / `POST /matches`, `PUT /matches/{match_id}` (own results only). Details: [`api`](#api-http-api) and [`frontend`](#frontend-web-app).
 - **Automated retraining with a deploy gate.** A second Vertex AI pipeline, **Train → Predict → Score → Gate**, retrains the LoRA adapter, scores it on the 100 held-out test criteria, and promotes it to `gs://ac215-triage-data/production/` only if test macro F1 ≥ 0.90 **and** ≥ the production model's F1 − 0.02. Otherwise the Gate step fails and production is unchanged. GitHub Actions (`.github/workflows/ml-pipeline.yml`) starts it when the training data or the training code changes on `main`. See [ML workflow](#ml-workflow-vertex-ai-pipelines).
 
 ### Deliverables and evidence
@@ -477,6 +478,10 @@ docker compose run --rm data-versioning dvc pull
   - `POST /patients`: save the form for the signed-in user. Gets a generated id (`U-xxxxxxxx`). Needs a Patient ID (422 without one); the same Patient ID twice for one user → 409 (not case-sensitive; other users can reuse it).
   - `PUT /patients/{patient_id}`: update one of your own saved patients (404 for synthetic or someone else's).
   - `GET /patients/{patient_id}/criteria` and `/match` return 404 for another user's patient.
+- `matches_api.py`: **saved results** for the profile page, stored in the `saved_matches` table (`src/patients/schema.sql`): the patient as matched + the full `POST /patients/match` response + the Review Queue answers. Each belongs to the user and to one of their saved patients (deleted along with it).
+  - `GET /matches`: the signed-in user's saved results, most recently changed first.
+  - `POST /matches` (`{patient_id, patient, result, answers}`): save one. 404 ("save the patient first") unless `patient_id` is one of the user's saved patients; 422 if `result` isn't a match response.
+  - `PUT /matches/{match_id}` (`{answers}`): replace the saved Review Queue answers (404 for someone else's).
 - `retrieval_api.py` (RAG retrieval): the top-k inclusion criteria most similar to a patient, by cosine similarity over `criterion_embeddings` (filled by `embedder`).
   - `POST /patients/criteria?k=30`: body is the patient JSON (same shape as `chatgpt_patients.json` and the frontend's `toPatient()`). Retrieval only; the frontend calls `POST /patients/match`, which runs this as its first step. The patient doesn't need to be in the DB.
   - `GET /patients/{patient_id}/criteria?k=30`: the same search for a patient already in the `patients` table, e.g. `curl localhost:8000/patients/P001/criteria`.
@@ -577,6 +582,7 @@ docker compose run --rm data-versioning dvc pull
   - the rest of the top 10 (#4–#10) below, with Gemini's one-line summary, marked "Needs review (exclusions not checked)".
   - The patient-facing `patient_explanation` isn't shown yet.
 - **Review Queue** lists the criteria the model marked unknown in the top 3 trials. The coordinator answers them and clicks **Save answers**, and each trial's status (Confirmed / Needs review / Not a match) updates on both pages.
+- **Save results + My Profile** (`SaveResults.jsx`, `Profile.jsx`): **Save results** on Candidate Trials saves the result for the matched patient (if it isn't a saved patient yet, a small form asks for a Patient ID and saves it first). After that, each **Save answers** in the Review Queue also updates the saved copy; **Update saved results** appears only if that automatic update failed. **My Profile** (account menu) shows collapsible **Saved results** (best match + the top 3 statuses with the answers applied; **Open results →** reopens it without a new match) and **My Saved Patients** (**Open patient** loads it into Patient Profile).
 - No profile; waits for `api` to be healthy, so `docker compose up` starts it.
 - **Calling the API:** the browser calls `/api/...` on port 3000, and Vite's dev server forwards it to the API with `/api` stripped (`server.proxy` in `vite.config.js`; target `API_URL`, set to `http://api:8000` by compose, or `http://localhost:8000` outside Docker). Same origin for the browser, so the API needs no CORS setup. `src/api.js` has `fetchMatch(patient)` for `POST /patients/match` (full matching) and `fetchTopCriteria(patient, k)` for `POST /patients/criteria` (retrieval only). `findTrials()` in `App.jsx` calls `fetchMatch`; `fetchTopCriteria` isn't used by the UI.
 - Mounts: `./src/frontend → /app` (hot reload).
