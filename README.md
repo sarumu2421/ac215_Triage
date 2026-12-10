@@ -1278,6 +1278,8 @@ GitHub secrets it uses (added by the repo owner under Settings → Secrets and v
 
 ### Scale to zero in practice
 
+Step-by-step scaling demo (manual replica changes, load up and down, evidence and a screen recording): [docs/scaling-demo.md](docs/scaling-demo.md).
+
 ```bash
 $(pulumi stack output kubectl_login)   # point kubectl at the cluster
 kubectl get pods -w                    # watch pods come and go (one line per status change); Ctrl+C
