@@ -29,7 +29,8 @@ ac215_Triage/
 │   └── train.dvc           #   -> data/train/: Gemini-labeled training set for fine-tuning Qwen
 ├── deploy/                 # Pulumi project: GKE cluster + KEDA scale-to-zero (see Deploying to Kubernetes)
 ├── docs/                   # ci-cd.md (CI/CD reference), evidence/ (screenshots per milestone objective)
-│   └── ms4/                #   application design document (PDF) + diagrams/ (architecture, data flow, sequence, CI/CD)
+│   ├── ms4/                #   application design document (PDF) + diagrams/ (architecture, data flow, sequence, CI/CD)
+│   └── ms5/                #   diagrams/architecture-simple.png (overview) + video/ (demo video MP4 + thumbnail)
 ├── tests/                  # whole-app tests: smoke/, integration/ (fake Gemini), e2e/ (Playwright)
 └── src/
     ├── api/                # FastAPI service (port 8000)
@@ -55,6 +56,18 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 
 ## Milestone 5
 
+### Demo video
+
+[![Triage demo video (click to watch)](docs/ms5/video/video_thumbnail.png)](https://drive.google.com/file/d/1KGgGYo3wLAuPY_P2DHdujE57MySviHw-/view?usp=sharing)
+
+6-minute walkthrough: problem, architecture, live demo, challenges. [Watch on Google Drive](https://drive.google.com/file/d/1KGgGYo3wLAuPY_P2DHdujE57MySviHw-/view?usp=sharing) · MP4 in the repo: [`docs/ms5/video/TriageVideo.mp4`](docs/ms5/video/TriageVideo.mp4)
+
+### How Triage works
+
+![How Triage works: ingest (split, tag, embed, store) and match (retrieve, judge, double-check, result)](docs/ms5/diagrams/architecture-simple.png)
+
+The simplified overview from the video. Full diagrams (architecture, data flow, sequence, CI/CD): [`docs/ms4/diagrams/`](docs/ms4/diagrams/).
+
 ### What's new
 
 - **My Profile: saved results.** On Candidate Trials, **Save results** keeps the patient's full match result (top 3 with every criterion verdict, #4–10) and the Review Queue answers on the user's profile (it asks to save the patient first if needed; later Review Queue answers update the saved copy automatically). **My Profile** (account menu, top right) lists the user's **saved results** and **saved patients** in collapsible cards; opening a saved result shows Candidate Trials again instantly, without re-running matching. API: `GET` / `POST /matches`, `PUT /matches/{match_id}` (own results only). Details: [`api`](#api-http-api) and [`frontend`](#frontend-web-app).
@@ -72,6 +85,28 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 | MS5 deliverable | Where |
 |---|---|
 | ML workflow: retrain → evaluate → gate, triggered by GitHub Actions | How it works + how to run it: [ML workflow](#ml-workflow-vertex-ai-pipelines). Evidence + gate reasoning: [`docs/evidence/ms5/1_ml_pipeline/`](docs/evidence/ms5/1_ml_pipeline/README.md): `full_blocked_*.png` (a full retrain scored 0.8959, blocked: production kept), `pass_gate_graph_and_log.png` (PASS, adapter promoted), `action_run.png` + `action_triggered_*.png` (a push started the pipeline through GitHub Actions), `action_run_main.png` + `main_run_*.png` (merging to `main` started a full retrain: 0.8987, blocked) |
+| CI/CD: unit tests in every container, integration tests on every pull request, coverage + what lacks tests | How it works: [docs/ci-cd.md](docs/ci-cd.md). Evidence in [`docs/evidence/ms5/2_ci/`](docs/evidence/ms5/2_ci/): `pr_checks.png` (CI on a pull request: every job runs on the branch merged with `main`, before merging), `coverage_api.png` / `coverage_ingester.png` / `coverage_patients.png` / `coverage_frontend.png` (coverage in each build's log: api 91%, ingester 89%, patients 92%, frontend 98.9% lines; the build fails under 85%). Modules and functions without tests: [`untested_modules.md`](docs/evidence/ms5/2_ci/untested_modules.md) |
+
+### Known issues and limitations
+
+**ML workflow and criterion tagging**
+- **The gate compares against a production F1 measured on a different machine.** Production's 0.9199 was scored on a laptop in MS3; the pipeline scores new adapters on a T4 GPU, and greedy decoding can differ slightly between the two. Full retrains with the same recipe scored 0.8959 and 0.8987 and were blocked. Fix: re-score the production adapter inside the pipeline on every run instead of reading its stored F1. Details: [`docs/evidence/ms5/1_ml_pipeline/`](docs/evidence/ms5/1_ml_pipeline/README.md).
+- **The test set is small (100 criteria).** A few different answers move macro F1 by ~0.02, so a single run's score is noisy (MS3's 95% CI for the n1500 adapter was [0.87, 0.96]).
+
+**CI and tests**
+- **Coverage only counts files the tests import.** Training and evaluation scripts (`train/task.py`, `eval/predict_qwen.py`, `eval/score_qwen.py`) and the pipeline builder (`workflow/cli.py`) have no unit tests; they are checked end to end by running the pipeline. Full list: [`untested_modules.md`](docs/evidence/ms5/2_ci/untested_modules.md).
+
+**Matching (RAG + Gemini)**
+- TODO
+
+**Deployment and scaling (Kubernetes)**
+- TODO
+
+**App and frontend**
+- TODO
+
+**Data**
+- **Only tested on synthetic patients.** All patients are LLM-generated (`data/patients/chatgpt_patients.json`) or built to match known trials (the matching validation set); no real patient records were used. Triage is a screening aid, not medical advice: the final eligibility decision stays with the care team.
 
 ---
 
