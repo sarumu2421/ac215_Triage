@@ -128,7 +128,7 @@ docker build --progress=plain \
    `pytest -q --cov=. --cov-report=term --cov-fail-under=$COV_FAIL_UNDER`, then writes the marker file `/tmp/tests-passed`.
 3. Final image: copies `/tmp/tests-passed` from the test stage. Docker therefore can't skip the test stage, and a failed test fails the build.
 
-The **frontend** Dockerfile is a single stage: after `npm ci` it runs `npm test` (vitest unit + component tests with v8 coverage, in a fake browser DOM via jsdom). A failing test or coverage under `COV_FAIL_UNDER` fails the build, the same as pytest in the Python images. `SKIP_TESTS=1` skips it the same way.
+The **frontend** Dockerfile has the same idea in more stages (`base` → `dev` → `test` → `build` → `prod`): after `npm ci` the `test` stage runs `npm test` (vitest unit + component tests with v8 coverage, in a fake browser DOM via jsdom). A failing test or coverage under `COV_FAIL_UNDER` fails the build, the same as pytest in the Python images. `SKIP_TESTS=1` skips it the same way. The `build` stage copies the test marker, then runs `vite build`, and the final `prod` stage is nginx serving only the built files (no Node, no dev server). That production image is what CI tests and pushes.
 
 **Coverage minimums** (`min_cov` in the matrix):
 
@@ -164,7 +164,7 @@ uvx --with pytest-playwright==0.10.0 --with playwright==1.65.2 \
 | `cloud-postgres` | Cloud SQL Auth Proxy to the real Cloud SQL | `pgvector/pgvector:pg17` throwaway database, created from the real schemas plus `tests/smoke/seed.sql` and `tests/integration/seed.sql`. Same service name, so the API's `DB_HOST` is unchanged |
 | `api` | Code folder mounted, real Gemini, sign-in required | No code mount (runs the code in the image), `SKIP_TESTS=1`, `GOOGLE_VERTEX_BASE_URL=http://fake-gemini:8080/`, `AUTH_DISABLED=1` |
 | `fake-gemini` | n/a | `tests/integration/fake_gemini.py`, standard library only. Answers `embedContent` with a fixed vector, and `generateContent` with JSON in whatever schema the API asked for |
-| `frontend` | Code folder mounted, login page | No mounts, `VITE_AUTH_DISABLED=1` (no login page) |
+| `frontend` | `dev` stage (Vite dev server), code folder mounted, login page | `prod` stage (nginx, the image that gets deployed), no mounts, `API_URL` turns on its `/api/` proxy, `VITE_AUTH_DISABLED=1` (no login page) |
 
 It also uses its own compose project name (`triage-ci`) and network, so it can run next to your normal dev containers.
 

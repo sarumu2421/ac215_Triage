@@ -58,6 +58,13 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 ### What's new
 
 - **My Profile: saved results.** On Candidate Trials, **Save results** keeps the patient's full match result (top 3 with every criterion verdict, #4–10) and the Review Queue answers on the user's profile (it asks to save the patient first if needed; later Review Queue answers update the saved copy automatically). **My Profile** (account menu, top right) lists the user's **saved results** and **saved patients** in collapsible cards; opening a saved result shows Candidate Trials again instantly, without re-running matching. API: `GET` / `POST /matches`, `PUT /matches/{match_id}` (own results only). Details: [`api`](#api-http-api) and [`frontend`](#frontend-web-app).
+- **Security fix: production frontend (Dec 11, 2026).** The deployed frontend was running the Vite *dev server*, and a known Vite bug let an attacker run a crypto miner in the frontend pod for about 4 minutes (no secrets were in that pod, and the audit logs show nothing else was touched). Fixes:
+  - the image now builds the app (`vite build`) and serves the static files with **nginx** (unprivileged, no Node);
+  - Vite is updated to **5.4.21**;
+  - a Kubernetes **NetworkPolicy blocks all outgoing traffic** from the frontend pods;
+  - the pods run as non-root with all Linux capabilities dropped and no service-account token.
+
+  Local `docker compose up` still uses the dev server (hot reload). Details: [`frontend` Dockerfile](#other-dockerfiles) and [Deploying to Kubernetes](#deploying-to-kubernetes-gke--pulumi).
 - **Automated retraining with a deploy gate.** A second Vertex AI pipeline, **Train → Predict → Score → Gate**, retrains the LoRA adapter, scores it on the 100 held-out test criteria, and promotes it to `gs://ac215-triage-data/production/` only if test macro F1 ≥ 0.90 **and** ≥ the production model's F1 − 0.02. Otherwise the Gate step fails and production is unchanged. GitHub Actions (`.github/workflows/ml-pipeline.yml`) starts it when the training data or the training code changes on `main`. See [ML workflow](#ml-workflow-vertex-ai-pipelines).
 
 ### Deliverables and evidence
@@ -573,8 +580,8 @@ docker compose run --rm data-versioning dvc pull
 
 ### `frontend`: web app
 
-- React 18 + Vite dev server on port **3000** (http://localhost:3000). Pages follow the mockups from MS1: Patient Profile, Candidate Trials, Review Queue, shown in the header as numbered steps (1 › 2 › 3) that get a ✓ when done.
-- **Login** (`Login.jsx`, `AuthGate.jsx`, `firebase.js`): Firebase Authentication with **Continue with Google** or email + password (create account, forgot password). Until someone signs in, only the login page shows. The user icon in the top right shows the email and **Sign out**. Needs the `VITE_FIREBASE_*` values in `.env`; `AUTH_DISABLED=1` skips login locally. Every API call sends the user's token (`apiFetch` in `src/api.js`).
+- React 18 + Vite on port **3000** (http://localhost:3000). Locally it runs the Vite dev server (hot reload). CI and GKE run the **production image**: the built app served by nginx (see [Other Dockerfiles](#other-dockerfiles)). Pages follow the mockups from MS1: Patient Profile, Candidate Trials, Review Queue, shown in the header as numbered steps (1 › 2 › 3) that get a ✓ when done.
+- **Login** (`Login.jsx`, `AuthGate.jsx`, `firebase.js`): Firebase Authentication with **Continue with Google** or email + password (create account, forgot password). Until someone signs in, only the login page shows. The user icon in the top right shows the email and **Sign out**. Needs the `VITE_FIREBASE_*` values in `.env`; `AUTH_DISABLED=1` skips login locally. In the production image these are read when the container starts (written to `/config.js` as `window.__TRIAGE_CONFIG__`), so one image works everywhere; `firebase.js` uses them first and falls back to Vite's `import.meta.env`. Every API call sends the user's token (`apiFetch` in `src/api.js`).
 - **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. The dropdown fills the form from **My patients** (your saved ones) or **Synthetic patients** (the `patients` table, loaded with `docker compose run --rm patients`), via the API's `GET /patients`. **Save patient** saves the form to My patients (needs a Patient ID; **Save changes** when one of yours is loaded). Matching doesn't need saving.
 - `src/patient.js` converts between the form and patient JSON in the same shape as the synthetic patients, plus `tumor_genomics` and `flags`. **Find Candidate Trials** sends that JSON to the API's `POST /patients/match` (about 25–90 s) and opens **Candidate Trials**, which shows:
   - a card for each of the top 3 trials from the final check, in ranking order, with its decision (Confirmed / Needs review / Not a match), the coordinator's `clinical_reasoning` and collapsible inclusion and exclusion verdicts. The best match is outlined.
@@ -585,7 +592,8 @@ docker compose run --rm data-versioning dvc pull
 - **Save results + My Profile** (`SaveResults.jsx`, `Profile.jsx`): **Save results** on Candidate Trials saves the result for the matched patient (if it isn't a saved patient yet, a small form asks for a Patient ID and saves it first). After that, each **Save answers** in the Review Queue also updates the saved copy; **Update saved results** appears only if that automatic update failed. **My Profile** (account menu) shows collapsible **Saved results** (best match + the top 3 statuses with the answers applied; **Open results →** reopens it without a new match) and **My Saved Patients** (**Open patient** loads it into Patient Profile).
 - No profile; waits for `api` to be healthy, so `docker compose up` starts it.
 - **Calling the API:** the browser calls `/api/...` on port 3000, and Vite's dev server forwards it to the API with `/api` stripped (`server.proxy` in `vite.config.js`; target `API_URL`, set to `http://api:8000` by compose, or `http://localhost:8000` outside Docker). Same origin for the browser, so the API needs no CORS setup. `src/api.js` has `fetchMatch(patient)` for `POST /patients/match` (full matching) and `fetchTopCriteria(patient, k)` for `POST /patients/criteria` (retrieval only). `findTrials()` in `App.jsx` calls `fetchMatch`; `fetchTopCriteria` isn't used by the UI.
-- Mounts: `./src/frontend → /app` (hot reload).
+  - Production image: nginx forwards `/api/...` to `API_URL` the same way, but only if `API_URL` is set (CI sets it). On GKE it isn't set: the `triage-edge` nginx already sends `/api/...` to the API, so the frontend pod never needs to make outgoing connections.
+- Mounts (dev only): `./src/frontend → /app` (hot reload).
 - Without Docker: see [Local development environments](#frontend).
 
 ---
@@ -611,7 +619,8 @@ The `ingester` Dockerfile also takes a build arg, `UV_SYNC_ARGS` (empty by defau
 ### Other Dockerfiles
 
 - **`data-versioning`:** same Python + uv template, plus `git` (DVC needs it). Compose mounts the whole repo at `/app`, which would hide anything copied there, so the entrypoint is copied to `/home/app/docker-entrypoint.sh` instead.
-- **`frontend`:** `node:22-bookworm-slim`, running as the image's non-root `node` user (uid 1000). `package.json` + `package-lock.json` are copied first and installed with `npm ci` (exact lockfile versions), then the source. Compose bind-mounts `./src/frontend` at `/app` and adds an anonymous volume at `/app/node_modules`, so the image's installed packages aren't hidden by the mount. `CHOKIDAR_USEPOLLING=true` makes hot reload work across the Docker Desktop mount on a Mac.
+- **`frontend`:** multi-stage. `base`: `node:22-bookworm-slim` as the non-root `node` user (uid 1000); `package.json` + `package-lock.json` are copied first and installed with `npm ci` (exact lockfile versions), then the source. `dev`: runs the Vite dev server (what `docker-compose.yaml` builds with `target: dev`). `test`: `npm test` (fails under 85% coverage). `build`: `npm run build` → `dist/`, only after the tests pass. `prod` (the default, used by CI and GKE): `nginxinc/nginx-unprivileged:1.27-alpine` (uid 101) with only `dist/` and the config in `src/frontend/nginx/`: SPA routing, long caching for `/assets/`, security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), and `40-triage-config.sh`, which writes `/config.js` and the optional `/api/` proxy at startup. **Never deploy the `dev` stage**: the Vite dev server is not meant to be public (that's how the Dec 11 incident happened).
+  - Dev stage: compose bind-mounts `./src/frontend` at `/app` and adds an anonymous volume at `/app/node_modules`, so the image's installed packages aren't hidden by the mount. `CHOKIDAR_USEPOLLING=true` makes hot reload work across the Docker Desktop mount on a Mac.
   - Compose reuses that anonymous volume when it recreates the container. After changing frontend dependencies, run `docker compose up --build -V` (`--renew-anon-volumes`) so the old `node_modules` isn't kept.
 
 ### Entrypoint scripts
@@ -630,7 +639,7 @@ exec <default command>
 | `api` | `uvicorn app:app --host 0.0.0.0 --port 8000` (adds `--reload` if `DEV=1`) |
 | `ingester` | `python main.py` (`llm-parser` and `embedder` use the same image and override it with `command:` in compose) |
 | `patients` | `python load_patients.py` |
-| `frontend` | `npm run dev` |
+| `frontend` | `npm run dev` (`dev` stage); the `prod` stage runs nginx instead |
 | `data-versioning` | `/bin/bash`. Before that it marks `/app` as a safe git directory and prints which GCP login DVC will use |
 
 `exec` makes the process PID 1, so it receives stop signals from Docker directly.
@@ -737,7 +746,7 @@ cd src/frontend && npm test          # vitest + coverage (unit + component tests
 | smoke + integration + e2e (`tests/`, whole app in compose) | 17 (6 + 6 + 5) | — |
 | acceptance (1 validation patient, real Cloud SQL + Gemini) | 1 | — |
 
-Numbers from the CI run on `main` at `a4ce87d` (Dec 1). Each build job's log has the full coverage table per file.
+Numbers from the CI run on `main` at `a4ce87d` (Dec 1), rechecked Dec 11 after the production-frontend change (frontend 88 tests, 99.07% lines; the whole-app tests now run against the nginx production image). Each build job's log has the full coverage table per file.
 
 - API tests run with login off by default (`src/api/tests/conftest.py`); `test_auth.py` tests login itself, and `as_user("alice")` picks who's calling.
 - The whole-app tests (`tests/`) run against `docker-compose.ci.yml` with login off (`AUTH_DISABLED=1`).
@@ -1173,7 +1182,8 @@ What `deploy/__main__.py` creates:
 | IAM: Workload Identity link | Pods running as the Kubernetes service account `triage-api` act as `triage-service-acc` (Cloud SQL Client, Vertex AI User). No key file |
 | Secret `db-password` | Copied from the `DB_PASSWORD` secret in Secret Manager (kept encrypted in Pulumi's state) |
 | `triage-api` Deployment + Service | The API image, with the **Cloud SQL Auth Proxy as a sidecar** (GKE has no built-in Cloud SQL connector like Cloud Run). `DB_HOST=127.0.0.1` |
-| `triage-frontend` Deployment + Service | The frontend image |
+| `triage-frontend` Deployment + Service | The frontend's production image (nginx + built files). Non-root, no privilege escalation, all Linux capabilities dropped, no Kubernetes service-account token |
+| NetworkPolicy `triage-frontend-no-egress` | Blocks **all outgoing traffic** from the frontend pods. They only answer requests, so even if one were hacked it couldn't download anything or reach the internet |
 | KEDA + KEDA HTTP add-on (Helm charts `keda` 2.21.0, `keda-add-ons-http` 0.16.0) | Scale to zero: the interceptor counts requests per app, holds a request while a pod starts from zero, then forwards it |
 | `HTTPScaledObject` per app | 0 to `maxReplicas` pods; a new API pod per 2 requests in flight, a new frontend pod per 20 |
 | `triage-edge` (nginx) + internal Service | Sends `/api/...` (prefix stripped) and everything else to the interceptor, with the Host header KEDA routes on. Answers the load balancer's health check at `/healthz` itself, so checks don't wake the app |

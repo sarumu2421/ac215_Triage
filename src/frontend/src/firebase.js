@@ -5,12 +5,17 @@
 import { initializeApp } from "firebase/app";
 import { GoogleAuthProvider, getAuth } from "firebase/auth";
 
-export const AUTH_DISABLED = import.meta.env.VITE_AUTH_DISABLED === "1";
+// settings: the production image writes them into /config.js at start-up (window.__TRIAGE_CONFIG__,
+// from its env vars - nginx/40-triage-config.sh); the vite dev server uses the VITE_* env vars
+const runtime = (typeof window !== "undefined" && window.__TRIAGE_CONFIG__) || {};
+const setting = (key) => runtime[key] || import.meta.env[key];
+
+export const AUTH_DISABLED = setting("VITE_AUTH_DISABLED") === "1";
 
 const config = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  apiKey: setting("VITE_FIREBASE_API_KEY"),
+  authDomain: setting("VITE_FIREBASE_AUTH_DOMAIN"),
+  projectId: setting("VITE_FIREBASE_PROJECT_ID"),
 };
 
 // missing config -> no firebase; the login page says what to set instead of failing obscurely

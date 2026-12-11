@@ -213,7 +213,11 @@ services:
             GOOGLE_CLOUD_PROJECT: ${GCP_PROJECT:-ac215-triage}
     frontend:
         image: triage-frontend
-        build: ./src/frontend
+        build:
+            context: ./src/frontend
+            # local development: the vite dev server w hot reload. the default (last) stage is the
+            # production nginx image that ci tests and GKE runs - see src/frontend/Dockerfile
+            target: dev
         container_name: triage-frontend
         ports:
             - 3000:3000

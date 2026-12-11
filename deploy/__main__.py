@@ -260,22 +260,42 @@ frontend = k8s.apps.v1.Deployment(
                     "name": "frontend",
                     "image": FRONTEND_IMAGE,
                     "ports": [{"container_port": 3000}],
-                    # not used for browser traffic (the edge sends /api/... straight to the api),
-                    # but vite needs a valid target to start its proxy
-                    "env": [{"name": "API_URL", "value": "http://triage-api:8000"},
-                            {"name": "APP_VERSION", "value": FRONTEND_VERSION},
+                    # the production image: nginx serving the built files (src/frontend/Dockerfile
+                    # "prod" stage) - never the vite dev server, which was exploited here in Dec 2026
+                    # to run a crypto miner. no API_URL: the edge sends /api/... straight to the api,
+                    # so the frontend needs no proxy (and no network access at all, see below)
+                    "env": [{"name": "APP_VERSION", "value": FRONTEND_VERSION},
                             # firebase web config for the login page (src/firebase.js) - not secret,
                             # every browser gets it. from Pulumi.dev.yaml (triage:firebase*)
                             {"name": "VITE_FIREBASE_API_KEY", "value": cfg.require("firebaseApiKey")},
                             {"name": "VITE_FIREBASE_AUTH_DOMAIN", "value": f"{project}.firebaseapp.com"},
                             {"name": "VITE_FIREBASE_PROJECT_ID", "value": project}],
                     "resources": {"requests": {"cpu": "250m", "memory": "1Gi"}},
-                    # ready once vite listens, so the interceptor doesn't forward too early
+                    # ready once nginx listens, so the interceptor doesn't forward too early
                     "readiness_probe": {"tcp_socket": {"port": 3000}, "period_seconds": 2},
+                    # least privilege: non-root (the image runs as uid 101), no privilege escalation,
+                    # no linux capabilities
+                    "security_context": {
+                        "run_as_non_root": True,
+                        "allow_privilege_escalation": False,
+                        "capabilities": {"drop": ["ALL"]},
+                    },
                 }],
+                # no kubernetes api token in the pod: the frontend never talks to the cluster
+                "automount_service_account_token": False,
             },
         },
     },
+    opts=on_gke,
+)
+
+# no outgoing traffic from frontend pods at all: they only answer requests (static files). if one
+# were compromised again it couldn't download anything or reach a mining pool (GKE Autopilot's
+# dataplane v2 enforces NetworkPolicies). incoming requests from the interceptor are unaffected
+k8s.networking.v1.NetworkPolicy(
+    "triage-frontend-no-egress",
+    metadata={"name": "triage-frontend-no-egress"},
+    spec={"pod_selector": {"match_labels": frontend_labels}, "policy_types": ["Egress"], "egress": []},
     opts=on_gke,
 )
 

@@ -70,7 +70,11 @@ services:
 
     frontend:
         container_name: triage-ci-frontend
-        # no code folder mount (see api): vite couldn't write its temp file into it on github
+        # ci tests the production image (nginx serving the built files), the one GKE runs - not the
+        # dev server. API_URL (from docker-compose.yaml) turns on its /api/ proxy to the api
+        build:
+            target: prod
+        # no code folder mount (see api): the image's own built files are served
         volumes: !reset []
         environment:
             # no login page (AuthGate): the e2e browser test goes straight to the app, like the api
