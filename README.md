@@ -86,6 +86,21 @@ The simplified overview from the video. Full diagrams (architecture, data flow, 
 |---|---|
 | ML workflow: retrain → evaluate → gate, triggered by GitHub Actions | How it works + how to run it: [ML workflow](#ml-workflow-vertex-ai-pipelines). Evidence + gate reasoning: [`docs/evidence/ms5/1_ml_pipeline/`](docs/evidence/ms5/1_ml_pipeline/README.md): `full_blocked_*.png` (a full retrain scored 0.8959, blocked: production kept), `pass_gate_graph_and_log.png` (PASS, adapter promoted), `action_run.png` + `action_triggered_*.png` (a push started the pipeline through GitHub Actions), `action_run_main.png` + `main_run_*.png` (merging to `main` started a full retrain: 0.8987, blocked) |
 | CI/CD: unit tests in every container, integration tests on every pull request, coverage + what lacks tests | How it works: [docs/ci-cd.md](docs/ci-cd.md). Evidence in [`docs/evidence/ms5/2_ci/`](docs/evidence/ms5/2_ci/): `pr_checks.png` (CI on a pull request: every job runs on the branch merged with `main`, before merging), `coverage_api.png` / `coverage_ingester.png` / `coverage_patients.png` / `coverage_frontend.png` (coverage in each build's log: api 91%, ingester 89%, patients 92%, frontend 98.9% lines; the build fails under 85%). Modules and functions without tests: [`untested_modules.md`](docs/evidence/ms5/2_ci/untested_modules.md) |
+| Kubernetes deployment + manual scaling (replicas and load up and down, commands, recording) | The app is deployed on **GKE Autopilot** (Pulumi + KEDA, scales 0–3 pods). Summary: [Kubernetes deployment and scaling demo](#kubernetes-deployment-and-scaling-demo) below. Commands and steps: [`docs/scaling-demo.md`](docs/scaling-demo.md). Recording: [video on Google Drive](https://drive.google.com/file/d/1mX7rmBoxp4mO3Gtsg5cRnMtTM0TZ3bSy/view?usp=sharing) |
+
+### Kubernetes deployment and scaling demo
+
+The app runs on **GKE Autopilot**, deployed by Pulumi (`deploy/`) on every merge to the `deploy` branch. **KEDA's HTTP add-on** scales the `triage-api` and `triage-frontend` pods on live traffic:
+- **From 0 to 3 pods.** The API gets 1 pod per 2 requests in flight; the frontend gets 1 pod per 20.
+- **Back to 0 after 5 minutes with no requests.**
+
+To test it by hand:
+- **Change the replica count yourself.** Patch the minimum: `kubectl patch httpscaledobject triage-api --type=merge -p '{"spec":{"replicas":{"min":3}}}'` brings up 3 pods, and `"min":0` lets them go again.
+- **Increase and decrease the load.** Send a burst of requests, for example `seq 10000 | xargs -P 50 -I{} curl -s -o /dev/null $URL/api/health`, and watch with `kubectl get pods -l app=triage-api -w`. The pods scale up to 3 while the load runs and terminate about 5 minutes after it stops.
+
+- **Video of the scaling:** [Watch on Google Drive](https://drive.google.com/file/d/1mX7rmBoxp4mO3Gtsg5cRnMtTM0TZ3bSy/view?usp=sharing). It shows the load test, the pods starting and running, then the pods terminating back to 0.
+- **Full instructions** (setup on a Mac or in Cloud Shell, every command, the evidence to collect, and how to record it): [`docs/scaling-demo.md`](docs/scaling-demo.md).
+- **How the deployment works:** [Deploying to Kubernetes](#deploying-to-kubernetes-gke--pulumi).
 
 ### Known issues and limitations
 
@@ -1323,7 +1338,7 @@ GitHub secrets it uses (added by the repo owner under Settings → Secrets and v
 
 ### Scale to zero in practice
 
-Step-by-step scaling demo (manual replica changes, load up and down, evidence and a screen recording): [docs/scaling-demo.md](docs/scaling-demo.md).
+Step-by-step scaling demo (manual replica changes, load up and down, evidence and a screen recording): [docs/scaling-demo.md](docs/scaling-demo.md). Recording of the scaling: [video on Google Drive](https://drive.google.com/file/d/1mX7rmBoxp4mO3Gtsg5cRnMtTM0TZ3bSy/view?usp=sharing).
 
 ```bash
 $(pulumi stack output kubectl_login)   # point kubectl at the cluster
