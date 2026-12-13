@@ -45,6 +45,108 @@ One image for several jobs: `ingester` (load trials), `llm-parser` (Qwen tagging
 - On Vertex, `gemini-embedding-2` takes one text per request, so it makes one call per criterion and saves every 50. On a rate limit (429), it waits as long as Gemini asks and retries.
 - We don't use a Gemini API key (AI Studio): those calls are billed to a separate Gemini prepay balance that GCP credits can't pay for.
 
+## Loading trial data into Cloud SQL (shared database)
+
+Cloud SQL is the team's shared database (trials, criteria, Qwen results and synthetic patients). Loading data is a one-off job: one person runs it from their own machine, and the results then stay in Cloud SQL for everyone. Nothing needs to be deployed, and nobody else has to re-run it.
+
+- **Data persists while the instance is stopped.** Stopping the instance turns off the server but keeps its disk, so trials and Qwen results are still there when it's turned back on. Only *deleting* the instance destroys data.
+- **Everyone sees the data whenever the instance is on.** Any teammate's `docker compose up` (and later the frontend) reads the same tables. When the instance is off, nobody can reach it, but nothing is lost.
+- **Nothing in the code turns the instance on or off.** The `cloud-postgres` proxy only connects to it. Start and stop it by hand (below or in the GCP console). Keep it stopped when not in use to save cost.
+
+Steps, from `ac215_Triage/`:
+
+```bash
+# 0. make sure gcloud uses the account that has access to the ac215-triage project
+gcloud auth list                     # the * should be on your course account
+gcloud auth login                    # if not: log in and pick that account
+
+# 1. turn the instance on and wait until it says RUNNABLE
+gcloud sql instances patch trial-matcher-postgres --project ac215-triage --activation-policy=ALWAYS
+gcloud sql instances describe trial-matcher-postgres --project ac215-triage --format='value(state)'
+
+# 1b. get the versioned datasets (trial snapshot + synthetic patients) from GCS
+docker compose run --rm data-versioning dvc pull
+
+# 2. load trials + criteria from the snapshot (also applies schema.sql, adding any new columns/tables).
+#    MAX_TRIALS=all loads every trial in the snapshot; the default is 10
+docker compose run --rm -e MAX_TRIALS=all ingester
+
+# 2b. load the synthetic patients (independent of the trials; run whenever the patient file changes)
+docker compose run --rm patients
+
+# 3. run Qwen on every criterion without a result yet (slow: CPU only in Docker)
+#    for the fine-tuned model (what the deployed API serves), run natively instead, see `llm-parser` below
+docker compose run --rm llm-parser
+
+# 3b. embed every inclusion criterion without an embedding yet with Gemini on Vertex AI (~30 s)
+docker compose run --rm --no-deps embedder
+
+# 4. optional: check through the API (criteria should have non-empty llm_types / llm_items)
+docker compose up -d
+curl http://localhost:8000/trials
+
+# 5. stop the containers, then turn the instance off and confirm it says STOPPED
+docker compose down
+gcloud sql instances patch trial-matcher-postgres --project ac215-triage --activation-policy=NEVER
+gcloud sql instances describe trial-matcher-postgres --project ac215-triage --format='value(state)'
+```
+
+Notes:
+
+- `docker compose` connects with the service-account key in `../secrets/`, not your `gcloud` login. `gcloud` is only needed to turn the instance on and off.
+- Steps 2, 2b, 3 and 3b are safe to re-run or interrupt. The patient loader loads the whole file in one transaction, so either every patient loads or none do. The ingester saves each trial separately. `llm-parser` saves after every criterion and `embedder` after every batch, and both skip criteria that are already done, so they continue where they stopped.
+- Run step 2 after any change to `schema.sql`. The API errors on a database that is missing new columns or tables.
+- `docker compose down` only stops local containers. The instance keeps running (and billing) until step 5's `NEVER` command.
+- To try the jobs without Cloud SQL, use a local Postgres instead (see above).
+
+## Loading trial data in the cloud (one Vertex AI job)
+
+The steps above run on your own machine, and step 3 (Qwen tagging) is slow without a GPU. `src/ingester/submit_ingest_job.sh` runs the whole data pipeline as **one Vertex AI custom job** instead, on `n1-standard-4` + 1 × NVIDIA T4, using the `ingester-train` image (the same image as [training](../../src/ingester/README.md#model-training-run-it-on-vertex-ai)):
+
+1. **Load + split** (`main.py`): reads the versioned trial snapshot (`dataset_v1`, from the bucket) and saves each trial and each single criterion to Cloud SQL.
+2. **Tag** (`llm_parse.py`): the fine-tuned Qwen (LoRA adapter `n1500`, read from the bucket, prompt v4) tags every new criterion, in batches of 24.
+3. **Embed** (`embed_criteria.py`): `gemini-embedding-2` embeds every new inclusion criterion and trial profile (768-d) for the RAG search.
+
+Vertex starts the machine, runs the 3 steps (each only if the one before worked), and deletes the machine when the job ends, so nothing is left running. The job reaches Cloud SQL through the Cloud SQL proxy inside the container, logged in as `triage-service-acc`. Every step skips work that is already done, so the job is safe to rerun, e.g. for a new snapshot only the new criteria get tagged and embedded.
+
+```bash
+# from ac215_Triage/ (needs gcloud login + CLOUD_SQL_CONNECTION_NAME and DB_PASSWORD in .env)
+# 0. once: copy the snapshot to the bucket, and build + push the ingester-train image (see Run it on Vertex AI, step 1)
+gcloud storage cp data/ctgov/* gs://ac215-triage-data/ctgov/ctgov-2026-10-16/
+
+# 1. Cloud SQL must be on (see above), then submit: <image tag> <max trials or "all"> [extra llm_parse.py args]
+bash src/ingester/submit_ingest_job.sh <image tag> 600     # test run: the first 600 trials (sorted by nct_id)
+bash src/ingester/submit_ingest_job.sh <image tag> all     # every trial in the snapshot
+bash src/ingester/submit_ingest_job.sh <image tag> all --batch-size 16   # override the batch size
+
+# 2. follow it: Vertex AI -> Training -> Custom jobs (region us-east1), or
+gcloud ai custom-jobs list --region us-east1
+```
+
+- **Region:** `us-east1` by default, the same region as Cloud SQL, with T4 quota. Set `REGION=...` to change it.
+- **Batch size 24:** 32 was about 2× faster than 16 but hit a GPU out-of-memory warning on the T4 (15 GB) in the 600-trial test, and the longest criteria come last, so 24 is the safer default for a long run.
+- **Secrets:** the DB password is read from `.env` into a temporary job config that is deleted when the script exits. It is never printed or committed.
+- **Snapshot check:** the job stops if the snapshot isn't in the bucket, instead of quietly fetching live trials from ClinicalTrials.gov.
+- **Result of the full run** (`qwen-ingest-all`, 14 h 27 min): 40,601 criteria tagged with 99.7% valid JSON (40,479 / 40,601), then 18,969 inclusion criteria + 2,541 trial profiles embedded. Evidence in `docs/evidence/ms4/1_cloud_tagging/`: `vertex_ingestall_job_succeeded.png` (the job list), `vertex_ingestall_tag_start.png` + `vertex_ingestall_tag_done.png` (tagging logs), `vertex_ingestall_embed_done.png` (embedding logs), and the `vertex_ingest600_*` files from the 600-trial test run.
+
+## Model training: data
+
+| | Rows | Source | Where |
+|---|---|---|---|
+| Training set `train_v1` | 1,500 criteria, 1 per trial | random from the `dataset_v1` snapshot (seed 3150), **skipping every trial in the eval set**, labeled by `gemini-3.8-flash` with prompt v4 | `data/train/` (DVC), copy in `gs://ac215-triage-data/train/labels_v4.csv` |
+| Dev set | 50 criteria | hand-labeled; used to pick the model | `data/eval/criterion_labels.csv` |
+| Test set | 100 criteria | hand-labeled, held out; scored once per model, never used to make choices | `data/eval/criterion_labels_batch2.csv` |
+
+Smaller runs use the first N rows, so the 500 set is inside the 1,000 set, which is inside the 1,500 set.
+
+## Model training: settings (`train/task.py`)
+
+- **LoRA** (`peft`): Qwen's 1.5B weights stay frozen; small extra matrices on the attention + MLP layers are trained instead (r 16, alpha 32, dropout 0.05, 18.5M trainable parameters = 1.2%). The output is just those matrices, the ~74 MB "adapter", loaded on top of base Qwen to predict.
+- **Input / target:** the same input as the app (system prompt v4 + `criterion: <text>`); the target is Gemini's JSON. The loss is computed only on the answer tokens, so it learns to answer rather than copy the prompt.
+- **Settings:** 2 epochs, learning rate 2e-4 (5% warmup, then linear decay), batch 1 with 8 gradient-accumulation steps, seed 3150. On the GPU, the frozen base weights are float16 (the T4 has 15 GB) and the LoRA weights float32.
+- **Saves** the adapter + `train_config.json` (prompt version, n_train, settings, minutes, peak GPU memory) to `AIP_MODEL_DIR`, i.e. `gs://ac215-triage-data/train/runs/<run>/model/`. `predict_qwen.py` and `llm_parse.py` read `train_config.json` to check they use the prompt the adapter was trained with.
+- **W&B:** each run logs loss, learning rate and epoch per step, plus its config, to project `ac215-triage` (entity `sarumu2421-harvard-university`). Needs `WANDB_API_KEY` in the repo's `.env`.
+
 ## Model training: run it on Vertex AI
 
 Each run is a Vertex AI **custom job** on `n1-standard-4` + 1 × NVIDIA T4, running the `ingester-train` image (the ingester code with the `llm` + `train` (+ `eval`) dependency groups). Vertex starts a machine, runs `task.py`, saves the adapter and deletes the machine.
