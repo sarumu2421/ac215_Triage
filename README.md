@@ -1,15 +1,14 @@
 # ac215_Triage
 
-Clinical-trial matching app. Fetches trials from ClinicalTrials.gov, splits and classifies their eligibility criteria (a LoRA fine-tuned Qwen2.5-1.5B tags each criterion as negation / temporal / numeric / demographic / administrative), embeds them with Gemini, stores them in a Cloud SQL (Postgres) database, and serves them through an HTTP API. Given a patient, a RAG pipeline retrieves the most similar criteria and Gemini judges the candidate trials, returning the best match with its reasoning. Synthetic patients (generated with an LLM, `data/patients/chatgpt_patients.json`, versioned with DVC) are loaded into the same database.
+Finding a clinical trial for a patient means reading the eligibility criteria of hundreds of trials by hand. **Triage** helps a clinical research coordinator do this in minutes. The coordinator enters a patient, and Triage returns the best-fitting open breast cancer trials. For each trial it gives a verdict and a reason for **every** criterion, and it lists the questions the patient's record can't answer yet. Under the hood, a fine-tuned Qwen2.5-1.5B tags each trial criterion, Gemini embeds the criteria for search (RAG) and judges the candidate trials, and everything is stored in Cloud SQL (Postgres + pgvector).
 
+- **App:** [triage-8-233-100-184.sslip.io](https://triage-8-233-100-184.sslip.io/). Sign in with Google or email + password, or create an account. After a quiet period, the first load takes ~30 s while the pods start.
+- **Demo video (6 min):** [watch on Google Drive](https://drive.google.com/file/d/1KGgGYo3wLAuPY_P2DHdujE57MySviHw-/view?usp=sharing). The MP4 is also in the repo: [`docs/ms5/video/TriageVideo.mp4`](docs/ms5/video/TriageVideo.mp4).
+- **Application design document:** [`docs/ms4/Triage Application Design Document (MS4).pdf`](<docs/ms4/Triage Application Design Document (MS4).pdf>), with diagrams in [`docs/ms4/diagrams/`](docs/ms4/diagrams/).
 
-All services run in Docker and are orchestrated with `docker compose`. This README is the single source of setup documentation for every service.
+All services run in Docker, orchestrated with `docker compose`. The deployed app runs on Kubernetes (GKE Autopilot): see [Deploying to Kubernetes](#deploying-to-kubernetes-gke--pulumi).
 
-**App link: [triage-8-233-100-184.sslip.io](https://triage-8-233-100-184.sslip.io/)** (sign in with Google or email + password, or create an account). After a quiet period the first page load can take ~30 s while the pods start from zero.
-
-**Deployed app:** the `api` and `frontend` run on Kubernetes (GKE Autopilot), behind an HTTPS Gateway, scaling to zero when idle, from the Pulumi project in `deploy/`: see [Deploying to Kubernetes (GKE + Pulumi)](#deploying-to-kubernetes-gke--pulumi). Pushing to the `deploy` branch rolls out the newest images (see [docs/ci-cd.md](docs/ci-cd.md)). In MS3 they ran on Cloud Run; those steps are kept in [Deploying to Cloud Run](#deploying-to-cloud-run-artifact-registry--cloud-run).
-
-**Milestone 5 (final):** what's new and where each deliverable is: [Milestone 5](#milestone-5). Earlier milestones: [Milestone 4](#milestone-4), [Milestone 3](#milestone-3-evidence).
+**Milestone 5 (final):** [each deliverable and where to find it](#milestone-5). Earlier milestones: [Milestone 4](#milestone-4), [Milestone 3](#milestone-3-evidence).
 
 ---
 
@@ -68,6 +67,20 @@ The GCP service-account key is kept **outside the repo**, in a `secrets/` folder
 
 The simplified overview from the video. Full diagrams (architecture, data flow, sequence, CI/CD): [`docs/ms4/diagrams/`](docs/ms4/diagrams/).
 
+### Deliverables and evidence
+
+| MS5 requirement | How we meet it | Details and evidence |
+|---|---|---|
+| **1. Kubernetes deployment** | The app (API, frontend, edge proxy) runs on **GKE Autopilot**, deployed by Pulumi (`deploy/`). | [Deploying to Kubernetes](#deploying-to-kubernetes-gke--pulumi) |
+| **1. Manual scaling** | We scaled replicas up and down with `kubectl patch httpscaledobject ... min: 3` / `min: 0`, and load up and down with a `curl` burst. KEDA adds pods (up to 3) under load and removes them ~5 min after the load stops. | Commands: [scaling demo](#kubernetes-deployment-and-scaling-demo) below and [`docs/scaling-demo.md`](docs/scaling-demo.md). Recording: [video on Google Drive](https://drive.google.com/file/d/1mX7rmBoxp4mO3Gtsg5cRnMtTM0TZ3bSy/view?usp=sharing) |
+| **2. Unit tests in every container** | Each image (`api`, `ingester`, `patients`, `frontend`) runs its unit tests inside `docker build`, so a failing test fails the build. | [Tests](#tests), [docs/ci-cd.md](docs/ci-cd.md) |
+| **2. Integration tests on every PR** | `ci.yml` runs on every pull request. It starts the whole app in Docker Compose, then runs smoke, integration (API → pgvector → fake Gemini) and browser e2e tests. | `pr_checks.png` in [`docs/evidence/ms5/2_ci/`](docs/evidence/ms5/2_ci/) |
+| **2. Deploy on merge** | Merging `main` → `integrate` builds the images, tests them and pushes them. Merging `integrate` → `deploy` runs `deploy.yml` (`pulumi up`), which rolls them out on GKE. We added the two extra branches so nothing reaches the cluster until CI on the pushed images is green. | [Continuous deployment](#continuous-deployment) |
+| **2. Coverage ≥ 70%** | Line coverage is api 92%, ingester 89%, patients 92% and frontend 99%. The build fails under 85%. | `coverage_*.png` in [`docs/evidence/ms5/2_ci/`](docs/evidence/ms5/2_ci/). What lacks tests: [`untested_modules.md`](docs/evidence/ms5/2_ci/untested_modules.md) |
+| **3. Preprocessing, training and evaluation in one pipeline** | A Vertex AI pipeline runs **Train → Predict → Score → Gate**. Preprocessing: the action pulls the DVC version of the training data and stages it in GCS, then Train formats each criterion into the app's prompt and masks the loss to the answer tokens. | [ML workflow](#ml-workflow-vertex-ai-pipelines) |
+| **3. Automated retraining** | `ml-pipeline.yml` starts the pipeline on a push to `main` that changes the training data (`data/train.dvc`) or the training code version (`src/workflow/docker-shell.sh`). | `action_run*.png`, `action_triggered_*.png`, `main_run_*.png` in [`docs/evidence/ms5/1_ml_pipeline/`](docs/evidence/ms5/1_ml_pipeline/README.md) |
+| **3. Deploy only good models** | The metric is macro F1 on 100 held-out test criteria. A new model is promoted only if **F1 ≥ 0.90** and **F1 ≥ production F1 − 0.02**. Otherwise the Gate step fails and production is unchanged. | [The gate](#the-gate). `pass_gate_graph_and_log.png` (promoted), `full_blocked_*.png` (0.8959, blocked) |
+
 ### What's new
 
 - **My Profile: saved results.** On Candidate Trials, **Save results** keeps the patient's full match result (top 3 with every criterion verdict, #4–10) and the Review Queue answers on the user's profile (it asks to save the patient first if needed; later Review Queue answers update the saved copy automatically). **My Profile** (account menu, top right) lists the user's **saved results** and **saved patients** in collapsible cards; opening a saved result shows Candidate Trials again instantly, without re-running matching. API: `GET` / `POST /matches`, `PUT /matches/{match_id}` (own results only). Details: [`api`](#api-http-api) and [`frontend`](#frontend-web-app).
@@ -79,14 +92,6 @@ The simplified overview from the video. Full diagrams (architecture, data flow, 
 
   Local `docker compose up` still uses the dev server (hot reload). Details: [`frontend` Dockerfile](#other-dockerfiles) and [Deploying to Kubernetes](#deploying-to-kubernetes-gke--pulumi).
 - **Automated retraining with a deploy gate.** A second Vertex AI pipeline, **Train → Predict → Score → Gate**, retrains the LoRA adapter, scores it on the 100 held-out test criteria, and promotes it to `gs://ac215-triage-data/production/` only if test macro F1 ≥ 0.90 **and** ≥ the production model's F1 − 0.02. Otherwise the Gate step fails and production is unchanged. GitHub Actions (`.github/workflows/ml-pipeline.yml`) starts it when the training data or the training code changes on `main`. See [ML workflow](#ml-workflow-vertex-ai-pipelines).
-
-### Deliverables and evidence
-
-| MS5 deliverable | Where |
-|---|---|
-| ML workflow: retrain → evaluate → gate, triggered by GitHub Actions | How it works + how to run it: [ML workflow](#ml-workflow-vertex-ai-pipelines). Evidence + gate reasoning: [`docs/evidence/ms5/1_ml_pipeline/`](docs/evidence/ms5/1_ml_pipeline/README.md): `full_blocked_*.png` (a full retrain scored 0.8959, blocked: production kept), `pass_gate_graph_and_log.png` (PASS, adapter promoted), `action_run.png` + `action_triggered_*.png` (a push started the pipeline through GitHub Actions), `action_run_main.png` + `main_run_*.png` (merging to `main` started a full retrain: 0.8987, blocked) |
-| CI/CD: unit tests in every container, integration tests on every pull request, coverage + what lacks tests | How it works: [docs/ci-cd.md](docs/ci-cd.md). Evidence in [`docs/evidence/ms5/2_ci/`](docs/evidence/ms5/2_ci/): `pr_checks.png` (CI on a pull request: every job runs on the branch merged with `main`, before merging), `coverage_api.png` / `coverage_ingester.png` / `coverage_patients.png` / `coverage_frontend.png` (coverage in each build's log: api 91%, ingester 89%, patients 92%, frontend 98.9% lines; the build fails under 85%). Modules and functions without tests: [`untested_modules.md`](docs/evidence/ms5/2_ci/untested_modules.md) |
-| Kubernetes deployment + manual scaling (replicas and load up and down, commands, recording) | The app is deployed on **GKE Autopilot** (Pulumi + KEDA, scales 0–3 pods). Summary: [Kubernetes deployment and scaling demo](#kubernetes-deployment-and-scaling-demo) below. Commands and steps: [`docs/scaling-demo.md`](docs/scaling-demo.md). Recording: [video on Google Drive](https://drive.google.com/file/d/1mX7rmBoxp4mO3Gtsg5cRnMtTM0TZ3bSy/view?usp=sharing) |
 
 ### Kubernetes deployment and scaling demo
 
