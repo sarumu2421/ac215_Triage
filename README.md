@@ -83,7 +83,7 @@ The simplified overview from the video. Full diagrams (architecture, data flow, 
 
 ### What's new
 
-- **My Profile: saved results.** On Candidate Trials, **Save results** keeps the patient's full match result (top 3 with every criterion verdict, #4–10) and the Review Queue answers on the user's profile (it asks to save the patient first if needed; later Review Queue answers update the saved copy automatically). **My Profile** (account menu, top right) lists the user's **saved results** and **saved patients** in collapsible cards; opening a saved result shows Candidate Trials again instantly, without re-running matching. API: `GET` / `POST /matches`, `PUT /matches/{match_id}` (own results only). Details: [`api`](#api-http-api) and [`frontend`](#frontend-web-app).
+- **My Profile: saved results.** On Candidate Trials, **Save results** keeps the patient's full match result (top 3 with every criterion verdict, #4–10) and the Review Queue answers on the user's profile (it asks to save the patient first if needed; later Review Queue answers update the saved copy automatically). **My Profile** (account menu, top right) lists the user's **saved results** and **saved patients** in collapsible cards; opening a saved result shows Candidate Trials again instantly, without re-running matching. API: `GET` / `POST /matches`, `PUT /matches/{match_id}` (own results only). Details: [`api`](src/api/README.md#api-http-api) and [`frontend`](src/frontend/README.md#frontend-web-app).
 - **Security fix: production frontend (Dec 11, 2026).** The deployed frontend was running the Vite *dev server*, and a known Vite bug let an attacker run a crypto miner in the frontend pod for about 4 minutes (no secrets were in that pod, and the audit logs show nothing else was touched). Fixes:
   - the image now builds the app (`vite build`) and serves the static files with **nginx** (unprivileged, no Node);
   - Vite is updated to **5.4.21**;
@@ -117,13 +117,20 @@ To test it by hand:
 - **Coverage only counts files the tests import.** Training and evaluation scripts (`train/task.py`, `eval/predict_qwen.py`, `eval/score_qwen.py`) and the pipeline builder (`workflow/cli.py`) have no unit tests; they are checked end to end by running the pipeline. Full list: [`untested_modules.md`](docs/evidence/ms5/2_ci/untested_modules.md).
 
 **Matching (RAG + Gemini)**
-- TODO
+- **Slow:** a match takes ~25–90 s, mostly Gemini judging every criterion of 10 trials, plus retries when Vertex is busy (429).
+- **Not fully repeatable:** verdicts can differ between runs even at temperature 0. Saved results keep what the coordinator reviewed.
+- **Retrieval finds related criteria, not satisfied ones.** For example, a HER2-positive patient can retrieve a "HER2-low" criterion. The Gemini checks catch this, but a trial that is never retrieved is never judged.
+- **Breast cancer only:** the snapshot holds only open breast cancer trials, and the patient form only has breast-cancer fields.
 
 **Deployment and scaling (Kubernetes)**
-- TODO
+- **Cold starts:** after 5 idle minutes the pods scale to 0, and the next page load takes ~30 s (up to ~3 min if Autopilot has to add a node).
+- **Cloud SQL is started and stopped by hand** to save cost. While it's off, `/health` returns 503 and matching fails.
+- **Manual `kubectl` changes aren't undone by Pulumi.** It compares against its saved state, not the live cluster, so a deployment scaled by hand stays that way until it's scaled back.
+- **The domain is `sslip.io`**, a free hostname based on the IP, instead of a real domain.
 
 **App and frontend**
-- TODO
+- **The plain-language `patient_explanation` isn't shown yet**, only the coordinator's clinical reasoning.
+- **Saved results are a snapshot.** They aren't re-checked when trials change.
 
 **Data**
 - **Only tested on synthetic patients.** All patients are LLM-generated (`data/patients/chatgpt_patients.json`) or built to match known trials (the matching validation set); no real patient records were used. Triage is a screening aid, not medical advice: the final eligibility decision stays with the care team.
@@ -136,7 +143,7 @@ To test it by hand:
 
 ### What's new
 
-- **Full app, end to end.** The React frontend now has a home page, login (Firebase: Google or email + password), saved patients ("My Patients"), and the 3 steps Patient Profile → Candidate Trials → Review Queue, with a loading bar while matching runs and visible error / empty states. Screenshots: `docs/evidence/ms4/3_frontend/`. Details: [`frontend`: web app](#frontend-web-app).
+- **Full app, end to end.** The React frontend now has a home page, login (Firebase: Google or email + password), saved patients ("My Patients"), and the 3 steps Patient Profile → Candidate Trials → Review Queue, with a loading bar while matching runs and visible error / empty states. Screenshots: `docs/evidence/ms4/3_frontend/`. Details: [`frontend`: web app](src/frontend/README.md#frontend-web-app).
 - **API extended for the full app.** Every route except `/` and `/health` checks the user's Firebase login token (`Authorization: Bearer <token>`, `src/api/auth.py`). New `POST /patients` + `PUT /patients/{patient_id}` save a patient; each user only sees their own saved patients plus the synthetic ones. All routes: design doc section 7 and `<base URL>/docs`.
 - **CI on every push** (GitHub Actions, `.github/workflows/ci.yml`): ruff lint → each service's docker build runs its unit tests + coverage (the build fails under 85%) → the whole app starts in compose (test Postgres + fake Gemini) for smoke, integration and Playwright e2e tests. On the `integrate` branch it also runs an acceptance test (real Cloud SQL + real Gemini, non-blocking) and pushes the 4 images to Artifact Registry, tagged with the commit. Full reference: [docs/ci-cd.md](docs/ci-cd.md).
 - **CD to Kubernetes.** Pushing to `deploy` runs `pulumi up`: GKE Autopilot, KEDA scale-to-zero, an internal NGINX edge, and an HTTPS Gateway (Google-managed certificate, TLS 1.2/1.3 only, `http://` redirects). See [Deploying to Kubernetes](#deploying-to-kubernetes-gke--pulumi).
@@ -247,7 +254,6 @@ If something goes wrong, you get a 404 for a trial or patient ID that doesn't ex
 
 **Tests:** we have 67 tests in `src/api/tests/` and they all pass. To run them: `cd src/api && uv run --python 3.12 pytest`. They call the endpoints with FastAPI's `TestClient` and use a temporary local Postgres with pgvector (`pgserver`) that we fill with fake trials, criteria and embeddings, so you don't need Cloud SQL or Gemini to run them.
 
-
 ---
 
 ## Prerequisites
@@ -312,6 +318,15 @@ docker compose --profile jobs up --build
 ```
 
 This starts `cloud-postgres`, then runs `patients`, `ingester`, `llm-parser` and `embedder`. `llm-parser` and `embedder` start after `ingester` exits successfully. `api` waits until `ingester` exits successfully, so it never serves an empty database. `api` does not wait for `llm-parser`, because criteria without a Qwen result are served with empty `llm_types`/`llm_items`. If `ingester` fails, `api` does not start. `patients` loads the synthetic patients alongside the other jobs. Nothing waits on it; until it has run, the frontend's "Load synthetic patient" dropdown is empty.
+
+### Using the app
+
+1. **Sign in** (Google or email + password), then open **Patient Profile**. Fill in the form, or load a synthetic patient or one of **My patients** from the dropdown. Leave a field blank if it's unknown. **Save patient** keeps it for later.
+2. **Find Candidate Trials** (~25–90 s). You get the top 3 trials, each with a decision (Confirmed / Needs review / Not a match), the clinical reasoning, and collapsible inclusion and exclusion verdicts. Trials #4–10 are listed below.
+3. **Review Queue:** answer the criteria the model marked unknown. Each trial's status updates.
+4. **Save results** stores the match and your answers. **My Profile** (top right) lists saved results and saved patients.
+
+Screenshots of each step: [`docs/evidence/ms4/3_frontend/`](docs/evidence/ms4/3_frontend/). API endpoints with example requests and output: [Working API: endpoints and examples](#5-working-api-endpoints-and-examples).
 
 ### Individual commands
 
@@ -417,7 +432,7 @@ Notes:
 
 ### Loading trial data in the cloud (one Vertex AI job)
 
-The steps above run on your own machine, and step 3 (Qwen tagging) is slow without a GPU. `src/ingester/submit_ingest_job.sh` runs the whole data pipeline as **one Vertex AI custom job** instead, on `n1-standard-4` + 1 × NVIDIA T4, using the `ingester-train` image (the same image as [training](#run-it-on-vertex-ai)):
+The steps above run on your own machine, and step 3 (Qwen tagging) is slow without a GPU. `src/ingester/submit_ingest_job.sh` runs the whole data pipeline as **one Vertex AI custom job** instead, on `n1-standard-4` + 1 × NVIDIA T4, using the `ingester-train` image (the same image as [training](src/ingester/README.md#model-training-run-it-on-vertex-ai)):
 
 1. **Load + split** (`main.py`): reads the versioned trial snapshot (`dataset_v1`, from the bucket) and saves each trial and each single criterion to Cloud SQL.
 2. **Tag** (`llm_parse.py`): the fine-tuned Qwen (LoRA adapter `n1500`, read from the bucket, prompt v4) tags every new criterion, in batches of 24.
@@ -461,7 +476,6 @@ Why it matters here: ClinicalTrials.gov changes daily, so the same search return
 | Synthetic patients | `data/patients/` (`data/patients.dvc`) | LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) | `chatgpt_patients.json`, 100 patients |
 | Training set | `data/train/` (`data/train.dvc`) | `src/ingester/train/make_train_set.py` (rows) + `train/gemini_label.py` (labels) | `criteria.csv` (1,500 criteria, 1 per trial, seed 3150, no eval trials) + `labels_v4.csv` (Gemini `gemini-3.8-flash` labels with prompt v4). Version `train_v1` |
 | Eval set | `data/eval/` (`data/eval.dvc`) | Hand-labeled by the team (test rows drawn by `src/ingester/eval/make_eval_set.py --add`) | `criterion_labels.csv` = dev, 50 criteria; `criterion_labels_batch2.csv` = test, 100 new criteria (1 per trial, no overlap w dev). Each labeled for 5 types, plus each labeler's notes. Version `eval_v2.1` (label fixes to match the v4 rules) |
-
 
 Current version: **`dataset_v1`** = trial snapshot `ctgov-2026-10-16` (3,264 trials, CT.gov data as of 2026-10-16).
 
@@ -529,127 +543,16 @@ docker compose run --rm data-versioning dvc pull
 - Listens on `0.0.0.0`, so other containers reach the database at `cloud-postgres:5432`.
 - Healthcheck: the proxy's built-in `/readiness` endpoint on port 9090. Every service that uses the database (`api`, `ingester`, `llm-parser`, `embedder`, `patients`) waits for it to be healthy before starting.
 
-### `api`: HTTP API
+Each container has its own README with the details: scripts or routes, mounts, dependencies and commands.
 
-- FastAPI, served by `uvicorn app:app` on port **8000**.
-- **Login required:** every route except `GET /` and `GET /health` needs a Firebase login token (`Authorization: Bearer <id token>`, sent by the frontend); without one → 401. `auth.py` checks the token with Google's public keys against the Firebase project (= `GCP_PROJECT`). `AUTH_DISABLED=1` turns this off (local dev and CI tests only).
-- Endpoints in `app.py`: `GET /` (placeholder) and `GET /health` (checks the database connection and that GCP credentials match `GCP_PROJECT`, and returns `version`: the deployed commit tag on GKE from `APP_VERSION`, `dev` elsewhere).
-- `trials_api.py`: `GET /trials` and `GET /trials/{nct_id}` (trial list, and one trial with its criteria, keyword tags and Qwen results).
-- `patients_api.py`: patients, per user. Saved patients have an `owner_id` (the Firebase user); synthetic ones have none and are shared, read-only.
-  - `GET /patients`: the synthetic patients + **the signed-in user's saved ones** (`mine: true`, `label` = the Patient ID they typed), as full records (same shape as `chatgpt_patients.json`). The frontend's patient dropdown uses it.
-  - `POST /patients`: save the form for the signed-in user. Gets a generated id (`U-xxxxxxxx`). Needs a Patient ID (422 without one); the same Patient ID twice for one user → 409 (not case-sensitive; other users can reuse it).
-  - `PUT /patients/{patient_id}`: update one of your own saved patients (404 for synthetic or someone else's).
-  - `GET /patients/{patient_id}/criteria` and `/match` return 404 for another user's patient.
-- `matches_api.py`: **saved results** for the profile page, stored in the `saved_matches` table (`src/patients/schema.sql`): the patient as matched + the full `POST /patients/match` response + the Review Queue answers. Each belongs to the user and to one of their saved patients (deleted along with it).
-  - `GET /matches`: the signed-in user's saved results, most recently changed first.
-  - `POST /matches` (`{patient_id, patient, result, answers}`): save one. 404 ("save the patient first") unless `patient_id` is one of the user's saved patients; 422 if `result` isn't a match response.
-  - `PUT /matches/{match_id}` (`{answers}`): replace the saved Review Queue answers (404 for someone else's).
-- `retrieval_api.py` (RAG retrieval): the top-k inclusion criteria most similar to a patient, by cosine similarity over `criterion_embeddings` (filled by `embedder`).
-  - `POST /patients/criteria?k=30`: body is the patient JSON (same shape as `chatgpt_patients.json` and the frontend's `toPatient()`). Retrieval only; the frontend calls `POST /patients/match`, which runs this as its first step. The patient doesn't need to be in the DB.
-  - `GET /patients/{patient_id}/criteria?k=30`: the same search for a patient already in the `patients` table, e.g. `curl localhost:8000/patients/P001/criteria`.
-  - How it works: the patient fields are turned into one text (`query_text` in the response), embedded with `gemini-embedding-2` on Vertex AI as a `task: search result | query: …`, then matched with pgvector's `<=>` operator. Each result has `rank`, `similarity`, the criterion (`criterion_id`, `section`, `position`, `text`) and its trial (`nct_id`, `brief_title`, `overall_status`, `phase`).
-  - The model, dimensions and sections must match `embed_criteria.py`; they are copied as constants because containers can't import each other's code. Needs the same Vertex setup as `embedder` (Agent Platform User role).
-  - Retrieval finds criteria *about* the same things as the patient, not criteria the patient *meets*. E.g. a HER2-positive patient can retrieve a "HER2-low" criterion. Judging pass/fail is done by matching (below).
-- `matching_api.py` (trial matching): `POST /patients/match` (patient JSON body) and `GET /patients/{patient_id}/match`. Five steps:
-  1. **Retrieve** the top-k inclusion criteria (`retrieval_api.py`).
-  2. **Semantic score** per trial: the sum of its retrieved similarities divided by its total inclusion criteria. The best `MAX_CANDIDATES` (10) trials move on.
-  3. **Inclusion check:** Gemini judges every inclusion criterion of each candidate (`met` / `not_met` / `unknown`, with a reason). Trials run in parallel (`MAX_PARALLEL` = 5). Each trial gets a tier: `likely_eligible` (all met), `needs_review` (some unknown) or `likely_excluded` (any not met).
-  4. **Best pick:** Gemini ranks the candidates from steps 2 and 3 and picks the best, with reasoning (`inclusion_pick`).
-  5. **Confirmation:** Gemini gets the patient and all of the top `MAX_CONFIRM_TRIES` (3) trials' criteria, including exclusion. It judges each exclusion criterion (`applies` / `does_not_apply` / `unknown`), decides `confirmed` / `needs_review` / `not_confirmed`, and writes `clinical_reasoning` (for the coordinator) and `patient_explanation` (plain language, for the patient). The three trials run in parallel; `match` is the best-ranked one that isn't rejected, and `match.tried[]` has the full result (decision, `clinical_reasoning`, exclusion verdicts) of all three, in ranking order. If all are rejected, it's `no_match` with a fixed message, and `tried[]` explains each.
-  - The decision rules are enforced in code, not only by the model: an exclusion that applies, an inclusion not met, or no inclusion met at all always gives `not_confirmed` (`decision_overridden` shows when the model was too lenient).
-  - Model: `gemini-3.8-flash` on Vertex (env `MATCH_MODEL`), with structured JSON output, temperature 0 and `thinking_level` `low` (env `MATCH_THINKING_LEVEL`). `low` gave the same verdicts as `high` in about 4 s instead of 30–50 s per call. Vertex 429s (busy shared capacity) are retried with backoff.
-  - Takes about 25–90 s per patient, mostly the inclusion check and 429 retries. `timings_s` in the response shows the time per step. Verdicts can differ between runs even at temperature 0.
-  - Not medical advice: `patient_explanation` defers the final decision to the patient's care team.
-- **Try it in the terminal:** `try_match.py` runs the same matching for one patient and prints each step: the embedded patient text, the top-k criteria, the candidate table, the inclusion verdicts, the exclusion verdicts, the final result and the timings. Progress logs print while it runs. With Cloud SQL on, from `ac215_Triage/`:
-  ```bash
-  docker compose up -d cloud-postgres
-  docker compose run --rm --no-deps api python try_match.py P001                  # full matching (~25-90 s)
-  docker compose run --rm --no-deps api python try_match.py P001 --retrieval-only # vector search only (~1 s)
-  docker compose run --rm --no-deps api python try_match.py my_patient.json --save out.json
-  ```
-  When the API is serving requests, the same progress logs show in `docker compose logs -f api`.
-- All routes are listed at http://localhost:8000/docs.
-- Mounts: `../secrets → /secrets`, `./src/api → /app`. Code edits show up in the container without rebuilding. Add `DEV=1` for auto-reload.
-- Healthcheck: calls `/health` from inside the container.
-- Dependencies: `fastapi`, `uvicorn[standard]`, `psycopg[binary]`, `google-auth[requests]`, `google-genai`. Dev: `pytest`, `pgserver`, `httpx`.
-
-### `ingester`: data ingestion job
-
-- Pipeline scripts:
-  - `fetch_trials.py`: pulls studies from the ClinicalTrials.gov v2 API (8 protocol modules), paging through every result
-  - `snapshot_trials.py`: saves every open breast cancer trial as a versioned snapshot in `data/ctgov/` (see [Data versioning](#data-versioning))
-  - `split_criteria.py`: splits eligibility text into individual inclusion/exclusion criteria
-  - `classify_criteria.py`: multi-label keyword/regex tagging of criteria (negation, temporal, …)
-  - `load_db.py`: applies `schema.sql` and loads a trial into Postgres (`python load_db.py <NCT_ID>`); stores phase, brief summary, conditions and `snapshot_id` per trial
-  - `stress_test.py`: runs the splitter over ~200 trials and flags suspicious splits
-- `main.py` (the default command) loads trials from the snapshot in `data/ctgov/` (checking its sha256 first), records the snapshot in the `snapshots` table and stamps each trial with its `snapshot_id`. `MAX_TRIALS` sets how many: default 10, `all` for every trial (the snapshot is sorted by NCT ID, so a limit loads the same trials every run). With no snapshot, it falls back to fetching live from CT.gov (`snapshot_id` null). Each run also applies `schema.sql`, which adds new columns and tables (e.g. `trials.phase`, `snapshots`, `llm_criteria`) to an existing database.
-- Mounts: `../secrets → /secrets`, `./src/ingester → /app`, `./docker-volumes/data → /data` (not used by the current code), `./data → /versioned-data` (`SNAPSHOT_DIR=/versioned-data/ctgov`).
-- Dependencies: `requests`, `psycopg[binary]`, `google-genai` (Gemini on Vertex AI, for `embedder`). Dev: `pytest`, `pgserver`.
-
-### `llm-parser`: Qwen criterion parsing
-
-- Same code and Dockerfile as `ingester`. It is built as its own image (`triage-llm-parser`) with the build arg `UV_SYNC_ARGS="--group llm"`, which adds `torch` and `transformers`. The plain ingester image stays small.
-- Default command: `python llm_parse.py`. It parses every criterion in the DB that has no result for the current model and prompt version, and skips the rest.
-- Mounts: `../secrets → /secrets`, `./src/ingester → /app` and `./docker-volumes/hf-cache → /home/app/.cache/huggingface`. The ~3 GB Qwen download happens only on the first run.
-- Docker on a Mac has no GPU access, so the model runs on CPU in float32. That is much slower than running it natively with `mps`.
-- **Fine-tuned model:** `--prompt <prompt file>` and `--adapter <LoRA adapter dir>` run the fine-tuned Qwen instead (see [Model training](#model-training-lora-fine-tuning-on-vertex-ai)). Results are saved under their own `model` (`Qwen/Qwen2.5-1.5B-Instruct+lora_n<N>`) and `prompt_version`, next to the base-Qwen rows. It checks the adapter's `train_config.json` and stops if the prompt doesn't match the one it was trained with. The `llm-parser` image doesn't have `peft`, so run it natively (Apple GPU), with the Cloud SQL proxy open on your machine:
-  ```bash
-  # from ac215_Triage/: the proxy, reachable on localhost:5432
-  docker compose run -d -p 5432:5432 --name triage-db-local cloud-postgres
-  # from src/ingester/: the adapter from the bucket, then every criterion without a fine-tuned result (~3.8 s each on an M-series Mac)
-  gcloud storage cp "gs://ac215-triage-data/train/runs/qwen-lora-n1500-1107-1807/model/*" train/adapters/qwen-lora-n1500-1107-1807/
-  DB_HOST=localhost uv run --env-file ../../.env --group llm --group train python llm_parse.py \
-    --prompt prompts/prompt_v4.py --adapter train/adapters/qwen-lora-n1500-1107-1807
-  # add a trial ID to do one trial, or --limit 5 to try a few
-  docker rm -f triage-db-local
-  ```
-  On 2026-11-08 this tagged all 8,658 criteria in Cloud SQL (8,630 valid JSON) in about 9 hours.
-
-### `embedder`: criterion embeddings (RAG step 1)
-
-- Same image as `ingester` (`triage-ingester`). Default command: `python embed_criteria.py`. `python embed_criteria.py <NCT_ID>` embeds one trial only.
-- Embeds each **inclusion** criterion's text with `gemini-embedding-2` (768 dimensions; which sections get embedded is `SECTIONS` in `embed_criteria.py`) and saves it to `criterion_embeddings` (`criterion_id`, `model`, `text`, `embedding vector(768)`). An HNSW index on the table supports fast top-k search by cosine distance.
-- Skips criteria already embedded with the same text and model, and re-embeds a criterion when its text changes. Like `llm_criteria`, the table has no foreign key, so reloading trials doesn't delete embeddings.
-- Criteria are stored in Gemini's retrieval-document format, `title: none | text: <criterion>`. Queries searching them use `task: search result | query: <text>` (the patient query in `src/api/retrieval_api.py` does). `gemini-embedding-2` has no `task_type` setting, so the task goes in the text itself.
-- Its table lives in `embeddings_schema.sql`, not `schema.sql`, because it needs the pgvector extension (`create extension vector`). Cloud SQL and the test Postgres (`pgserver`) have it. A plain `postgres:16` container doesn't; use `pgvector/pgvector:pg16`.
-- Calls Gemini through **Vertex AI** (now named "Agent Platform" in the GCP console), so usage is billed to the GCP project and covered by GCP credits. It logs in with the same service-account key as the other services, so no API key is needed. Requirements: the **Agent Platform API** (`aiplatform.googleapis.com`) enabled, and the **Agent Platform User** role (`roles/aiplatform.user`) on the service account.
-- On Vertex, `gemini-embedding-2` takes one text per request, so it makes one call per criterion and saves every 50. On a rate limit (429), it waits as long as Gemini asks and retries.
-- We don't use a Gemini API key (AI Studio): those calls are billed to a separate Gemini prepay balance that GCP credits can't pay for.
-
-### `patients`: synthetic patient loader
-
-- The patients were generated with an LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) and saved as `data/patients/chatgpt_patients.json`, versioned with DVC like the trial snapshot (`data/patients.dvc` in git, the file in `gs://ac215-triage-data/dvc_store`; `dvc pull` fetches it): 100 patients, P001–P100. This replaces the earlier Synthea placeholder; we don't use Synthea.
-- `load_patients.py` (the default command) applies `src/patients/schema.sql` and upserts every patient into the `patients` table. Re-running updates existing rows instead of duplicating them. To load a different file in the same format: `docker compose run --rm patients python load_patients.py <file>.json`.
-- `patients` table: the fields matching filters on most (age, stage, ER/PR/HER2, ECOG, LVEF, ...) are their own columns. Nested data (treatment history, labs, metastases, surgeries, radiation) is `jsonb`. The full original record is also kept in `record`.
-- Same Dockerfile template as `ingester` (Python + uv). Dependencies: `psycopg[binary]`. Dev: `pytest`, `pgserver`.
-- Mounts: `../secrets → /secrets`, `./src/patients → /app`, `./data → /versioned-data` (read-only; `PATIENTS_FILE=/versioned-data/patients/chatgpt_patients.json`).
-
-### `data-versioning`: DVC
-
-- Runs DVC for the datasets in `data/` (adapted from the course's data-versioning tutorial). `docker compose run --rm data-versioning` opens a shell; `docker compose run --rm data-versioning dvc <command>` runs one command (`dvc pull`, `dvc add`, `dvc push`, `dvc status -c`). Git commits and tags are made on your machine, outside the container.
-- Profile `tools`: never starts with `docker compose up`, only with `docker compose run`.
-- Mounts the whole repo at `/app` (DVC writes `.dvc` pointer files and needs `.git`), `../secrets → /secrets` (read-only) and `~/.config/gcloud` (read-only).
-- Credentials: the service-account key from `GOOGLE_APPLICATION_CREDENTIALS` if set, otherwise your `gcloud auth application-default login`. The startup message says which one it uses. The service account has Storage Admin on the bucket.
-- Unlike the tutorial, no `gcsfuse` / `--privileged`: the tutorial's images start in the bucket, ours are created locally, so DVC uploads them directly.
-- Dependencies: `dvc`, `dvc-gs`.
-
-### `frontend`: web app
-
-- React 18 + Vite on port **3000** (http://localhost:3000). Locally it runs the Vite dev server (hot reload). CI and GKE run the **production image**: the built app served by nginx (see [Other Dockerfiles](#other-dockerfiles)). Pages follow the mockups from MS1: Patient Profile, Candidate Trials, Review Queue, shown in the header as numbered steps (1 › 2 › 3) that get a ✓ when done.
-- **Login** (`Login.jsx`, `AuthGate.jsx`, `firebase.js`): Firebase Authentication with **Continue with Google** or email + password (create account, forgot password). Until someone signs in, only the login page shows. The user icon in the top right shows the email and **Sign out**. Needs the `VITE_FIREBASE_*` values in `.env`; `AUTH_DISABLED=1` skips login locally. In the production image these are read when the container starts (written to `/config.js` as `window.__TRIAGE_CONFIG__`), so one image works everywhere; `firebase.js` uses them first and falls back to Vite's `import.meta.env`. Every API call sends the user's token (`apiFetch` in `src/api.js`).
-- **Patient Profile** is a form for the fields breast cancer trials check most often (demographics, stage, ER/PR/HER2, BRCA and tumor mutations, metastatic sites and CNS status, therapy history, labs, exclusion flags). A blank field means unknown and becomes `null` in the patient JSON. The dropdown fills the form from **My patients** (your saved ones) or **Synthetic patients** (the `patients` table, loaded with `docker compose run --rm patients`), via the API's `GET /patients`. **Save patient** saves the form to My patients (needs a Patient ID; **Save changes** when one of yours is loaded). Matching doesn't need saving.
-- `src/patient.js` converts between the form and patient JSON in the same shape as the synthetic patients, plus `tumor_genomics` and `flags`. **Find Candidate Trials** sends that JSON to the API's `POST /patients/match` (about 25–90 s) and opens **Candidate Trials**, which shows:
-  - a card for each of the top 3 trials from the final check, in ranking order, with its decision (Confirmed / Needs review / Not a match), the coordinator's `clinical_reasoning` and collapsible inclusion and exclusion verdicts. The best match is outlined.
-  - a "No matching trial" message when all 3 are rejected.
-  - the rest of the top 10 (#4–#10) below, with Gemini's one-line summary, marked "Needs review (exclusions not checked)".
-  - The patient-facing `patient_explanation` isn't shown yet.
-- **Review Queue** lists the criteria the model marked unknown in the top 3 trials. The coordinator answers them and clicks **Save answers**, and each trial's status (Confirmed / Needs review / Not a match) updates on both pages.
-- **Save results + My Profile** (`SaveResults.jsx`, `Profile.jsx`): **Save results** on Candidate Trials saves the result for the matched patient (if it isn't a saved patient yet, a small form asks for a Patient ID and saves it first). After that, each **Save answers** in the Review Queue also updates the saved copy; **Update saved results** appears only if that automatic update failed. **My Profile** (account menu) shows collapsible **Saved results** (best match + the top 3 statuses with the answers applied; **Open results →** reopens it without a new match) and **My Saved Patients** (**Open patient** loads it into Patient Profile).
-- No profile; waits for `api` to be healthy, so `docker compose up` starts it.
-- **Calling the API:** the browser calls `/api/...` on port 3000, and Vite's dev server forwards it to the API with `/api` stripped (`server.proxy` in `vite.config.js`; target `API_URL`, set to `http://api:8000` by compose, or `http://localhost:8000` outside Docker). Same origin for the browser, so the API needs no CORS setup. `src/api.js` has `fetchMatch(patient)` for `POST /patients/match` (full matching) and `fetchTopCriteria(patient, k)` for `POST /patients/criteria` (retrieval only). `findTrials()` in `App.jsx` calls `fetchMatch`; `fetchTopCriteria` isn't used by the UI.
-  - Production image: nginx forwards `/api/...` to `API_URL` the same way, but only if `API_URL` is set (CI sets it). On GKE it isn't set: the `triage-edge` nginx already sends `/api/...` to the API, so the frontend pod never needs to make outgoing connections.
-- Mounts (dev only): `./src/frontend → /app` (hot reload).
-- Without Docker: see [Local development environments](#frontend).
+| Container | What it does | Details |
+|---|---|---|
+| `api` | FastAPI on port 8000: trials, patients (per user), saved results, RAG retrieval and the 5-step matching pipeline. Every route except `/` and `/health` needs a Firebase login | [`src/api/README.md`](src/api/README.md) |
+| `ingester` | Loads trials from the versioned snapshot and splits their criteria. The same image runs `llm-parser` (Qwen tagging) and `embedder` (Gemini embeddings), and holds the training and eval code | [`src/ingester/README.md`](src/ingester/README.md) |
+| `patients` | Loads the synthetic patients; builds the validation set and scores the matcher | [`src/patients/README.md`](src/patients/README.md) |
+| `data-versioning` | DVC: version, push and pull the datasets in `data/` | [`src/data-versioning/README.md`](src/data-versioning/README.md) |
+| `frontend` | React + Vite app: login, Patient Profile → Candidate Trials → Review Queue, My Profile. Dev server locally, nginx in production | [`src/frontend/README.md`](src/frontend/README.md) |
+| `workflow` | Submits the Vertex AI pipelines (retrain, eval); see [ML workflow](#ml-workflow-vertex-ai-pipelines) | [`src/workflow/README.md`](src/workflow/README.md) |
 
 ---
 
@@ -880,47 +783,9 @@ Smaller runs use the first N rows, so the 500 set is inside the 1,000 set, which
 - **Saves** the adapter + `train_config.json` (prompt version, n_train, settings, minutes, peak GPU memory) to `AIP_MODEL_DIR`, i.e. `gs://ac215-triage-data/train/runs/<run>/model/`. `predict_qwen.py` and `llm_parse.py` read `train_config.json` to check they use the prompt the adapter was trained with.
 - **W&B:** each run logs loss, learning rate and epoch per step, plus its config, to project `ac215-triage` (entity `sarumu2421-harvard-university`). Needs `WANDB_API_KEY` in the repo's `.env`.
 
-### Run it on Vertex AI
+### Run it and evaluate
 
-Each run is a Vertex AI **custom job** on `n1-standard-4` + 1 × NVIDIA T4, running the `ingester-train` image (the ingester code with the `llm` + `train` (+ `eval`) dependency groups). Vertex starts a machine, runs `task.py`, saves the adapter and deletes the machine.
-
-```bash
-# 1. build + push the image, tagged with the commit
-cd src/ingester
-# SKIP_TESTS=1: the tests crash under x86 emulation on a mac - they run in ci on every push instead
-docker build --platform linux/amd64 --build-arg SKIP_TESTS=1 --build-arg UV_SYNC_ARGS="--group llm --group train" \
-  -t us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:$(git rev-parse --short HEAD) .
-docker push us-central1-docker.pkg.dev/ac215-triage/triage-artifact-repo/ingester-train:$(git rev-parse --short HEAD)
-
-# 2. submit a run, from ac215_Triage/: <image tag> <n_train> [extra task.py args]
-bash src/ingester/train/submit_job.sh e470902 1500
-bash src/ingester/train/submit_job.sh e470902 500 --max-steps 10    # quick test (~5 min)
-REGION=us-east1 bash src/ingester/train/submit_job.sh e470902 1000  # a 2nd run at the same time
-
-# 3. follow it: Vertex AI -> Training -> Custom jobs (pick the region), or
-gcloud ai custom-jobs list --region us-central1
-```
-
-- **Permissions:** you need **Service Account User** on `triage-service-acc` (the job runs as it), or the submit fails with "actAs".
-- **GPU quota:** 1 T4 in `us-central1` and 1 in `us-east1`, so 2 runs can go at once. A job waits in "Pending" for 5–10 min while Vertex finds a machine.
-- **`LD_LIBRARY_PATH`:** `submit_job.sh` sets it to `/usr/local/nvidia/lib64` (where Vertex mounts the GPU driver). Our `python:3.12-slim` image doesn't look there otherwise, so PyTorch can't see the GPU, and `task.py` stops ("no gpu on vertex") instead of training on the CPU. It also sets `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` to avoid running out of GPU memory on long examples.
-- **Time / cost:** n500 35 min, n1000 56 min, n1500 82 min (peak GPU memory 9.5 GB); a few dollars in total for the 3 runs.
-- **No multi-GPU training:** we didn't need it. Qwen2.5-1.5B with LoRA fits on one T4 (peak 9.5 GB), and the longest run took 82 min.
-- Try it locally first (no GPU needed, 2 steps on 8 rows): `uv run --group llm --group train python train/task.py --n-train 8 --max-steps 2 --no-wandb`
-
-### Evaluate
-
-```bash
-# from src/ingester: copy an adapter down, predict the 150 eval criteria, score dev + test
-gcloud storage cp "gs://ac215-triage-data/train/runs/qwen-lora-n1500-1107-1807/model/*" train/adapters/qwen-lora-n1500-1107-1807/
-uv run --group llm --group train python eval/predict_qwen.py --prompt prompts/prompt_v4.py \
-  --adapter train/adapters/qwen-lora-n1500-1107-1807          # -> eval/predictions/qwen_v4_lora_n1500.csv
-uv run python eval/score_qwen.py eval/predictions/qwen_v4_lora_n1500.csv   # add --wandb to log it
-
-# 95% bootstrap CIs (5,000 resamples of the test set) + paired comparisons, -> eval/bootstrap_ci.csv
-uv run python eval/bootstrap_ci.py eval/predictions/qwen_v4.csv eval/predictions/qwen_v4_lora_n500.csv \
-  eval/predictions/qwen_v4_lora_n1000.csv eval/predictions/qwen_v4_lora_n1500.csv eval/predictions/gemini_v4.csv
-```
+Training runs as a Vertex AI custom job on a T4 GPU (`src/ingester/train/submit_job.sh`), and `eval/predict_qwen.py` + `eval/score_qwen.py` score an adapter on the eval set. Commands, permissions, GPU quota and cost: [`src/ingester/README.md`](src/ingester/README.md#model-training-run-it-on-vertex-ai).
 
 ### Results
 
@@ -1012,17 +877,7 @@ To try another prompt or a fine-tuned adapter in the Eval pipeline, change `PRED
 
 ### Setup and rebuilding
 
-- **GCP (once):**
-  - `triage-service-acc` needs Agent Platform User, Storage Admin, Service Account User, Artifact Registry Writer and Logs Writer.
-  - Whoever submits needs Cloud Build Editor, Service Account User and Service Usage Consumer.
-  - For the GitHub Action, `github-ci` needs Agent Platform User, Storage Object Admin on the bucket, and Service Account User on `triage-service-acc`.
-  - Upload the two label files from `data/eval/` to `gs://ac215-triage-data/eval/`. Upload them again whenever the labels change (a new `data/eval.dvc`), because the pipeline scores against this copy.
-- **Rebuild the image** after changing anything in `src/ingester/`, since the image holds a copy of the code. After committing (the tests run inside the build):
-  ```bash
-  gcloud builds submit src/ingester --config src/ingester/cloudbuild.yaml --substitutions _TAG=$(git rev-parse --short HEAD)
-  ```
-  Then update `INGESTER_IMAGE` in `src/workflow/docker-shell.sh`. On `main` that starts a retrain. Changes to `cli.py` don't need a rebuild.
-- The compiled pipelines (`src/workflow/*.yaml`) contain the W&B key, so they are git-ignored.
+One-time GCP roles, uploading the eval labels, and rebuilding the `ingester-train` image after code changes: [`src/workflow/README.md`](src/workflow/README.md#setup-and-rebuilding).
 
 ---
 
