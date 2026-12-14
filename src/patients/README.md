@@ -1,7 +1,14 @@
-patients service (synthetic patient loader)
+# patients: synthetic patient loader
 
-Loads the LLM-generated synthetic patients (`chatgpt_patients.json`, prompt in `chatgpt_patients_prompt.md`) into the `patients` table (`schema.sql`).
-Setup and run instructions: see the main [README](../../README.md). Run with `docker compose run --rm patients`.
+Loads the LLM-generated synthetic patients into the `patients` table, builds the matching validation set, and scores the matcher. Run with `docker compose run --rm patients`. Setup and running: main [README](../../README.md).
+
+## Details
+
+- The patients were generated with an LLM (prompt in `src/patients/chatgpt_patients_prompt.md`) and saved as `data/patients/chatgpt_patients.json`, versioned with DVC like the trial snapshot (`data/patients.dvc` in git, the file in `gs://ac215-triage-data/dvc_store`; `dvc pull` fetches it): 100 patients, P001–P100. This replaces the earlier Synthea placeholder; we don't use Synthea.
+- `load_patients.py` (the default command) applies `src/patients/schema.sql` and upserts every patient into the `patients` table. Re-running updates existing rows instead of duplicating them. To load a different file in the same format: `docker compose run --rm patients python load_patients.py <file>.json`.
+- `patients` table: the fields matching filters on most (age, stage, ER/PR/HER2, ECOG, LVEF, ...) are their own columns. Nested data (treatment history, labs, metastases, surgeries, radiation) is `jsonb`. The full original record is also kept in `record`.
+- Same Dockerfile template as `ingester` (Python + uv). Dependencies: `psycopg[binary]`. Dev: `pytest`, `pgserver`.
+- Mounts: `../secrets → /secrets`, `./src/patients → /app`, `./data → /versioned-data` (read-only; `PATIENTS_FILE=/versioned-data/patients/chatgpt_patients.json`).
 
 ## Validation set (`generate_validation_patients.py`)
 
