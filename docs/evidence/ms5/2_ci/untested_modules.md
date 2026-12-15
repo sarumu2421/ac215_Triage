@@ -1,15 +1,15 @@
 # what lacks tests (ms5)
 
-numbers from ci on main (run 47708988373, `Merge pull request #20`, 2026-12-06). every image runs its tests in
+numbers from the latest ci run (the `coverage_*.png` screenshots below). every image runs its tests in
 its docker build (`pytest --cov` / `vitest --coverage`) and the build fails under 85% (`min_cov` in
 `.github/workflows/ci.yml`). ci runs on every push (all branches but `deploy`) and every pull request.
 
 | service | coverage (statements) | min enforced |
 |---|---|---|
-| api | 91% | 85% |
-| ingester | 89% | 85% |
-| patients | 92% | 85% |
-| frontend | 98.9% (lines), 91.7% branches | 85% |
+| api | 92% (91.75%) | 85% |
+| ingester | 89% (88.69%) | 85% |
+| patients | 92% (91.53%) | 85% |
+| frontend | 99.07% (lines), 91.97% branches | 85% |
 
 ci on a pull request: `pr_checks.png` (pr #21 - every job runs twice, `(push)` = the branch alone,
 `(pull_request)` = the branch merged w main, before merging. push/acceptance jobs skip: integrate only)
@@ -27,10 +27,10 @@ scripts no test imports aren't in the % at all - they're listed under "no tests"
 | `src/ingester/classify_criteria.py` | 53% | keyword tagger, called by `load_db.py` at load time (qwen tags come after); some keyword rules not hit by tests |
 | `src/ingester/split_criteria.py` | 71% | main split path tested; some text-format branches not |
 | `src/ingester/fetch_trials.py` | 79% | api fetch tested w fakes; some branches not |
-| `src/api/app.py` | 80% | routes tested via the api modules; some app setup lines not |
-| `src/frontend/src/api.js` | 84% | lines 45-55 = `fetchTopCriteria`, not called from the ui (match does retrieval itself) |
+| `src/api/app.py` | 81% | routes tested via the api modules; some app setup lines not |
 
-everything else in coverage is >= 86% (most 90-100%).
+everything else in coverage is >= 86% (most 90-100%). the lowest frontend file is `src/frontend/src/api.js` at 89%: its uncovered lines
+45-55 are `fetchTopCriteria`, which the ui doesn't call (match does retrieval itself).
 
 ## no tests (not imported by any test)
 
