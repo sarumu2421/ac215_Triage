@@ -1,4 +1,4 @@
-# ac215_Triage
+# Triage
 
 Finding a clinical trial for a patient means reading the eligibility criteria of hundreds of trials by hand. **Triage** helps a clinical research coordinator do this in minutes. The coordinator enters a patient, and Triage returns the best-fitting open breast cancer trials. For each trial it gives a verdict and a reason for **every** criterion, and it lists the questions the patient's record can't answer yet. Under the hood, a fine-tuned Qwen2.5-1.5B tags each trial criterion, Gemini embeds the criteria for search (RAG) and judges the candidate trials, and everything is stored in Cloud SQL (Postgres + pgvector).
 
@@ -89,13 +89,6 @@ The simplified overview from the video. Full diagrams (architecture, data flow, 
 ### What's new
 
 - **My Profile: saved results.** On Candidate Trials, **Save results** keeps the patient's full match result (top 3 with every criterion verdict, #4–10) and the Review Queue answers on the user's profile (it asks to save the patient first if needed; later Review Queue answers update the saved copy automatically). **My Profile** (account menu, top right) lists the user's **saved results** and **saved patients** in collapsible cards; opening a saved result shows Candidate Trials again instantly, without re-running matching. API: `GET` / `POST /matches`, `PUT /matches/{match_id}` (own results only). Details: [`api`](src/api/README.md#api-http-api) and [`frontend`](src/frontend/README.md#frontend-web-app).
-- **Security fix: production frontend (Dec 11, 2026).** The deployed frontend was running the Vite *dev server*, and a known Vite bug let an attacker run a crypto miner in the frontend pod for about 4 minutes (no secrets were in that pod, and the audit logs show nothing else was touched). Fixes:
-  - the image now builds the app (`vite build`) and serves the static files with **nginx** (unprivileged, no Node);
-  - Vite is updated to **5.4.21**;
-  - a Kubernetes **NetworkPolicy blocks all outgoing traffic** from the frontend pods;
-  - the pods run as non-root with all Linux capabilities dropped and no service-account token.
-
-  Local `docker compose up` still uses the dev server (hot reload). Details: [`frontend` Dockerfile](docs/development.md#other-dockerfiles) and [Deploying to Kubernetes](#deploying-to-kubernetes-gke--pulumi).
 - **Automated retraining with a deploy gate.** A second Vertex AI pipeline, **Train → Predict → Score → Gate**, retrains the LoRA adapter, scores it on the 100 held-out test criteria, and promotes it to `gs://ac215-triage-data/production/` only if test macro F1 ≥ 0.90 **and** ≥ the production model's F1 − 0.02. Otherwise the Gate step fails and production is unchanged. GitHub Actions (`.github/workflows/ml-pipeline.yml`) starts it when the training data or the training code changes on `main`. See [ML workflow](#ml-workflow-vertex-ai-pipelines).
 
 ### Kubernetes deployment and scaling demo
@@ -447,7 +440,7 @@ cd src/frontend && npm test          # vitest + coverage (unit + component tests
 | smoke + integration + e2e (`tests/`, whole app in compose) | 17 (6 + 6 + 5) | — |
 | acceptance (1 validation patient, real Cloud SQL + Gemini) | 1 | — |
 
-Numbers from the CI run on `main` at `a4ce87d` (Dec 1), rechecked Dec 11 after the production-frontend change (frontend 88 tests, 99.07% lines; the whole-app tests now run against the nginx production image). Each build job's log has the full coverage table per file.
+Numbers from the latest CI run (screenshots in [`docs/evidence/ms5/2_ci/`](docs/evidence/ms5/2_ci/)). Each build job's log has the full coverage table per file.
 
 - API tests run with login off by default (`src/api/tests/conftest.py`); `test_auth.py` tests login itself, and `as_user("alice")` picks who's calling.
 - The whole-app tests (`tests/`) run against `docker-compose.ci.yml` with login off (`AUTH_DISABLED=1`).

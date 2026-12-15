@@ -19,3 +19,12 @@ React + Vite. Started by `docker compose up` at http://localhost:3000. Setup and
   - Production image: nginx forwards `/api/...` to `API_URL` the same way, but only if `API_URL` is set (CI sets it). On GKE it isn't set: the `triage-edge` nginx already sends `/api/...` to the API, so the frontend pod never needs to make outgoing connections.
 - Mounts (dev only): `./src/frontend → /app` (hot reload).
 - Without Docker: see [Local development environments](../../docs/development.md#frontend).
+
+## Production image
+
+Locally, `docker compose up` runs the Vite dev server (hot reload). The deployed app never runs it: CI and GKE use the `prod` stage of the Dockerfile, which serves the built app as static files.
+
+- **Build:** the Dockerfile is multi-stage. `test` runs `npm test` (fails under 85% coverage), `build` runs `vite build` → `dist/` only after the tests pass, and `prod` copies just `dist/` into `nginxinc/nginx-unprivileged` (no Node, no source code).
+- **nginx config** (`nginx/`): SPA routing, long caching for `/assets/`, and security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`). At startup, `40-triage-config.sh` writes `/config.js` with the Firebase settings, so the same image works in every environment.
+- **On GKE** (`deploy/__main__.py`): the pods run as non-root with no privilege escalation, all Linux capabilities dropped, and no Kubernetes service-account token. A NetworkPolicy (`triage-frontend-no-egress`) blocks all outgoing traffic from the frontend pods, since they only answer requests.
+- **Vite** is pinned to 5.4.21 in `package.json`.
